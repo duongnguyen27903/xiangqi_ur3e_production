@@ -1075,14 +1075,20 @@ def preview_grasp(src,dst,ok,publishing,use_snapshot=False,diameter=PIECE_DIAMET
         msg=f"**{src} → {dst} → Home | xem trước.** Z trung chuyển +{data['transit_z_add_mm']:g} mm; Z gắp {data['pick_pose_m_rad'][2]*1000:.3f} mm; Z đặt {data['place_pose_m_rad'][2]*1000:.3f} mm. Chưa xác nhận va chạm khi mang quân. Không gửi lệnh."
         if data.get("alternate_transfer_preview"):msg+="\n\nChặng trung chuyển dùng đường khớp thay thế (chỉ mô phỏng), không phải MoveL thẳng."
         warnings=[x for x in data["planned_route"] if x.get("precision_geometry",{}).get("possible_overlap")]
-        msg+=f"\n\nMô hình nhiều khối: {len(warnings)}/{len(data['planned_route'])} chặng có vùng chồng lấn ước lượng. Xem log từng chặng; không phải xác nhận an toàn."
+        msg+=f"\n\nSo sánh theo mặt phẳng làm việc cũ: {len(warnings)}/{len(data['planned_route'])} chặng có chồng lấn ước lượng. Đây không phải kết luận va chạm mặt bàn vật lý; xem phase_clearance."
         if data.get('preview_compatibility'):
             msg+='\n\n**Mẫu lịch sử đã đối chiếu 90 pose: chỉ xem trước/mô phỏng. Không có quyền chuyển động thật.**'
         msg+=f"\n\n**Chưa đủ điều kiện chạy thật ({len(a['blockers'])} mục).**"
         msg+="\n"+"\n".join("- "+x for x in a['blockers'])
         c=review['contact_candidate']
-        if c['measured_min_z_mm'] is not None:
-            msg+=f"\n\nZ thấp nhất đo được: {c['measured_min_z_mm']:.3f} mm; Mốc dự án {c['candidate_z_mm']:.2f} mm thấp hơn {c['below_measured_min_mm']:.3f} mm (mốc khai báo, không phải đích chạy)."
+        policy=data.get('working_height_policy')
+        if policy:
+            heights=[r['phase_clearance']['tcp_height'] for r in data['planned_route']]
+            n=sum(h['height_condition_met'] for h in heights)
+            msg+=f"\n\n**Giới hạn TCP {policy['minimum_tcp_z_mm']:.2f} mm: {n}/{len(heights)} chặng đạt kiểm tra mẫu/đích.** Z làm việc {policy['working_reference_mm']:.2f} mm; không đồng nghĩa xác nhận va chạm."
+            msg+="\nMặt đỡ 4.8 mm chỉ là giả thuyết đối chiếu; xem phase_clearance. Mốc P1–P4 là điểm tiếp cận được dạy, không phải mặt bàn vật lý."
+        elif c['measured_min_z_mm'] is not None:
+            msg+=f"\n\nZ thấp nhất P1-P4: {c['measured_min_z_mm']:.3f} mm (mốc tham chiếu, không phải giới hạn va chạm)."
         return msg,data,grid_route_frame(data,0),rows,data,0
 
 

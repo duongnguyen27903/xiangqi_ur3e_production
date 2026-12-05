@@ -47,9 +47,22 @@ def audit(plan, taught, margin=5):
         old=float(leg['min_proxy_gap_mm']); g=leg['precision_geometry']; new=float(g['estimated_gap_mm'])
         if not math.isfinite(old) or not math.isfinite(new):raise ValueError('Invalid diagnostic gap')
         flagged=old<margin or new<margin or g.get('possible_overlap') is not False
-        if flagged:blockers.append(f"{leg['name']}: estimated clearance below review threshold")
+        phase=leg.get('phase_clearance')
+        if phase is None:
+            if flagged:blockers.append(f"{leg['name']}: estimated clearance below review threshold")
+        else:
+            if phase['tcp_height']['height_condition_met'] is not True:
+                blockers.append(f"{leg['name']}: TCP below application minimum")
+            # Report old transit-plane values separately from local geometry.
+            # No phase exemption and no promotion of hypothetical clearance.
+            geometries=[phase[k] for k in ('working_plane_comparison','lower_plane_hypothesis',
+                        'lower_plane_grasp_offset_hypothesis','observed_release_lower_plane_hypothesis') if k in phase]
+            legacy_flagged=flagged
+            flagged=any(float(g0['estimated_gap_mm'])<margin or g0['possible_overlap'] is not False for g0 in geometries) or (legacy_flagged and phase['legacy_proxy_scope']=='transit')
+            if flagged:blockers.append(f"{leg['name']}: geometry review required (see phase_clearance; proxy transit plane is not physical surface)")
         rows.append({'leg':leg['name'],'samples':len(qs),'legacy_gap_mm':old,'precision_gap_mm':new,
                      'closest_pair':g['closest_pair'],'review_required':flagged,
+                     'phase_clearance':phase, 'legacy_reference_review_required':old<margin or new<margin or g.get('possible_overlap') is not False,
                      'held_offset_hypothesis':leg.get('held_offset_hypothesis'),
                      'observed_release_opening_hypothesis':leg.get('observed_release_opening_hypothesis')})
     return {'legs':rows,'blockers':blockers,'motion_authorized':False,'real_collision_validated':False}

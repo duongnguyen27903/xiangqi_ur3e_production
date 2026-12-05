@@ -1,17 +1,189 @@
 from pathlib import Path
-import hashlib, json, os, shutil, subprocess, sys, tempfile
-
-BASE='20b9d62524c9519d4af7b9fd384467cbb9e8746b'
+import hashlib, json, os, shutil, subprocess, sys, tempfile, re
+BASE='f572dad1dd85a26a69ee50b14ea56e92c0e8e55f'
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent
-BACKUP=ROOT/'.git'/'t07_09_hf03_backup'
-BLOBS={'robot_controller/precision_model.py': 'f3b8f0d7d2fc4b53553d1158d51cc1e9fb6fb83d', 'robot_controller/pick_place.py': 'db396a031055cba643161131168d7b7c7f706ccf', 'robot_controller/route_plan.py': '26dbd1e30b4e328976510893e9cf3869cb7db588', 'robot_controller/safety_service.py': '5ef9e1991046754d1197acbd31be3e28faa19818', 'robot_controller/hardware_cycle.py': '773f6cecad062e061be048a9b903490356413c0e', 'ROADMAP.md': '19f42c292f254103a4647d2f98f586a1bc26542e', 'PROJECT_STATE.md': '0747f43765212a5bd6af4e2ad58635e275513735', 'ARCHITECTURE.md': '661bfaab780d7c813c7ea7385c7fbf42cc21d5a0', 'SYSTEM_DESCRIPTION.md': '9a92f0955cbb93804fb204c924581fbfe8a15ac3', 'CHANGELOG.md': '399d00b4d8f170f8dd85da5d1c3ceca037ea988d', 'docs/tracking/decisions.md': '638bf4a9e18a68dd46810cb96a1c6c03e17fd949', 'docs/tracking/issues.md': 'c66f0f1c062093ed34ab79525d4833de273330e4', 'docs/tracking/acceptance.md': '8c1be708b6e5ce1df1f1cf95cb39c7c3892b2046', 'docs/tracking/development_assets.md': 'ad4c88dc3a9ca5c2dd2d7c724d3587b09f3a6892', 'docs/tracking/journal.md': 'ae33e734f98fe62a5988f5c0deefcbe044622e61'}
-READ_ONLY={'AGENTS.md': 'a4d8a94e54d959dab2ba54656764d143f3f41a68', 'robot_controller/nominal_kinematics.py': '3fb07d63f0e6312821401e6621b43731cb54b90d', 'robot_controller/proxy_geometry.py': '947d7d412452b38323e1d71ca27498ad628b7848', 'robot_controller/pose_math.py': '5527d58b14c0b4d77cd7060c0c30fe93ad318b95', 'robot_controller/piece_spec.py': 'f704ba913b45bd214185458f18dcecf5f65047bc', 'robot_controller/cycle_preview.py': '0766734a4b8fb0facd61ac570d367e05ad1b91d9', 'robot_controller/adaptive_motion.py': '0b1822bc242231244cb265d5c4979c66ba29ffb8', 'robot_controller/alternative_preview.py': '6b70481a3fb339a08ff84600cfb725ed11bed390', 'app.py': 'c82cb1ab72a39a37888791a042a72f03ca2459c4', 'robot_controller/supervised_game.py': 'e22e4a3f7e57148512fa4be4c6328bfb8b4b1986', 'vision/contact_reference.py': '8e434488dc3b8e75d0ada90f23ce9b6051d42fb7', 'config/board_test.yaml': '333bdcdc4baa1515f9bf0b346051199333bed8c0', 'config/project_datum.json': '8ddd025c73eacb3e48b396edd6b6ea35631dbe67'}
-NEW={"docs/tracking/history/T07_09_HF03/test_result.log":"test_result.log"}
-CHANGES={'robot_controller/precision_model.py': [("    def diagnose(self,qs,**kwargs):\n        gap,pair=min((self.check(q,**kwargs) for q in qs),key=lambda x:x[0])\n        return {'estimated_gap_mm':round(gap*1000,3),'closest_pair':pair,\n                'possible_overlap':gap<=0,'motion_authorized':False,'real_collision_validated':False}", "    def diagnose(self,qs,*,contact_endpoint=None,**kwargs):\n        # Diagnostics only: do not exempt contact samples, clip negative gaps,\n        # or treat sampled separation as continuous/safety-rated validation.\n        samples=[self.check(q,**kwargs) for q in qs]\n        if not samples or any(not math.isfinite(g) for g,_ in samples):\n            raise ValueError('Missing or invalid geometry samples')\n        i=min(range(len(samples)),key=lambda j:samples[j][0])\n        gap,pair=samples[i]\n        def row(j):\n            g,p=samples[j]\n            return {'sample_index':j,'estimated_gap_mm':round(g*1000,3),'closest_pair':p}\n        if contact_endpoint not in (None,'source_start','source_end','destination_start','destination_end'):\n            raise ValueError('Unknown contact endpoint')\n        endpoint=None if contact_endpoint is None else (0 if contact_endpoint.endswith('_start') else len(samples)-1)\n        other=[j for j in range(len(samples)) if j!=endpoint]\n        return {'estimated_gap_mm':round(gap*1000,3),'closest_pair':pair,\n                'possible_overlap':gap<=0,'motion_authorized':False,'real_collision_validated':False,\n                'sample_count':len(samples),'minimum_sample':row(i),\n                'contact_endpoint':contact_endpoint,\n                'contact_sample':None if endpoint is None else row(endpoint),\n                'other_sample_minimum':row(min(other,key=lambda j:samples[j][0])) if other else None,\n                'nonpositive_sample_indices':[j for j,(g,_) in enumerate(samples) if g<=0],\n                'contact_exemption_applied':False}")], 'robot_controller/route_plan.py': [('        return self.legs\n', '        return self.legs\n\n\n@dataclass(frozen=True)\nclass RouteCandidate:\n    """Immutable in-memory native planner candidate; NOT reviewed or authorized.\n\n    Tuple storage prevents mutation of native Leg arrays after handoff. No\n    JSON loader, no hardware dependency. Scene digest is identity, not freshness.\n    """\n    source: str\n    destination: str\n    registration_id: str\n    taught_digest: str\n    snapshot_digest: str\n    targets: tuple\n\n    @classmethod\n    def from_native(cls, legs, source, destination, registration_id, taught_digest, snapshot_digest):\n        native=RoutePlan.of(legs).execution_legs()\n        if tuple(l.name for l in native)!=LEG_NAMES or tuple(l.kind for l in native)!=(\'J\',\'L\',\'L\',\'L\',\'L\',\'L\',\'J\'):\n            raise ValueError(\'Candidate requires seven native pick/place legs\')\n        if not all(isinstance(x,str) and x for x in (source,destination,registration_id,taught_digest,snapshot_digest)) or source==destination:\n            raise ValueError(\'Invalid candidate binding\')\n        return cls(source,destination,registration_id,taught_digest,snapshot_digest,\n                   tuple((l.name,l.kind,None if l.pose is None else tuple(map(float,l.pose)),tuple(map(float,l.q))) for l in native))\n\n    def native_legs(self):\n        legs=tuple(Leg(n,k,None if p is None else np.array(p,float),np.array(q,float)) for n,k,p,q in self.targets)\n        return RoutePlan.of(legs).execution_legs()\n')], 'robot_controller/pick_place.py': [('from robot_controller.route_plan import Leg', 'from robot_controller.route_plan import Leg, RouteCandidate'), ('    def preview(self,src,dst,confirmed,snapshot=None,diameter_mm=PIECE_DIAMETER_MM,use_yolo_xy=False):\n        if not confirmed:', '    def preview(self,src,dst,confirmed,snapshot=None,diameter_mm=PIECE_DIAMETER_MM,use_yolo_xy=False):\n        return self._plan(src,dst,confirmed,snapshot,diameter_mm,use_yolo_xy,strict_candidate=False)\n\n    def plan_candidate(self,src,dst,confirmed,snapshot,diameter_mm=PIECE_DIAMETER_MM,use_yolo_xy=False):\n        """Return (RouteCandidate, preview log) for a trusted reviewer, not execution.\n\n        Uses the same planner and current strict profile; no historical profile,\n        saved preview JSON, or absent occupancy snapshot accepted. Caller must\n        obtain fresh scene evidence and arrange resource ownership. No new writes\n        to robot/gripper. Existing preview connection guard remains in force.\n        """\n        if snapshot is None: raise ValueError(\'Candidate requires current occupancy snapshot\')\n        return self._plan(src,dst,confirmed,snapshot,diameter_mm,use_yolo_xy,strict_candidate=True)\n\n    def _plan(self,src,dst,confirmed,snapshot,diameter_mm,use_yolo_xy,*,strict_candidate):\n        if not confirmed:'), ('        reg,key=self.context(); data=self.load_preview(context=(reg,key)); a,b=self.targets(reg,data,src,dst)', '        reg,key=self.context()\n        data=self.load() if strict_candidate else self.load_preview(context=(reg,key))\n        a,b=self.targets(reg,data,src,dst)'), ("                                r['precision_geometry']=gm.diagnose(r['sampled_q_rad'],target=src if name=='lower_pick' else None,allow_finger_contact=name=='lower_pick',held=held if carrying else None)", "                                contact_endpoint={'lower_pick':'source_end','lift_with_piece':'source_start',\n                                    'lower_place':'destination_end','lift_empty':'destination_start'}.get(name)\n                                r['precision_geometry']=gm.diagnose(r['sampled_q_rad'],target=src if name=='lower_pick' else None,allow_finger_contact=name=='lower_pick',held=held if carrying else None,contact_endpoint=contact_endpoint)"), ("                                    r['held_offset_hypothesis']=gm.diagnose(r['sampled_q_rad'],held=held,held_center_local=hypothesis)", "                                    r['held_offset_hypothesis']=gm.diagnose(r['sampled_q_rad'],held=held,held_center_local=hypothesis,contact_endpoint=contact_endpoint)"), ("                                    r['observed_release_opening_hypothesis']=observed.diagnose(r['sampled_q_rad'])", "                                    r['observed_release_opening_hypothesis']=observed.diagnose(r['sampled_q_rad'],contact_endpoint=contact_endpoint)"), ("                            atomic_json(self.directory/'last_preview.json',log);return log", "                            if strict_candidate:\n                                if self.context()[1]!=key or digest(self.load())!=digest(data):\n                                    raise RuntimeError('Candidate context changed during planning')\n                                candidate=RouteCandidate.from_native(pl.legs,src,dst,identity,digest(data),digest(snapshot))\n                                atomic_json(self.directory/'last_preview.json',log)\n                                return candidate,log\n                            atomic_json(self.directory/'last_preview.json',log);return log"), ("        log.update(stage='no_candidate',error='Không tìm thấy tuyến xem trước với pose gắp/đặt đã dạy; không có lệnh chuyển động.')\n        atomic_json(self.directory/'last_preview.json',log);return log", "        log.update(stage='no_candidate',error='Không tìm thấy tuyến xem trước với pose gắp/đặt đã dạy; không có lệnh chuyển động.')\n        atomic_json(self.directory/'last_preview.json',log)\n        if strict_candidate: raise ValueError(log['error'])\n        return log")], 'robot_controller/safety_service.py': [('from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan', 'from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan, RouteCandidate\nfrom calibration_identity import digest'), ('    @staticmethod\n    def device_check(info, device):', "    @staticmethod\n    def checked_callback(callback, *args):\n        # Existing callbacks may signal success by returning None (raise-on-fault).\n        # Explicit False or an unexpected result is never a successful review.\n        result=callback(*args)\n        if result is not None and result is not True:\n            raise RuntimeError('Reviewed route callback rejected or invalid result')\n        return result\n\n    @staticmethod\n    def prepare_route(authority,src,dst,reg,taught,pick,place,home,candidate=None):\n        if candidate is None:\n            route=authority.prepare(src,dst,reg,taught)\n            return route,SafetyService.execution_legs(route,pick,place,home)\n        if not isinstance(candidate,RouteCandidate):\n            raise ValueError('Expected in-memory native RouteCandidate, not preview JSON')\n        if (candidate.source!=src or candidate.destination!=dst or\n                candidate.registration_id!=reg['registration_id'] or candidate.taught_digest!=digest(taught) or\n                not candidate.snapshot_digest or taught.get('preview_compatibility') is not None):\n            raise ValueError('Candidate binding differs from current strict context')\n        expected=[l.data() for l in candidate.native_legs()]\n        review=getattr(authority,'prepare_candidate',None)\n        if not callable(review): raise RuntimeError('Independent authority cannot review native candidates')\n        route=review(candidate,reg,taught)\n        legs=SafetyService.execution_legs(route,pick,place,home)\n        if [l.data() for l in legs]!=expected:\n            raise ValueError('Reviewed route differs from native candidate; replan/review required')\n        return route,legs\n\n    @staticmethod\n    def device_check(info, device):")], 'robot_controller/hardware_cycle.py': [('def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False, game_owner=None):', 'def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False, game_owner=None, candidate=None):'), ('                route = self.authority.prepare(src, dst, reg, taught)\n                legs = SafetyService.execution_legs(route, pick, place, home)', "                route, legs = SafetyService.prepare_route(self.authority,src,dst,reg,taught,pick,place,home,candidate)\n                if candidate is not None:\n                    log['candidate_snapshot_digest']=candidate.snapshot_digest"), ('                    route.check_environment(phase)  # must raise on invalid scene/conditions', '                    SafetyService.checked_callback(route.check_environment,phase)'), ('pre_leg=lambda p, q, l: route.recheck(ctl, p, q, l),\n                                    post_leg=route.check_end)', 'pre_leg=lambda p, q, l: SafetyService.checked_callback(route.recheck,ctl,p,q,l),\n                                    post_leg=lambda p,q,l: SafetyService.checked_callback(route.check_end,p,q,l))')]}
-REPORT='\n\n## HF03 — phase diagnostics and native candidate handoff (05/12/2026, partial candidate)\n- Base GitHub main `20b9d62524c9519d4af7b9fd384467cbb9e8746b` (HF02); last fully accepted T02 (`27206b46c60dab9e6e8c384290ec768c32951b1a`). HF02 user preview: 7 J/L, lift/place gaps -0.137/-0.187 mm vs -5.149/-5.205 mm before HF02. No commands. Nominal 5.75 mm vs taught P1–P4 differences -0.741/-0.746 mm at work endpoints remain unresolved.\n- C05/C08: `PrecisionModel.diagnose` logs minimum sample, contact endpoint sample, other-sample minimum and nonpositive indices; no sample exempted, no change to existing margin or planner geometry/pose. `PickPlace` passes phase endpoint to diagnostics. Existing UI audit still blocks low-Z and missing evidence; this is localization, not physical clearance validation.\n- C06/C08/C10: `RouteCandidate` in `route_plan.py` stores immutable native targets and source/destination/registration/taught/snapshot identities. `PickPlace.plan_candidate` shares native planner with preview, requires strict current profile and supplied scene, returns candidate+diagnostic log, rejects preview-only alternate paths. Snapshot identity is not freshness. `SafetyService.prepare_route` supports independent reviewer `prepare_candidate` and exact target comparison; legacy `prepare` remains. `PickPlaceService.run(candidate=...)` is an internal optional handoff, not wired into UI/game. Callback explicit rejection now blocks/stops. No bundled physical reviewer, no bypass of confirmed/publishing/gripper guard, no auto-retry/Home; no motion or calibration config changed.\n- Remaining: actual physical contact/scene/tool review, strict teaching, provider implementation and registered vision independence. T07–T09 partial candidate; T12/R01 remain blocked. No full runtime regression/Windows/robot test, no commit/push. Separate focused tests; full matching Development Assets unavailable (only supplements/older assets). Excel STALE. See history/T07_09_HF03/test_result.log.\n'
-
-REPORT += '\n- Installer correction: the original HF03 manifest contained a truncated supervised_game.py SHA-1 (36 characters). Corrected to the exact 40-character GitHub blob; validation remains strict. No runtime source delta from HF03. Installer regression checks are offline only.\n'
+BACKUP=ROOT/'.git'/'t07_09_hf04_backup'
+BLOBS={'ARCHITECTURE.md': 'e4d2fbb1c98939cad8d5b8e1a6d067ee7b5d735c',
+ 'CHANGELOG.md': '1a0dd6f2f4611af0db15213f6391a5802f146db2',
+ 'PROJECT_STATE.md': '649c112e3edb8276b6f0c85a73e5636b4bc4360c',
+ 'ROADMAP.md': 'ba905d8fe2ca26ca6371d6b298b2a3de6ae224b0',
+ 'SYSTEM_DESCRIPTION.md': 'b3c0c457e447a6d480986f0c316e5b0b4e092011',
+ 'app.py': 'c82cb1ab72a39a37888791a042a72f03ca2459c4',
+ 'docs/tracking/acceptance.md': '4548985e46b5e2f1072d5917554f6392ccebd6f2',
+ 'docs/tracking/decisions.md': '4cedd7106b3a4b4d4a40adb000b99d7648515547',
+ 'docs/tracking/development_assets.md': 'f2aa87c59a549e39715288bae277ad07c151b0de',
+ 'docs/tracking/issues.md': '48ae48f59d8e056636642a7b587a0b8d45c7207d',
+ 'docs/tracking/journal.md': '56d07f68ad0244756e4a8779aaf63b1b2934256d',
+ 'robot_controller/cycle_preview.py': '0766734a4b8fb0facd61ac570d367e05ad1b91d9',
+ 'robot_controller/hardware_cycle.py': '53ce3de680e17e80e462bdcdbcf2a0cec86963c7',
+ 'robot_controller/motion_cycle.py': '881d8e3bcbab3cbcc51db20a90e95862d69f5083',
+ 'robot_controller/pick_place.py': '55b6128bb002736b3141caef42faa98abf554b9f'}
+READ_ONLY={'AGENTS.md': 'a4d8a94e54d959dab2ba54656764d143f3f41a68',
+ 'config/board_test.yaml': '333bdcdc4baa1515f9bf0b346051199333bed8c0',
+ 'config/project_datum.json': '8ddd025c73eacb3e48b396edd6b6ea35631dbe67',
+ 'robot_controller/nominal_kinematics.py': '3fb07d63f0e6312821401e6621b43731cb54b90d',
+ 'robot_controller/precision_model.py': '271a2e13c6a7d8b06e546c13cfb3cd392542664b',
+ 'robot_controller/proxy_geometry.py': '947d7d412452b38323e1d71ca27498ad628b7848',
+ 'robot_controller/route_plan.py': '144e219dee422db3541325253462fff7352b6e57',
+ 'robot_controller/safety_service.py': '00b7ff00aaff31d1c6f08993de3e2a3073fda4dc',
+ 'robot_controller/ur3e_driver.py': 'a8d432ca350230c95be678232e8049c3bb0ec3b0',
+ 'vision/contact_reference.py': '8e434488dc3b8e75d0ada90f23ce9b6051d42fb7',
+ 'vision/project_datum.py': '16fe8365780eb0741c0f2d79e228e16ca8853c24'}
+NEW={'docs/tracking/history/T07_09_HF04/test_result.log': 'test_result.log',
+ 'robot_controller/phase_geometry.py': 'phase_geometry.py',
+ 'robot_controller/work_height.py': 'work_height.py'}
+CHANGES={'app.py': [("        c=review['contact_candidate']\n"
+             "        if c['measured_min_z_mm'] is not None:\n"
+             '            msg+=f"\\n\\nZ thấp nhất đo được: {c[\'measured_min_z_mm\']:.3f} mm; Mốc dự án '
+             "{c['candidate_z_mm']:.2f} mm thấp hơn {c['below_measured_min_mm']:.3f} mm (mốc khai báo, không phải đích "
+             'chạy)."',
+             "        c=review['contact_candidate']\n"
+             "        policy=data.get('working_height_policy')\n"
+             '        if policy:\n'
+             "            heights=[r['phase_clearance']['tcp_height'] for r in data['planned_route']]\n"
+             "            n=sum(h['height_condition_met'] for h in heights)\n"
+             '            msg+=f"\\n\\n**Giới hạn TCP {policy[\'minimum_tcp_z_mm\']:.2f} mm: {n}/{len(heights)} chặng '
+             "đạt kiểm tra mẫu/đích.** Z làm việc {policy['working_reference_mm']:.2f} mm; không đồng nghĩa xác nhận "
+             'va chạm."\n'
+             '            msg+="\\nMặt đỡ 4.8 mm chỉ là giả thuyết đối chiếu; xem phase_clearance. Mốc P1–P4 là điểm '
+             'tiếp cận được dạy, không phải mặt bàn vật lý."\n'
+             "        elif c['measured_min_z_mm'] is not None:\n"
+             '            msg+=f"\\n\\nZ thấp nhất P1-P4: {c[\'measured_min_z_mm\']:.3f} mm (mốc tham chiếu, không '
+             'phải giới hạn va chạm)."'),
+            ('        msg+=f"\\n\\nMô hình nhiều khối: {len(warnings)}/{len(data[\'planned_route\'])} chặng có vùng '
+             'chồng lấn ước lượng. Xem log từng chặng; không phải xác nhận an toàn."',
+             '        msg+=f"\\n\\nSo sánh theo mặt phẳng làm việc cũ: {len(warnings)}/{len(data[\'planned_route\'])} '
+             'chặng có chồng lấn ước lượng. Đây không phải kết luận va chạm mặt bàn vật lý; xem phase_clearance."')],
+ 'robot_controller/cycle_preview.py': [('    rows=[]\n    for leg in route:', '    rows=[]\n    for leg in route:'),
+                                       ('        if flagged:blockers.append(f"{leg[\'name\']}: estimated clearance '
+                                        'below review threshold")',
+                                        "        phase=leg.get('phase_clearance')\n"
+                                        '        if phase is None:\n'
+                                        '            if flagged:blockers.append(f"{leg[\'name\']}: estimated clearance '
+                                        'below review threshold")\n'
+                                        '        else:\n'
+                                        "            if phase['tcp_height']['height_condition_met'] is not True:\n"
+                                        '                blockers.append(f"{leg[\'name\']}: TCP below application '
+                                        'minimum")\n'
+                                        '            # Report old transit-plane values separately from local '
+                                        'geometry.\n'
+                                        '            # No phase exemption and no promotion of hypothetical clearance.\n'
+                                        '            geometries=[phase[k] for k in '
+                                        "('working_plane_comparison','lower_plane_hypothesis',\n"
+                                        '                        '
+                                        "'lower_plane_grasp_offset_hypothesis','observed_release_lower_plane_hypothesis') "
+                                        'if k in phase]\n'
+                                        '            legacy_flagged=flagged\n'
+                                        "            flagged=any(float(g0['estimated_gap_mm'])<margin or "
+                                        "g0['possible_overlap'] is not False for g0 in geometries) or (legacy_flagged "
+                                        "and phase['legacy_proxy_scope']=='transit')\n"
+                                        '            if flagged:blockers.append(f"{leg[\'name\']}: geometry review '
+                                        'required (see phase_clearance; proxy transit plane is not physical '
+                                        'surface)")'),
+                                       ('                     '
+                                        "'closest_pair':g['closest_pair'],'review_required':flagged,",
+                                        '                     '
+                                        "'closest_pair':g['closest_pair'],'review_required':flagged,\n"
+                                        "                     'phase_clearance':phase, "
+                                        "'legacy_reference_review_required':old<margin or new<margin or "
+                                        "g.get('possible_overlap') is not False,")],
+ 'robot_controller/hardware_cycle.py': [('from robot_controller.safety_service import SafetyService',
+                                         'from robot_controller.safety_service import SafetyService\n'
+                                         'from robot_controller.work_height import MIN_TCP_Z_MM, require_tcp_height'),
+                                        ('                pick, place = self.pp.targets(reg, taught, src, dst)',
+                                         '                pick, place = self.pp.targets(reg, taught, src, dst)\n'
+                                         "                log['minimum_tcp_z_mm'] = MIN_TCP_Z_MM\n"
+                                         '                require_tcp_height(pick); require_tcp_height(place)'),
+                                        ('                if candidate is not None:\n'
+                                         '                    '
+                                         "log['candidate_snapshot_digest']=candidate.snapshot_digest",
+                                         '                for leg in legs:\n'
+                                         '                    if leg.pose is not None: require_tcp_height(leg.pose)\n'
+                                         '                if candidate is not None:\n'
+                                         '                    '
+                                         "log['candidate_snapshot_digest']=candidate.snapshot_digest"),
+                                        ('                    _, q, _ = arm.state(rr, True)',
+                                         '                    pose, q, _ = arm.state(rr, True)\n'
+                                         '                    require_tcp_height(pose)'),
+                                        ('                                    post_leg=lambda p,q,l: '
+                                         'SafetyService.checked_callback(route.check_end,p,q,l))',
+                                         '                                    post_leg=lambda p,q,l: '
+                                         'SafetyService.checked_callback(route.check_end,p,q,l),\n'
+                                         '                                    pose_check=require_tcp_height)')],
+ 'robot_controller/motion_cycle.py': [('joint_accel=.2,linear_accel=.03,pre_leg=None,post_leg=None):',
+                                       'joint_accel=.2,linear_accel=.03,pre_leg=None,post_leg=None,pose_check=None):'),
+                                      ('    actual,q,_=motion.state(rr,True)\n    for leg in legs:',
+                                       '    actual,q,_=motion.state(rr,True)\n'
+                                       '    if pose_check is not None: pose_check(actual)\n'
+                                       '    for leg in legs:'),
+                                      ('        actual,q,_=motion.state(rr,True)\n        if pre_leg is not None:',
+                                       '        actual,q,_=motion.state(rr,True)\n'
+                                       '        if pose_check is not None:\n'
+                                       '            pose_check(actual)\n'
+                                       '            if leg.pose is not None: pose_check(leg.pose)\n'
+                                       '        if pre_leg is not None:'),
+                                      ('                check_identity();actual,q,qd=motion.state(rr)\n'
+                                       '                pose_ok=',
+                                       '                check_identity();actual,q,qd=motion.state(rr)\n'
+                                       '                if pose_check is not None: pose_check(actual)\n'
+                                       '                pose_ok=')],
+ 'robot_controller/pick_place.py': [('from vision.contact_reference import contact_z_mm',
+                                     'from vision.contact_reference import contact_z_mm\n'
+                                     'from robot_controller.work_height import reference_report, require_tcp_height\n'
+                                     'from robot_controller.phase_geometry import diagnose_phase'),
+                                    ('        datum=reference_z_mm()',
+                                     '        datum=reference_z_mm()\n'
+                                     '        '
+                                     "height_policy=reference_report(datum,board['contact_z_mm']+board['piece_height_mm'])\n"
+                                     '        if strict_candidate:\n'
+                                     '            require_tcp_height(a); require_tcp_height(b)'),
+                                    ("        if 'preview_compatibility' in data:",
+                                     "        log['working_height_policy']=height_policy\n"
+                                     '        '
+                                     "log['contact_plane_comparison']['measured_reference_scope']=height_policy['p1_p4_scope']\n"
+                                     "        if 'preview_compatibility' in data:"),
+                                    ("                                r['geometry_note']='Diagnostic cylinder and "
+                                     'existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and '
+                                     "accessories not validated.'",
+                                     '                                '
+                                     "r['phase_clearance']=diagnose_phase(r,work_z_mm=datum,pieces=pieces,held=held,pick=a,place=b,src=src,dst=dst,open_mm=opened,observed_grasp_mm=closed,observed_release_mm=data['samples']['place']['position_mm'])\n"
+                                     "                                r['geometry_note']='Diagnostic cylinder and "
+                                     'existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and '
+                                     "accessories not validated.'"),
+                                    ('                            if strict_candidate:\n'
+                                     '                                if self.context()[1]!=key or '
+                                     'digest(self.load())!=digest(data):',
+                                     '                            if strict_candidate:\n'
+                                     '                                if not '
+                                     "all(r['phase_clearance']['tcp_height']['height_condition_met'] for r in route):\n"
+                                     "                                    raise ValueError('Candidate TCP height below "
+                                     "application minimum; inspect sampled route')\n"
+                                     '                                if self.context()[1]!=key or '
+                                     'digest(self.load())!=digest(data):')]}
+REPORT=('\n'
+ '\n'
+ '## HF04 — independent work-height and phase geometry (05/12/2026, partial candidate)\n'
+ '- Base main `f572dad1dd85a26a69ee50b14ea56e92c0e8e55f` (HF03); last fully accepted T02 '
+ '`27206b46c60dab9e6e8c384290ec768c32951b1a`.\n'
+ '- Operator clarified 5.75 mm is a chosen working TCP reference; P1–P4 are approach observations with clearance, not '
+ 'verified physical surface. Operator reported 4.8 mm without alarm and requested it as minimum application TCP Z. No '
+ 'claim that absence of alarm proves clearance. Physical surface remains unknown. Existing persisted '
+ 'datum/calibration/config/poses and IDs unchanged to preserve compatibility; new work_height.py defines '
+ 'interpretation and height-only checks.\n'
+ '- C05/C08: independent phase_geometry.py uses existing PrecisionModel for actual jaw state and held/placed '
+ 'obstacles, compares nominal work-plane and hypothetical support at 4.8 mm (not validated); checks open fingers '
+ 'against source without exemption, logs alternate grasp offset and release opening. Legacy transit proxy retained as '
+ 'reference, no reduction of execution checks. Nominal FK samples and Cartesian endpoints reported separately; not '
+ 'continuous clearance proof. No jaw sweep validation.\n'
+ '- C06/C08/C10: strict native candidate checks TCP target/sample floor; PickPlaceService checks taught and reviewed '
+ 'Cartesian endpoints and initial actual pose; optional pose_check in motion_cycle.execute monitors feedback during '
+ 'existing supervised cycle. Default callers unchanged; existing stop-on-fault, independent reviewer, device and '
+ 'resource checks retained. Software sampling is not a safety-rated limit, can overshoot before stop. No automatic '
+ 'retry/Home or enabling motion from preview. UI audit reports height separately, does not grant permission. External '
+ 'commissioned provider still absent; T12/R01 and strict profile/scene validation remain blocked.\n'
+ '- E24: focused offline tests and replay, see history/T07_09_HF04/test_result.log. No full matching Development '
+ 'Assets, full runtime/Windows or real hardware validation. Excel STALE. No commit/push.\n')
 
 def replace(text, old, new):
     if text.count(old)!=1: raise ValueError('Anchor not unique: '+old[:100])
@@ -22,7 +194,7 @@ def transform(path,s):
         for a,b in CHANGES[path]: s=replace(s,a,b)
         return s
     if path=='PROJECT_STATE.md':
-        s=replace(s,'HEAD GitHub nền `ba291735c61245dbf085c785028a13cd2ef2a6ee` (T07–T09 partial trên main)', 'HEAD GitHub nền `20b9d62524c9519d4af7b9fd384467cbb9e8746b` (HF02 trên main)')
+        s=re.sub(r'HEAD GitHub nền `[^`]+` \([^\n]*?\)', 'HEAD GitHub nền `'+BASE+'` (HF03 trên main)',s,count=1)
     return s.rstrip()+REPORT
 
 def blob(raw):
@@ -55,6 +227,9 @@ def check_root():
 def make_plan():
     check_root()
     if git('rev-parse','HEAD')!=BASE: raise ValueError('HEAD differs from required base '+BASE)
+    for path,sha in {**BLOBS,**READ_ONLY}.items():
+        actual=git('rev-parse',BASE+':'+path)
+        if actual!=sha: raise ValueError(f'Manifest does not match base Git tree: {path} expected={sha} tree={actual}')
     for path,sha in READ_ONLY.items(): verify(ROOT/path,sha)
     old={}; new={}
     for path,sha in BLOBS.items():
@@ -104,7 +279,7 @@ def main():
             if old[path] is None: (ROOT/path).unlink()
             else: atomic(ROOT/path,old[path])
         shutil.rmtree(BACKUP);raise
-    print('UPDATE OK; HF03 partial candidate. Independent hardware reviewer remains required. No tests or device commands executed.')
+    print('UPDATE OK; HF04 partial candidate. Independent hardware reviewer remains required. No tests or device commands executed.')
     print('Rollback: update.bat --rollback')
 
 if __name__=='__main__':

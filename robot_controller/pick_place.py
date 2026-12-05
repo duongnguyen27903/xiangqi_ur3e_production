@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 import numpy as np
 from vision.fixed_camera import atomic_json, CELLS
 from vision.contact_reference import contact_z_mm
+from robot_controller.work_height import reference_report, require_tcp_height
+from robot_controller.phase_geometry import diagnose_phase
 from vision.project_datum import project_datum, reference_z_mm
 from robot_controller import ur3e_driver as motion
 from robot_controller import pose_math
@@ -168,6 +170,9 @@ class PickPlace:
             board=self.reg.board_settings(); survey={'seeds':[]}; nodes={}; survey_source=None
             survey_note='Native query only; matching survey unavailable: '+str(exc)
         datum=reference_z_mm()
+        height_policy=reference_report(datum,board['contact_z_mm']+board['piece_height_mm'])
+        if strict_candidate:
+            require_tcp_height(a); require_tcp_height(b)
         if identity!=key['registration_id']: raise ValueError('Registration changed')
         diameter_mm=float(diameter_mm)
         if not np.isfinite(diameter_mm) or not 0<diameter_mm<=100:raise ValueError('Đường kính quân không hợp lệ.')
@@ -208,6 +213,8 @@ class PickPlace:
                               'delta_measured_mm':None if measured_z is None else z_mm-measured_z}
         log['contact_plane_comparison']={'endpoints':comparison,'physical_surface_validated':False,
                                          'motion_authorized':False}
+        log['working_height_policy']=height_policy
+        log['contact_plane_comparison']['measured_reference_scope']=height_policy['p1_p4_scope']
         if 'preview_compatibility' in data:
             log['preview_compatibility'] = data['preview_compatibility']
         with self.driver.receive(key['robot_ip']) as rr:
@@ -292,6 +299,7 @@ class PickPlace:
                                         'lower_place':'destination_end','lift_empty':'destination_start'}.get(name),
                                     'legacy_proxy_plane_scope':'transit screening; low-Z values diagnostic only',
                                     'contact_exemption_applied':False}
+                                r['phase_clearance']=diagnose_phase(r,work_z_mm=datum,pieces=pieces,held=held,pick=a,place=b,src=src,dst=dst,open_mm=opened,observed_grasp_mm=closed,observed_release_mm=data['samples']['place']['position_mm'])
                                 r['geometry_note']='Diagnostic cylinder and existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and accessories not validated.'
                             for r in route:
                                 r['screening_scope']='native IK + diagnostic proxy only' if r['name'] in ('lower_pick','lift_with_piece','lower_place','lift_empty') else 'native + empty-tool proxy only'
@@ -306,6 +314,8 @@ class PickPlace:
                                     {'action':'operator_verify_release'},{'action':'arm_preview','leg':'lift_empty'},
                                     {'action':'arm_preview','leg':'home_J'},{'action':'camera_verify'}])
                             if strict_candidate:
+                                if not all(r['phase_clearance']['tcp_height']['height_condition_met'] for r in route):
+                                    raise ValueError('Candidate TCP height below application minimum; inspect sampled route')
                                 if self.context()[1]!=key or digest(self.load())!=digest(data):
                                     raise RuntimeError('Candidate context changed during planning')
                                 candidate=RouteCandidate.from_native(pl.legs,src,dst,identity,digest(data),digest(snapshot))

@@ -26,17 +26,21 @@ HOME_DEG = list(DEFAULT_HOME_DEG)  # compatibility alias
 
 
 
-def execute(ctl,rr,legs,log,linear_speed,check_identity=lambda:None,joint_speed=.15,joint_accel=.2,linear_accel=.03,pre_leg=None,post_leg=None):
+def execute(ctl,rr,legs,log,linear_speed,check_identity=lambda:None,joint_speed=.15,joint_accel=.2,linear_accel=.03,pre_leg=None,post_leg=None,pose_check=None):
     """Each leg waits for feedback; on any fault stop that leg and abort.
     Never send subsequent leg, including Home, after fault.
     """
     legs=RoutePlan.of(legs).execution_legs()
     log['legs']=[]
     actual,q,_=motion.state(rr,True)
+    if pose_check is not None: pose_check(actual)
     for leg in legs:
         log['stage']='execute_'+leg.name
         check_identity()
         actual,q,_=motion.state(rr,True)
+        if pose_check is not None:
+            pose_check(actual)
+            if leg.pose is not None: pose_check(leg.pose)
         if pre_leg is not None: pre_leg(actual,q,leg)
         # Re-screen against actual state before issuing each motion.
         if leg.kind=='J':
@@ -58,6 +62,7 @@ def execute(ctl,rr,legs,log,linear_speed,check_identity=lambda:None,joint_speed=
             while time.monotonic()<deadline:
                 if not ctl.isConnected() or not ctl.isProgramRunning(): raise RuntimeError('Control channel / program stopped')
                 check_identity();actual,q,qd=motion.state(rr)
+                if pose_check is not None: pose_check(actual)
                 pose_ok=leg.pose is None or pose_math.arrived(actual,leg.pose)
                 joint_ok=leg.kind!='J' or at_home(q,leg.q)
                 if pose_ok and joint_ok and np.max(np.abs(qd))<.005 and ctl.isSteady():

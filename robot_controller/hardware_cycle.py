@@ -18,6 +18,7 @@ from calibration_identity import digest
 from robot_controller.grasp_verification import classify
 from calibration_store import write_mapping as atomic_json
 from robot_controller.safety_service import SafetyService
+from robot_controller.work_height import MIN_TCP_Z_MM, require_tcp_height
 
 
 class PickPlaceService:
@@ -58,6 +59,8 @@ class PickPlaceService:
                 taught = self.pp.load()
                 original = digest(taught)
                 pick, place = self.pp.targets(reg, taught, src, dst)
+                log['minimum_tcp_z_mm'] = MIN_TCP_Z_MM
+                require_tcp_height(pick); require_tcp_height(place)
                 device = taught['device']
                 grip = self.pp.grip
                 if not grip.config or grip.config[0] != 'hardware' or grip.uncertain:
@@ -69,6 +72,8 @@ class PickPlaceService:
                 ip = key['robot_ip']; tcp = pose_math.vec(key['expected_tcp_offset_m_rad'])
                 # Only a trusted in-process commissioned route provider; no preview JSON.
                 route, legs = SafetyService.prepare_route(self.authority,src,dst,reg,taught,pick,place,home,candidate)
+                for leg in legs:
+                    if leg.pose is not None: require_tcp_height(leg.pose)
                 if candidate is not None:
                     log['candidate_snapshot_digest']=candidate.snapshot_digest
                 route_identity = digest([x.data() for x in legs])
@@ -90,7 +95,8 @@ class PickPlaceService:
                         raise RuntimeError('Independent verification failed: ' + phase)
                 guard('initial')
                 with self.pp.driver.receive(ip) as rr:
-                    _, q, _ = arm.state(rr, True)
+                    pose, q, _ = arm.state(rr, True)
+                    require_tcp_height(pose)
                     if not motion.at_home(q, home): raise RuntimeError('Cycle must start at reviewed Home')
                 # Keep the gripper session connected throughout; other app actions
                 # remain excluded by work_lock and the gripper session lock.
@@ -142,7 +148,8 @@ class PickPlaceService:
                                 actual, q = motion.execute(ctl, rr, [leg], event, motion_settings.SPEED,
                                     lambda: guard(leg.name), joint_speed=.15,
                                     pre_leg=lambda p, q, l: SafetyService.checked_callback(route.recheck,ctl,p,q,l),
-                                    post_leg=lambda p,q,l: SafetyService.checked_callback(route.check_end,p,q,l))
+                                    post_leg=lambda p,q,l: SafetyService.checked_callback(route.check_end,p,q,l),
+                                    pose_check=require_tcp_height)
                         event['actual_m_rad'] = actual.tolist(); event['actual_q_rad'] = q.tolist()
                         if leg.name == 'home_J': log['home_reached'] = motion.at_home(q, home)
                         info = grip.inspect(); device_check(info)
