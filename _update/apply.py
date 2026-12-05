@@ -1,4 +1,4 @@
-"""T04.02+03 verified local patch. No device or runtime imports."""
+"""T04.04+05 verified local patch. No device or runtime imports."""
 import argparse
 import ast
 import hashlib
@@ -12,7 +12,7 @@ import time
 STAGE = Path(__file__).resolve().parent
 ROOT = STAGE.parent
 MANIFEST = STAGE / 'manifest.json'
-STATE = STAGE / 't04_02_03_state.json'
+STATE = STAGE / 't04_04_05_state.json'
 
 
 def blob(b):
@@ -54,6 +54,11 @@ def atomic(p, data):
 def prepare(root, stage, manifest):
     """Check every expected blob and every edit before writing anything."""
     work = {}
+    for rel, expected in manifest.get('read_only_guards', {}).items():
+        raw = read(safe_path(root,rel))
+        if raw is None or expected not in (blob(raw),blob(raw.replace(b'\r\n',b'\n'))):
+            raise ValueError('Related caller blob mismatch: '+rel)
+        print('PASS caller:',rel)
     for rel, spec in manifest['entries'].items():
         p=safe_path(root,rel); old=read(p); expected=spec['base_blob']
         if expected is None:

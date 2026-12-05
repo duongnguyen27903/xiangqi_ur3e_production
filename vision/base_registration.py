@@ -6,6 +6,7 @@ import json
 import numpy as np
 import cv2
 from project_config import board_settings
+from calibration_store import read_mapping, write_mapping, archive_registration_pair
 from pathlib import Path
 from vision.fixed_camera import atomic_json, CELLS, CORNERS, transform, matrix, rc
 from vision.contact_reference import fit_contact_reference, contact_z_mm
@@ -34,7 +35,7 @@ class BaseRegistration:
         return {k:d.get(k) for k in ('corners','image_wh','corner_source','profile_id','lock_id')}
 
     def dataset(self):
-        return json.loads(self.dataset_path.read_text(encoding='utf-8'))
+        return read_mapping(self.dataset_path)
 
     def board_settings(self):
         return board_settings(self.root)
@@ -70,17 +71,24 @@ class BaseRegistration:
         identity = self.identity()
         data = self.dataset()
         candidate_table(data, a0)  # validate source before replacing binding
-        atomic_json(self.binding, {'a0':a0, 'image_lock':identity, 'dataset_sha256':fingerprint(data), 'motion_authorized':False})
+        self._archive_registration()
+        write_mapping(self.binding, {'a0':a0, 'image_lock':identity, 'dataset_sha256':fingerprint(data), 'motion_authorized':False})
         return self.export()
 
+    def _archive_registration(self):
+        archive_registration_pair(self.json_path, self.binding)
+        archive_registration_pair(self.json_path.with_name(self.json_path.name+'.backup'),
+                                  self.binding.with_name(self.binding.name+'.backup'))
+
     def invalidate(self):
+        self._archive_registration()
         for p in (self.binding,self.json_path,self.csv_path):
             if p.exists(): p.replace(p.with_name(p.name+'.backup'))
 
     def load(self):
         identity = self.identity()
         if not self.binding.is_file(): raise ValueError('Chưa ghép gốc Base: chọn P tương ứng A0 một lần.')
-        binding = json.loads(self.binding.read_text(encoding='utf-8'))
+        binding = read_mapping(self.binding)
         data = self.dataset()
         if binding.get('image_lock') != identity or binding.get('dataset_sha256') != fingerprint(data):
             raise ValueError('Khóa ảnh hoặc dữ liệu pose đã đổi: cần xác nhận lại gốc Base.')
@@ -226,7 +234,7 @@ class BaseRegistration:
     def export(self):
         result=self.load()
         self.directory.mkdir(parents=True,exist_ok=True)
-        atomic_json(self.json_path,result)
+        write_mapping(self.json_path,result)
         tmp=self.csv_path.with_suffix('.tmp')
         with tmp.open('w',newline='',encoding='utf-8') as f:
             w=csv.writer(f); w.writerow(['cell','u_px','v_px','x_mm','y_mm','z_mm','rx_rad','ry_rad','rz_rad','motion_authorized','measured_contact_z_mm','measured_contact_delta_from_min_mm','project_reference_z_mm','measured_contact_delta_from_project_mm'])

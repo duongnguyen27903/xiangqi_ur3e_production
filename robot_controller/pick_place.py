@@ -20,6 +20,7 @@ from calibration_identity import (digest, profile_mismatches, verify_profile_sco
                                   historical_preview, profile_scopes)
 from robot_controller.piece_spec import PIECE_DIAMETER_MM
 from project_config import home_q, planning_settings
+from calibration_store import load_profile, save_profile, read_mapping, historical_registration
 
 
 class PickPlace:
@@ -35,11 +36,7 @@ class PickPlace:
                      'expected_tcp_offset_m_rad':list(cfg['expected_tcp_offset_m_rad'])}
 
     def _stored_profile(self, key):
-        if not self.path.exists(): return {**key, 'samples':{}}
-        data = json.loads(self.path.read_text(encoding='utf-8'))
-        if not isinstance(data, dict) or 'preview_compatibility' in data:
-            raise ValueError('File taught.json không phải hồ sơ hiệu chuẩn gốc hợp lệ.')
-        return data
+        return load_profile(self.path, key)
 
     def load(self):
         """Strict physical profile; never accepts a historical preview view."""
@@ -63,11 +60,10 @@ class PickPlace:
         if mismatches != ['registration_id']:
             raise ValueError('Không khớp hồ sơ gắp: ' + ', '.join(mismatches) + '. Không dùng mẫu cũ.')
         try:
-            binding = json.loads(self.reg.binding.read_text(encoding='utf-8'))
+            binding = read_mapping(self.reg.binding)
             old = old_binding = None
             if 'calibration_ids' not in data:
-                old_binding = json.loads(self.reg.binding.with_name(self.reg.binding.name+'.backup').read_text(encoding='utf-8'))
-                old = json.loads(self.reg.json_path.with_name(self.reg.json_path.name+'.backup').read_text(encoding='utf-8'))
+                old, old_binding = historical_registration(self.reg.json_path, self.reg.binding, data['registration_id'])
             return historical_preview(data, reg, key, binding, old, old_binding)
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             raise ValueError('Không đủ bằng chứng dùng mẫu cũ để xem trước: ' + str(exc) +
@@ -107,9 +103,6 @@ class PickPlace:
                 'open_mm':op,'close_mm':cl,'speed_mm_s':info['motion']['speed_mm_s'],'force_percent':info['motion']['force_percent']}
         # Changing settings invalidates the other sample. Both must be taught with same configuration.
         if data.get('device')!=device:
-            if data.get('samples'):
-                stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
-                atomic_json(self.directory/'history'/f'taught_{stamp}.json',data)
             data={**key,'samples':{}}
         data['device']=device
         data['samples'][role]={'cell':cell,'tcp_m_rad':p.tolist(),'q_rad':q.tolist(),
@@ -120,7 +113,7 @@ class PickPlace:
         # without scoped metadata keep their old format; no ID is fabricated.
         if 'calibration_ids' in reg:
             data['calibration_ids'] = profile_scopes(reg['calibration_ids'], key, data)
-        atomic_json(self.path,data)
+        save_profile(self.path,data)
         return data
 
     @staticmethod

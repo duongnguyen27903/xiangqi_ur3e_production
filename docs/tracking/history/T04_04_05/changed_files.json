@@ -1,0 +1,34 @@
+{
+  "base": "3aa78d9cc8c00b2c030fe37faa3dcbefb8a1ba17",
+  "modified": [
+    "robot_controller/pick_place.py",
+    "vision/base_registration.py",
+    "PROJECT_STATE.md",
+    "ROADMAP.md",
+    "ARCHITECTURE.md",
+    "SYSTEM_DESCRIPTION.md",
+    "CHANGELOG.md",
+    "docs/tracking/acceptance.md",
+    "docs/tracking/decisions.md",
+    "docs/tracking/issues.md",
+    "docs/tracking/journal.md",
+    "docs/tracking/development_assets.md"
+  ],
+  "added": [
+    "calibration_store.py",
+    "docs/tracking/history/T04_04_05/README.md",
+    "docs/tracking/history/T04_04_05/test_result.log",
+    "docs/tracking/history/T04_04_05/changed_files.json"
+  ],
+  "read_only_guards": {
+    "calibration_identity.py": "40f30c0ddac2784ea9e27c47b3e651df2bf3b4af",
+    "project_config.py": "428be53885ecb9e5b7903bfe8d6a643c351ae89a",
+    "app.py": "e18909d4c7c34b93217d9ca9f4795bae2f397d3a",
+    "robot_controller/hardware_cycle.py": "10796a309fb2227accaaa927fefe11b7cc35cfd7",
+    "robot_controller/supervised_game.py": "269b9e5a0f8ab0a2341cd49776ff6e6f84475b7e",
+    "robot_controller/cycle_preflight.py": "9af4d92ed09b28ce81e4190518d579d14c66f24b",
+    "robot_controller/cycle_preview.py": "cd53626d0f738c7c114eabd7409831099e39710f",
+    "vision/fixed_camera.py": "a59d13073d301751d158ee7698cbbe983f020686",
+    "robot_controller/gripper_session.py": "13a66429b27553e6825314c971635e9b45e19c7b"
+  }
+}

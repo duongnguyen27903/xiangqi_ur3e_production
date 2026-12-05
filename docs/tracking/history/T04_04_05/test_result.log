@@ -1,0 +1,42 @@
+test_archive_across_relock (test_calibration_store.StoreTests.test_archive_across_relock) ... ok
+test_archive_conflict (test_calibration_store.StoreTests.test_archive_conflict) ... ok
+test_archive_exact (test_calibration_store.StoreTests.test_archive_exact) ... ok
+test_archive_same_id (test_calibration_store.StoreTests.test_archive_same_id) ... ok
+test_backup (test_calibration_store.StoreTests.test_backup) ... ok
+test_bad_device (test_calibration_store.StoreTests.test_bad_device) ... ok
+test_bad_flags (test_calibration_store.StoreTests.test_bad_flags) ... ok
+test_bad_id (test_calibration_store.StoreTests.test_bad_id) ... ok
+test_bad_pose (test_calibration_store.StoreTests.test_bad_pose) ... ok
+test_duplicate (test_calibration_store.StoreTests.test_duplicate) ... ok
+test_invalid_pair_not_archived (test_calibration_store.StoreTests.test_invalid_pair_not_archived) ... ok
+test_invalid_prior_preserved (test_calibration_store.StoreTests.test_invalid_prior_preserved) ... ok
+test_missing (test_calibration_store.StoreTests.test_missing) ... ok
+test_missing_pair (test_calibration_store.StoreTests.test_missing_pair) ... ok
+test_nonfinite (test_calibration_store.StoreTests.test_nonfinite) ... ok
+test_overflow (test_calibration_store.StoreTests.test_overflow) ... ok
+test_partial (test_calibration_store.StoreTests.test_partial) ... ok
+test_pose_change_rejected (test_calibration_store.StoreTests.test_pose_change_rejected) ... ok
+test_read_unchanged (test_calibration_store.StoreTests.test_read_unchanged) ... ok
+test_reject_preview (test_calibration_store.StoreTests.test_reject_preview) ... ok
+test_repeat_archive (test_calibration_store.StoreTests.test_repeat_archive) ... ok
+test_same_record_no_duplicate (test_calibration_store.StoreTests.test_same_record_no_duplicate) ... ok
+test_tampered_scopes (test_calibration_store.StoreTests.test_tampered_scopes) ... ok
+test_wrong_backup (test_calibration_store.StoreTests.test_wrong_backup) ... ok
+test_apply_rollback (test_t04_04_updater.UpdaterTests.test_apply_rollback) ... ok
+test_blob_mismatch_no_writes (test_t04_04_updater.UpdaterTests.test_blob_mismatch_no_writes) ... ok
+test_crlf (test_t04_04_updater.UpdaterTests.test_crlf) ... ok
+test_guard_mismatch_no_writes (test_t04_04_updater.UpdaterTests.test_guard_mismatch_no_writes) ... ok
+test_payload_corruption (test_t04_04_updater.UpdaterTests.test_payload_corruption) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.107s
+
+OK
+PASS caller: guard.py
+Applied 2 files. Backup: /tmp/tmpzhcs6281/project_T04_backup_is6ml2rg
+Rolled back 2 files. Backup retained: /tmp/tmpzhcs6281/project_T04_backup_is6ml2rg
+PASS caller: guard.py
+PASS caller: guard.py
+PASS caller: guard.py
+
+GitHub connector: pinned 3aa78d9; 13 exact edit anchors match once (6 PickPlace, 6 BaseRegistration, 1 ROADMAP). calibration_identity.py reproduced with matching Git blob 40f30c0ddac2784ea9e27c47b3e651df2bf3b4af. Store tests use synthetic fixtures; updater tests use temporary local project. No device, full application, full suite, Windows or physical test. Terminal git clone unavailable (DNS). Runtime calibration and configuration excluded from update.
