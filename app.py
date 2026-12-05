@@ -53,6 +53,7 @@ import atexit
 from robot_controller.reachability import ReachabilitySurvey, HEIGHTS
 from robot_controller.offline_planner import Planner as OfflinePlanner, report_file
 from robot_controller.planner_view import draw_route
+from tools.pick_place_demo import simulate as simulate_pick_place, CELLS as DEMO_CELLS, OBSTACLE as DEMO_OBSTACLE
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parent
@@ -1182,7 +1183,7 @@ CSS_AT_LAUNCH = "css" in inspect.signature(gr.Blocks.launch).parameters
 BLOCK_STYLE = {} if CSS_AT_LAUNCH else {"css": DASHBOARD_CSS}
 NAV_ITEMS = [("01 Camera", "camera"), ("02 Hiệu chuẩn", "calibration"),
              ("03 Robot / Home", "robot"), ("04 Tay gắp", "gripper"),
-             ("05 Gắp đặt", "pick"), ("06 Khảo sát", "survey")]
+             ("05 Gắp đặt", "pick"), ("06 Khảo sát", "survey"), ("07 Mô phỏng gắp đặt", "pick_demo")]
 
 with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_STYLE) as demo:
     with gr.Column(elem_id="dashboard-header"):
@@ -1220,7 +1221,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                     live_scale=gr.Number(label="Speed scaling (%)",interactive=False)
                 live_status=gr.Textbox(label="Trạng thái RTDE",interactive=False)
                 live_outputs=[live_z,live_above,live_speed,live_scale,live_status,telemetry_summary]
-            with gr.Accordion("Camera nguồn · iVCam",open=True,elem_id="raw-camera-panel"):
+            with gr.Accordion("Camera nguồn · webcam",open=True,elem_id="raw-camera-panel"):
                 webcam=dashboard_image(label="Camera duy nhất (bật tại đây)",sources=["webcam"],type="numpy",streaming=True,height=180,elem_id="camera-input")
                 image_zoom("camera-input")
             keypoints_output=dashboard_image(label="Ảnh camera + ONNX / lưới 90 điểm / A0",height=280,interactive=False,elem_id="camera-overlay")
@@ -1550,6 +1551,14 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         mplan.click(preview_plan,[msource,mdest,mh,mextra],[mstate,mview,mreport,mslider])
                         mslider.change(preview_frame,[mstate,mslider],mview)
                         mcover.click(preview_coverage,mh,[mtable,msummary,mfile])
+                with gr.Tab("07 · Mô phỏng gắp đặt độc lập",id="pick_demo"):
+                    gr.Markdown("### Mô phỏng cơ bản · Dijkstra\nTìm đường ngắn nhất trên lưới minh họa, gắp và đặt quân. Không kết nối thiết bị; không dùng hiệu chuẩn hoặc mô hình hình học cũ. E5 là vật cản minh họa ở tầng di chuyển.")
+                    with gr.Row():
+                        demo_source=gr.Dropdown(choices=[c for c in DEMO_CELLS if c!=DEMO_OBSTACLE],value="E4",label="Nguồn")
+                        demo_destination=gr.Dropdown(choices=[c for c in DEMO_CELLS if c!=DEMO_OBSTACLE],value="E6",label="Đích")
+                    demo_run=gr.Button("Chạy mô phỏng",variant="primary")
+                    demo_view=gr.HTML("Chọn nguồn và đích rồi bấm Chạy mô phỏng.")
+                    demo_run.click(simulate_pick_place,[demo_source,demo_destination],demo_view,concurrency_limit=1)
     for nav_tab, page_id in nav_tabs:
         nav_tab.select(nav_handler(page_id),None,pages,queue=False,show_progress="hidden",trigger_mode="always_last")
     webcam.stream(fn=detect_frame,inputs=[webcam,publish_game],outputs=[keypoints_output,rectified_output,labels_output,board_output,timing_output,socket_output],stream_every=0.5,concurrency_limit=1)

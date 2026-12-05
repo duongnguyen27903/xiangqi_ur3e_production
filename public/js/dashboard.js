@@ -330,22 +330,26 @@ function handleMessage(data) {
     case 'ROBOT_READY':
       if (state) { state.robotClientReady = data.ready === true && data.connected === true; state.robotHealth = data; renderBoard(); }
       const canPickPlace = data.capabilities?.pick_place === true;
-      els.robotConnection.textContent = data.ready
-        ? `${canPickPlace ? 'READY' : 'COMMISSIONING REQUIRED'} · ${data.robot_ip || 'UR3e'}`
-        : `Kết nối nhưng chưa READY · ${(data.reasons || []).slice(0, 2).join('; ') || 'kiểm tra cấu hình'}`;
-      els.robotConnection.title = data.ready && !canPickPlace
-        ? 'Đã bỏ driver gripper. Robot chưa thể thực hiện Pick & Place.'
-        : (data.reasons || []).join('; ');
+      const arm = data.status?.arm;
+      const grip = data.status?.gripper;
+      const armText = data.connected ? 'UR3e đã kết nối' : 'UR3e chưa kết nối RTDE';
+      const gripText = grip?.connected ? 'SUSGRIP đã kết nối' : 'SUSGRIP chưa kết nối';
+      els.robotConnection.textContent = `${armText} · ${gripText} · ${canPickPlace ? 'Gắp đặt sẵn sàng' : 'Chưa sẵn sàng gắp đặt'}`;
+      els.robotConnection.title = (data.reasons || []).join('; ');
       els.robotLight.classList.toggle('online', data.connected === true);
       const readinessSignature = JSON.stringify({
         ready: data.ready === true,
         connected: data.connected === true,
         robot_ip: data.robot_ip || null,
+        gripper: grip?.connected === true,
+        armReady: arm?.ready === true,
+        gripperReady: grip?.ready === true,
         reasons: (data.reasons || []).slice(0, 20)
       });
       if (readinessSignature !== lastRobotReadinessSignature) {
         lastRobotReadinessSignature = readinessSignature;
-        addLog(data.ready ? `UR3e READY tại ${data.robot_ip}` : `UR3e chưa READY: ${(data.reasons || []).join('; ')}`, data.ready ? 'info' : 'warn');
+        const deviceError = arm?.error || grip?.error || (grip?.telemetry?.error ? `SUSGRIP error ${grip.telemetry.error}` : '');
+        addLog(`${armText} · ${gripText} · ${canPickPlace ? 'Gắp đặt sẵn sàng' : (data.reasons || []).join('; ') || 'Chưa sẵn sàng gắp đặt'}`, deviceError ? 'warn' : 'info');
       }
       break;
     case 'HARDWARE_ARMING': updateRobotStatus('ARMING', data.message); toast('Đang yêu cầu ARM UR3e…'); addLog(data.message || 'UR3e ARM request'); break;

@@ -2,7 +2,7 @@
 Nominal UR3e DH + approximate capsule geometry, not safety-rated collision model.
 Native survey poses remain candidates, never permissions. All generated paths are previews.
 """
-import heapq
+from robot_controller.path_search import shortest_path
 import math
 import json
 from pathlib import Path
@@ -132,25 +132,15 @@ class Planner:
                 if self.model.valid(c.q):nodes[cell,i]=c
         bycell={c:[] for c in CELLS}
         for k in nodes:bycell[k[0]].append(k)
-        pq=[(0.,start)];dist={start:0.};prev={};expanded=set()
-        while pq:
-            cost,k=heapq.heappop(pq)
-            if k in expanded:continue
-            if k==goal:
-                path=[k]
-                while k!=start:k=prev[k];path.append(k)
-                return [nodes[x].q for x in path[::-1]]
-            expanded.add(k); c=k[0];x=ord(c[0]);y=int(c[1]);neigh=[c]
+        def neighbors(k):
+            c=k[0];x=ord(c[0]);y=int(c[1]);neigh=[c]
             for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)):
                 if 65<=x+dx<=74 and 0<=y+dy<=8:neigh.append(chr(x+dx)+str(y+dy))
             for nc in neigh:
                 for n in bycell[nc]:
-                    if n in expanded or n==k:continue
-                    q=nodes[k].q; t=nodes[n].q
-                    d=float(np.linalg.norm(t-q)); new=cost+d
-                    if new>=dist.get(n,math.inf) or not edge(self.model,q,t,cartesian=True):continue
-                    dist[n]=new;prev[n]=k;heapq.heappush(pq,(new,n))
-        return None
+                    yield n, float(np.linalg.norm(nodes[n].q-nodes[k].q))
+        path=shortest_path(start,goal,neighbors,lambda k,n:edge(self.model,nodes[k].q,nodes[n].q,cartesian=True))
+        return None if path is None else [nodes[x].q for x in path]
     def plan(self,source,dest=None,work_h=20,extra=False):
         if source not in CELLS or (dest is not None and dest not in CELLS):raise ValueError('Invalid cell')
         if work_h not in (20,30,50):raise ValueError('Preview height must be 20, 30, or 50')

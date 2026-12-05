@@ -1,0 +1,56 @@
+GitHub base: 6195ad1d39badcc3339787b70f044d8df8fad6a4 (main)
+11/11 patch anchors each matched exactly once on GitHub. No full checkout: terminal DNS failed.
+Focused tests: 21 (including 7,832 ordered distinct-cell shortest-path comparisons against BFS; 100 graph comparisons with old Dijkstra queue semantics).
+test_active_skipped (__main__.HealthTests.test_active_skipped) ... ok
+test_all_existing_admission_pass (__main__.HealthTests.test_all_existing_admission_pass) ... ok
+test_busy_skipped (__main__.HealthTests.test_busy_skipped) ... ok
+test_connected_not_authorized (__main__.HealthTests.test_connected_not_authorized) ... ok
+test_gripper_fault (__main__.HealthTests.test_gripper_fault) ... ok
+test_gripper_missing (__main__.HealthTests.test_gripper_missing) ... ok
+test_gripper_read_failure (__main__.HealthTests.test_gripper_read_failure) ... ok
+test_remote_off (__main__.HealthTests.test_remote_off) ... ok
+test_robot_disconnected (__main__.HealthTests.test_robot_disconnected) ... ok
+test_robot_safety_mode (__main__.HealthTests.test_robot_safety_mode) ... ok
+test_stale_websocket_skipped (__main__.HealthTests.test_stale_websocket_skipped) ... ok
+test_demo_dependencies (__main__.SearchAndDemoTests.test_demo_dependencies) ... /mnt/data/t10_01_dev/test_t10.py:77: ResourceWarning: unclosed file <_io.TextIOWrapper name='/mnt/data/t10_01_dev/tools/pick_place_demo.py' mode='r' encoding='utf-8'>
+  t=ast.parse(open(demo.__file__,encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_disconnected (__main__.SearchAndDemoTests.test_disconnected) ... ok
+test_existing_search_semantics (__main__.SearchAndDemoTests.test_existing_search_semantics) ... ok
+test_generator (__main__.SearchAndDemoTests.test_generator) ... ok
+test_grid_obstacle (__main__.SearchAndDemoTests.test_grid_obstacle) ... ok
+test_grid_shortest_all_pairs (__main__.SearchAndDemoTests.test_grid_shortest_all_pairs) ... ok
+test_invalid_input (__main__.SearchAndDemoTests.test_invalid_input) ... ok
+test_negative_cost_rejected (__main__.SearchAndDemoTests.test_negative_cost_rejected) ... ok
+test_steps_keep_piece_until_release (__main__.SearchAndDemoTests.test_steps_keep_piece_until_release) ... ok
+test_weighted_path (__main__.SearchAndDemoTests.test_weighted_path) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 1.055s
+
+OK
+
+test_apply_rollback (__main__.TestUpdater.test_apply_rollback) ... ok
+test_blob_mismatch_refused (__main__.TestUpdater.test_blob_mismatch_refused) ... ok
+test_check_no_write (__main__.TestUpdater.test_check_no_write) ... ok
+test_existing_new_file_refused (__main__.TestUpdater.test_existing_new_file_refused) ... ok
+test_new_python_file_apply_rollback (__main__.TestUpdater.test_new_python_file_apply_rollback) ... ok
+test_rollback_conflict (__main__.TestUpdater.test_rollback_conflict) ... ok
+test_source_dirty_refused (__main__.TestUpdater.test_source_dirty_refused) ... ok
+test_staged_refused (__main__.TestUpdater.test_staged_refused) ... ok
+test_staging_worktree (__main__.TestUpdater.test_staging_worktree) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.202s
+
+OK
+APPLIED candidate. No hardware was accessed. Backup: /tmp/tmplkxusm4o/_update/backup
+ROLLED BACK. Backup retained: /tmp/tmplkxusm4o/_update/backup
+APPLIED candidate. No hardware was accessed. Backup: /tmp/tmpl0yjlvch/_update/backup
+ROLLED BACK. Backup retained: /tmp/tmpl0yjlvch/_update/backup
+APPLIED candidate. No hardware was accessed. Backup: /tmp/tmpd3aq619w/_update/backup
+
+Gradio 6.5.1 : isolated new tab constructed; one click callback; no launch
+Node syntax check: passed (extracted ROBOT_READY case)
+Not run: full app, complete source compile on actual checkout, Windows, physical robot/camera/gripper, game movement. No hardware operation.
