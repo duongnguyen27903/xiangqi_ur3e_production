@@ -31,3 +31,6 @@ B05: native planning mở RTDEControl; kiểm game reservation là bất biến 
 
 ## HF01 — R16
 Kiểm tra ID là bất biến dữ liệu phần mềm, không phải yêu cầu firmware. Tách scope và cho phép view lịch sử chỉ xem trước với bằng chứng đầy đủ. Giữ strict load cho HardwareCycle, SupervisedGameBridge, live_grasp_evidence và feedback thật. Không mở rộng motion authority hoặc gỡ B02/B05.
+
+## T03.04
+D13: quyền sở hữu game/active là bất biến phần mềm, không phải yêu cầu firmware hay interlock. Giữ xác nhận vật lý, blocks_arm, uncertain, stationary, publishing và authority; không thay ngưỡng. Không thêm cờ UI. B02 chưa giải quyết, T08 camera lock còn mở.

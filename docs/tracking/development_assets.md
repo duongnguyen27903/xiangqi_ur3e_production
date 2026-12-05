@@ -20,3 +20,6 @@
 
 ## Candidate HF01
 - `HF01_Development_Assets_review.zip`, SHA-256 `ba750bc5499d6870c1f92e0412f794623e58059bd8a87c130d6badcff3a1a6fe`; giữ bộ T03.03 (manifest 49 file đối chiếu), thêm 30 test HF01. E16: harness cô lập; chưa full suite. Chỉ đưa ZIP vào Sources của Project, không GitHub/runtime.
+
+## Candidate T03.04
+- `T03_04_Development_Assets_review.zip`, SHA-256 `66e42727967bb968f399bb50fc16f3400ff57c626e6a2c719ffa434866bc0918`; giữ 51 file trong manifest HF01, bổ sung hai test file (Python + JS) và cập nhật README. E18 53 Python + 8 JS cô lập; không full suite. Không đưa test vào production.

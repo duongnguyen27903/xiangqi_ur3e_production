@@ -105,7 +105,7 @@ atexit.register(gripper.close)
 pick_place=PickPlace(registration,robot_driver,board_test,gripper)
 # A lab integrator may supply this trusted Python module after commissioning.
 # Never load a route authority from preview JSON or a dashboard flag.
-hardware_cycle=HardwareCycle(pick_place,work_lock)
+hardware_cycle=HardwareCycle(pick_place,work_lock,resources=device_resources)
 if (ROOT / 'robot_controller/commissioned_authority.py').is_file():
     authority_path = ROOT / 'robot_controller/commissioned_authority.py'
     authority_spec = importlib.util.spec_from_file_location('_commissioned_authority', authority_path)
@@ -280,7 +280,7 @@ def reset_game_vision():
     full_consensus.reset()
     publisher.clear()
 
-game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, full_consensus, reset_game_vision)
+game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, full_consensus, reset_game_vision, resources=device_resources)
 
 
 

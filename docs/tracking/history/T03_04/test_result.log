@@ -1,0 +1,69 @@
+test_ack_without_pending_cannot_clear_uncertainty (test_t03_02_fault_paths.FaultPaths.test_ack_without_pending_cannot_clear_uncertainty) ... ok
+test_command_acknowledged_after_valid_report (test_t03_02_fault_paths.FaultPaths.test_command_acknowledged_after_valid_report) ... ok
+test_failed_connect_cleanup_retains_uncertainty (test_t03_02_fault_paths.FaultPaths.test_failed_connect_cleanup_retains_uncertainty) ... ok
+test_failed_disconnect_prevents_new_write (test_t03_02_fault_paths.FaultPaths.test_failed_disconnect_prevents_new_write) ... ok
+test_failed_unverified_close_prevents_new_write (test_t03_02_fault_paths.FaultPaths.test_failed_unverified_close_prevents_new_write) ... ok
+test_lost_normal_mode_after_command_blocks_retry (test_t03_02_fault_paths.FaultPaths.test_lost_normal_mode_after_command_blocks_retry) ... ok
+test_pending_command_only_in_hardware_session (test_t03_02_fault_paths.FaultPaths.test_pending_command_only_in_hardware_session) ... ok
+test_report_failure_retains_uncertainty (test_t03_02_fault_paths.FaultPaths.test_report_failure_retains_uncertainty) ... ok
+test_simulated_close_does_not_block_arm (test_t03_02_fault_paths.FaultPaths.test_simulated_close_does_not_block_arm) ... ok
+test_unverified_hardware_close_blocks_even_without_command (test_t03_02_fault_paths.FaultPaths.test_unverified_hardware_close_blocks_even_without_command) ... ok
+test_arm_blockers_preserved (test_t03_03_ownership.TestGameOwnership.test_arm_blockers_preserved) ... ok
+test_arm_idle_and_disarm (test_t03_03_ownership.TestGameOwnership.test_arm_idle_and_disarm) ... ok
+test_busy_arm_returns_without_waiting (test_t03_03_ownership.TestGameOwnership.test_busy_arm_returns_without_waiting) ... ok
+test_lock_released_after_blocker_exception (test_t03_03_ownership.TestGameOwnership.test_lock_released_after_blocker_exception) ... ok
+test_network_request_never_executes (test_t03_03_ownership.TestGameOwnership.test_network_request_never_executes) ... ok
+test_pending_arm_does_not_clear_pending (test_t03_03_ownership.TestGameOwnership.test_pending_arm_does_not_clear_pending) ... ok
+test_reconnect_during_blockers (test_t03_03_ownership.TestGameOwnership.test_reconnect_during_blockers) ... ok
+test_stale_socket_does_not_arm_or_send (test_t03_03_ownership.TestGameOwnership.test_stale_socket_does_not_arm_or_send) ... ok
+test_idle_preserves_native_queries (test_t03_03_ownership.TestManualCallbacks.test_idle_preserves_native_queries) ... ok
+test_precision_gripper_guard_preserved (test_t03_03_ownership.TestManualCallbacks.test_precision_gripper_guard_preserved) ... ok
+test_publishing_still_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_publishing_still_blocks_all_six) ... ok
+test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) ... ok
+test_active_owner_still_requires_confirmation (test_t03_04_reservation.ReservationTests.test_active_owner_still_requires_confirmation) ... ok
+test_armed_not_active_denies_internal_command (test_t03_04_reservation.ReservationTests.test_armed_not_active_denies_internal_command) ... ok
+test_connection_does_not_reserve_game (test_t03_04_reservation.ReservationTests.test_connection_does_not_reserve_game) ... ok
+test_cycle_cancel_keeps_reservation_until_return (test_t03_04_reservation.ReservationTests.test_cycle_cancel_keeps_reservation_until_return) ... ok
+test_disarm_retains_connection_and_existing_arm_guard (test_t03_04_reservation.ReservationTests.test_disarm_retains_connection_and_existing_arm_guard) ... ok
+test_hardware_cycle_admission_before_authority (test_t03_04_reservation.ReservationTests.test_hardware_cycle_admission_before_authority) ... ok
+test_hardware_cycle_rejects_different_manager (test_t03_04_reservation.ReservationTests.test_hardware_cycle_rejects_different_manager) ... ok
+test_no_local_confirmation_no_cycle (test_t03_04_reservation.ReservationTests.test_no_local_confirmation_no_cycle) ... ok
+test_reconnect_retains_active_until_return (test_t03_04_reservation.ReservationTests.test_reconnect_retains_active_until_return) ... ok
+test_reservation_denies_manual_gripper_but_allows_read (test_t03_04_reservation.ReservationTests.test_reservation_denies_manual_gripper_but_allows_read) ... ok
+test_reset_vision_failure_does_not_leak_active (test_t03_04_reservation.ReservationTests.test_reset_vision_failure_does_not_leak_active) ... ok
+test_revoke_active_does_not_wait_for_work_lock (test_t03_04_reservation.ReservationTests.test_revoke_active_does_not_wait_for_work_lock) ... ok
+test_send_failure_clears_pending (test_t03_04_reservation.ReservationTests.test_send_failure_clears_pending) ... ok
+test_single_bridge_registration (test_t03_04_reservation.ReservationTests.test_single_bridge_registration) ... ok
+test_split_manager_refused (test_t03_04_reservation.ReservationTests.test_split_manager_refused) ... ok
+test_stale_socket_all_message_types (test_t03_04_reservation.ReservationTests.test_stale_socket_all_message_types) ... ok
+test_success_retains_match_reservation (test_t03_04_reservation.ReservationTests.test_success_retains_match_reservation) ... ok
+test_wrong_owner_cannot_revoke_or_move (test_t03_04_reservation.ReservationTests.test_wrong_owner_cannot_revoke_or_move) ... ok
+test_application_lock_excludes_active_gripper_write (test_t03_resource_manager.ResourceManagerTests.test_application_lock_excludes_active_gripper_write) ... ok
+test_close_preserves_uncertainty_and_disallows_simulation (test_t03_resource_manager.ResourceManagerTests.test_close_preserves_uncertainty_and_disallows_simulation) ... ok
+test_confirmation_publish_and_stationary_gates (test_t03_resource_manager.ResourceManagerTests.test_confirmation_publish_and_stationary_gates) ... ok
+test_connect_inspection_failure_leaves_state_unconnected (test_t03_resource_manager.ResourceManagerTests.test_connect_inspection_failure_leaves_state_unconnected) ... ok
+test_direct_gripper_action_waits_for_application_lock (test_t03_resource_manager.ResourceManagerTests.test_direct_gripper_action_waits_for_application_lock) ... ok
+test_disconnect_failure_does_not_release (test_t03_resource_manager.ResourceManagerTests.test_disconnect_failure_does_not_release) ... ok
+test_duplicate_session_rejected (test_t03_resource_manager.ResourceManagerTests.test_duplicate_session_rejected) ... ok
+test_hardware_connect_is_read_only_and_blocks_arm (test_t03_resource_manager.ResourceManagerTests.test_hardware_connect_is_read_only_and_blocks_arm) ... ok
+test_shared_reentrant_lock (test_t03_resource_manager.ResourceManagerTests.test_shared_reentrant_lock) ... ok
+test_simulation_does_not_block_arm (test_t03_resource_manager.ResourceManagerTests.test_simulation_does_not_block_arm) ... ok
+test_standalone_constructor_compatible (test_t03_resource_manager.ResourceManagerTests.test_standalone_constructor_compatible) ... ok
+test_timeout_sticky_no_retry (test_t03_resource_manager.ResourceManagerTests.test_timeout_sticky_no_retry) ... ok
+test_wrong_owner_cannot_mutate (test_t03_resource_manager.ResourceManagerTests.test_wrong_owner_cannot_mutate) ... ok
+
+----------------------------------------------------------------------
+Ran 53 tests in 0.138s
+
+OK
+
+Node (method excerpt):
+PASS hardware finish requests DISARM and retains latch until ACK
+PASS simulation finish never reserves or disarms
+PASS finish with pending task does not claim release
+PASS finish with disconnect retains hardware latch
+PASS duplicate finish does not send duplicate DISARM
+PASS finish when already disarmed does not request hardware
+PASS finish while ARM pending requests DISARM
+PASS DISARM ACK preserves FINISHED without camera
+8/8 passed

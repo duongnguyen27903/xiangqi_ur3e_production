@@ -27,12 +27,16 @@ class HardwareCycle:
     must validate actual geometry, occupancy, and independent observations;
     this module does not certify geometry or promote preview diagnostics.
     """
-    def __init__(self, pick_place, work_lock, authority=None):
+    def __init__(self, pick_place, work_lock, authority=None, *, resources=None):
         self.pp = pick_place
         self.work_lock = work_lock
         self.authority = authority
+        self.resources = resources
+        if resources is not None and (resources.work_lock is not work_lock or
+                                      pick_place.grip.resources is not resources):
+            raise ValueError('HardwareCycle and gripper must share ResourceManager')
 
-    def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False):
+    def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False, game_owner=None):
         log = {'cycle_id': uuid4().hex, 'source': src, 'destination': dst,
                'started_utc': datetime.now(timezone.utc).isoformat(),
                'stage': 'preflight', 'status': 'blocked', 'events': [],
@@ -46,6 +50,10 @@ class HardwareCycle:
 
         with self.work_lock, self.pp.grip.lock:
             try:
+                if self.resources is not None:
+                    self.resources.require_cycle_access(game_owner)
+                elif game_owner is not None:
+                    raise RuntimeError('Game cycle requires a shared ResourceManager')
                 if cancelled(): raise RuntimeError('Game task cancelled before start')
                 if not confirmed or publishing:
                     raise RuntimeError('Supervised cycle confirmation required; game publishing must be off')
@@ -95,6 +103,8 @@ class HardwareCycle:
                     if not np.array_equal(self.pp.board.home_q(), home):
                         raise RuntimeError('Home changed')
                 def guard(phase):
+                    if self.resources is not None:
+                        self.resources.require_cycle_access(game_owner)
                     if cancelled(): raise RuntimeError('Game task cancelled: '+phase)
                     context_check()
                     route.check_environment(phase)  # must raise on invalid scene/conditions
@@ -122,7 +132,10 @@ class HardwareCycle:
                     event = {'action': name, 'target_mm': target, 'attempted': True, 'completed': False}
                     log['events'].append(event); log['gripper_command_attempted'] = True
                     save()
-                    info = grip.move(target, confirmed=confirmed, publishing=publishing)
+                    if self.resources is None:
+                        info = grip.move(target, confirmed=confirmed, publishing=publishing)
+                    else:
+                        info = grip.move(target, confirmed=confirmed, publishing=publishing, game_owner=game_owner)
                     device_check(info)
                     result = classify(taught, info, phase)
                     event['feedback'] = info; event['classification'] = result

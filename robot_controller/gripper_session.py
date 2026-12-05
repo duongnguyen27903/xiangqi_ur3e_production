@@ -27,6 +27,7 @@ class GripperSession:
 
     def connect(self, mode, port, slave, baud):
         with self.lock:
+            self.resources.require_cycle_access()
             if self.driver is not None:
                 raise RuntimeError('Đã kết nối. Ngắt kết nối trước khi đổi cấu hình.')
             if mode not in ('simulation', 'hardware') or (self.uncertain and mode != 'hardware'):
@@ -63,8 +64,9 @@ class GripperSession:
         with self.lock:
             return self._report(self._require().inspect())
 
-    def move(self, target, *, confirmed, speed=None, force=None, publishing=False):
+    def move(self, target, *, confirmed, speed=None, force=None, publishing=False, game_owner=None):
         with self.lock:
+            self.resources.require_cycle_access(game_owner)
             g = self._require()
             hardware = self.config[0] == 'hardware'
             if hardware and (not confirmed or publishing):
@@ -95,6 +97,7 @@ class GripperSession:
 
     def disconnect(self, confirmed_empty=False):
         with self.lock:
+            self.resources.require_cycle_access()
             g = self._require()
             if self.config[0] == 'hardware':
                 info = g.inspect()

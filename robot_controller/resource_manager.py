@@ -2,6 +2,7 @@
 
 T03 phase 2: share the application work lock with the gripper session;
 track command acknowledgement and retain uncertainty on unverified release.
+T03 phase 4: reserve the device pair for a game session separately from connection.
 Camera lock separation and cross-process device ownership are not provided.
 """
 from dataclasses import dataclass, replace
@@ -20,17 +21,88 @@ class GripperState:
         return self.uncertain or (self.config is not None and self.config[0] == 'hardware')
 
 
-class ResourceManager:
-    """One application-scoped lock and one registered gripper session.
+@dataclass(frozen=True)
+class GameState:
+    armed: bool = False
+    active: bool = False
 
-    The driver and all physical checks remain in GripperSession. All state
-    changes and device I/O use the same reentrant lock as existing app actions.
+    @property
+    def reserved(self):
+        return self.armed or self.active
+
+
+class ResourceManager:
+    """One application-scoped I/O lock and one game/gripper owner each.
+
+    Device I/O and gripper state use work_lock. Game admission shares it;
+    game state revocation uses a separate short lock so cancellation is not
+    blocked by device I/O. Owner tokens are in-process, not safety interlocks.
     Registration is for the lifetime of this manager, not a connection lease.
     """
-    def __init__(self):
-        self.work_lock = RLock()
+    def __init__(self, *, work_lock=None):
+        self.work_lock = RLock() if work_lock is None else work_lock
+        # Separate short state lock: cancellation must not wait for device I/O.
+        self._game_lock = RLock()
+        self._game_owner = None
+        self._game_state = GameState()
         self._gripper_owner = None
         self._gripper_state = GripperState()
+
+    def bind_game(self):
+        """Register one local bridge, not a remote client or motion authority."""
+        with self._game_lock:
+            if self._game_owner is not None:
+                raise RuntimeError('ResourceManager already owns a game bridge')
+            self._game_owner = object()
+            return self._game_owner
+
+    def _require_game_owner(self, owner):
+        if self._game_owner is None or owner is not self._game_owner:
+            raise RuntimeError('Unknown game session owner')
+
+    def game_state(self):
+        with self._game_lock:
+            return self._game_state
+
+    def arm_game(self, owner):
+        # Serialize admission with manual operations; caller performs preflight.
+        with self.work_lock, self._game_lock:
+            self._require_game_owner(owner)
+            if self._game_state.active:
+                raise RuntimeError('Game cycle is active')
+            self._game_state = GameState(armed=True)
+
+    def begin_game_cycle(self, owner):
+        with self.work_lock, self._game_lock:
+            self._require_game_owner(owner)
+            if not self._game_state.armed or self._game_state.active:
+                raise RuntimeError('Game reservation is not available')
+            self._game_state = GameState(armed=True, active=True)
+
+    def revoke_game(self, owner):
+        # Never wait on work_lock; an active synchronous cycle still owns it.
+        with self._game_lock:
+            self._require_game_owner(owner)
+            self._game_state = replace(self._game_state, armed=False)
+
+    def finish_game_cycle(self, owner):
+        with self._game_lock:
+            self._require_game_owner(owner)
+            if not self._game_state.active:
+                raise RuntimeError('No active game cycle')
+            self._game_state = replace(self._game_state, active=False)
+
+    def require_cycle_access(self, game_owner=None):
+        """Software admission only. Call under work_lock; never certifies safety."""
+        with self._game_lock:
+            state = self._game_state
+            if game_owner is None:
+                if state.reserved:
+                    raise RuntimeError('DISARM game trước khi thao tác thiết bị thủ công.')
+            else:
+                self._require_game_owner(game_owner)
+                if not state.armed or not state.active:
+                    raise RuntimeError('Quyền chu trình game không còn hợp lệ.')
 
     def bind_gripper(self):
         with self.work_lock:

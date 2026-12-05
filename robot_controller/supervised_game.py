@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 import websocket
 import yaml
 from robot_controller.game_cycle import decode_move
+from robot_controller.resource_manager import ResourceManager
 
 PROTOCOL = 'supervised-cycle-v1'
 
@@ -48,7 +49,7 @@ class FullBoardConsensus:
 
 
 class SupervisedGameBridge:
-    def __init__(self, url, cycle, consensus, reset_vision):
+    def __init__(self, url, cycle, consensus, reset_vision, *, resources=None):
         parsed = urlparse(url)
         if parsed.scheme != 'ws' or parsed.hostname not in ('127.0.0.1','localhost','::1'):
             raise ValueError('Game hardware bridge requires local WebSocket')
@@ -58,13 +59,32 @@ class SupervisedGameBridge:
         self.ws = None
         self.state = None
         self.pending = None
-        self.armed = False
-        self.active = False
+        configured = getattr(cycle, 'resources', None)
+        self.resources = resources if resources is not None else configured
+        if self.resources is None:
+            self.resources = ResourceManager(work_lock=cycle.work_lock)
+        if self.resources.work_lock is not cycle.work_lock or (configured is not None and configured is not self.resources):
+            raise ValueError('Game bridge and cycle must share the same ResourceManager lock')
+        self._game_owner = self.resources.bind_game()
         self.cancel = threading.Event()
         self.halt = threading.Event()
         self.last = 'Chưa kết nối game.'
         self.thread = None
         self.serial = 0
+
+    @property
+    def armed(self):
+        return self.resources.game_state().armed
+
+    @property
+    def active(self):
+        return self.resources.game_state().active
+
+    def _revoke_locked(self):
+        # Call with bridge.lock. Revocation never waits on work_lock.
+        self.cancel.set()
+        self.pending = None
+        self.resources.revoke_game(self._game_owner)
 
     def start(self):
         self.thread = threading.Thread(target=self._run, daemon=True, name='supervised-game-bridge')
@@ -77,7 +97,7 @@ class SupervisedGameBridge:
             try:
                 self.ws.send(json.dumps(data, ensure_ascii=False)); return True
             except Exception:
-                self.cancel.set(); self.armed = False; return False
+                self._revoke_locked(); return False
 
     def blockers(self):
         pp = self.cycle.pp
@@ -131,25 +151,32 @@ class SupervisedGameBridge:
 
     def _open(self, ws):
         with self.lock:
-            self.ws = ws; self.serial += 1; self.state = None; self.armed = False
-            self.cancel.set(); self.pending = None
+            self.ws = ws; self.serial += 1; self.state = None
+            self._revoke_locked()
             self.send({'type':'HELLO','role':'robot','client':PROTOCOL})
 
     def _close(self, ws, *_):
         with self.lock:
             if self.ws is not ws: return
-            self.ws = None; self.armed = False; self.cancel.set(); self.pending = None
+            self.ws = None; self._revoke_locked()
             self.last = 'Mất WebSocket; kiểm tra robot trực tiếp. Không tự chạy lại.'
 
     def _message(self, ws, raw):
         try:
+            with self.lock:
+                if self.ws is not ws:
+                    return
             data = json.loads(raw)
             kind = data.get('type')
             if kind == 'WELCOME':
-                with self.lock: self.state = data.get('state')
+                with self.lock:
+                    if self.ws is not ws: return
+                    self.state = data.get('state')
                 self.readiness()
             elif kind == 'BOARD_STATE':
-                with self.lock: self.state = data
+                with self.lock:
+                    if self.ws is not ws: return
+                    self.state = data
             elif kind == 'ARM_ROBOT_CONTROLLER':
                 # ARM reserves a game session, not RTDEControl. Never queue ARM
                 # behind a long manual operation on the WebSocket receive thread.
@@ -169,17 +196,20 @@ class SupervisedGameBridge:
                         if reasons or self.active or self.pending is not None:
                             self.send({'type':'ROBOT_ARM_FAILED','message':'; '.join(reasons) or 'Bridge busy'})
                         else:
-                            self.cancel.clear(); self.armed = True
+                            self.resources.arm_game(self._game_owner)
+                            self.cancel.clear()
                             self.send({'type':'ROBOT_ARMED','armed':True})
                 finally:
                     self.cycle.work_lock.release()
             elif kind in ('DISARM_ROBOT_CONTROLLER','STOP_ROBOT_MOTION'):
                 with self.lock:
-                    self.cancel.set(); self.armed = False; self.pending = None
+                    if self.ws is not ws: return
+                    self._revoke_locked()
                     if not self.active:
                         self.send({'type':'ROBOT_DISARMED','armed':False,'message':'Không có chu trình đang chạy; quyền game đã hủy.'})
             elif kind == 'ROBOT_EXECUTE_MOVE':
                 with self.lock:
+                    if self.ws is not ws: return
                     if not self.armed or self.active or self.pending is not None or self.cancel.is_set():
                         self.send({'type':'ROBOT_EXECUTION_FAILED','taskId':data.get('taskId'),'status':'FAILED','message':'Bridge chưa ARM hoặc đang bận.'})
                     else:
@@ -189,7 +219,8 @@ class SupervisedGameBridge:
                         self.send({'type':'ROBOT_STATUS','taskId':data.get('taskId'),'phase':'AWAITING_LOCAL_CONFIRMATION','message':self.last})
         except Exception as exc:
             with self.lock:
-                self.last = str(exc); self.cancel.set(); self.armed = False
+                if self.ws is ws:
+                    self.last = str(exc); self._revoke_locked()
 
     def _run(self):
         def health():
@@ -204,7 +235,7 @@ class SupervisedGameBridge:
 
     def reserved(self):
         with self.lock:
-            return self.active or self.armed or self.pending is not None
+            return self.resources.game_state().reserved or self.pending is not None
 
     def describe(self):
         with self.lock:
@@ -252,13 +283,16 @@ class SupervisedGameBridge:
             with self.lock:
                 if not self.armed or self.cancel.is_set() or not self.pending or self.pending['taskId'] != p['taskId']:
                     return 'Task đã bị hủy.', {}, False, ''
-                self.active = True; self.pending = None; serial = self.serial
+                self.resources.begin_game_cycle(self._game_owner)
+                self.pending = None; serial = self.serial
             report = {}
             try:
                 self.cycle.pp.board.clear()
                 self.reset_vision()  # no buffered game evidence during a cycle
-                self.send({'type':'ROBOT_STATUS','taskId':p['taskId'],'phase':'EXECUTING','message':'Đang thực hiện chu trình thật có giám sát.'})
-                report = self.cycle.run(src,dst,confirmed=True,publishing=False,cancelled=self.cancel.is_set)
+                with self.lock:
+                    if serial != self.serial or self.cancel.is_set() or not self.send({'type':'ROBOT_STATUS','taskId':p['taskId'],'phase':'EXECUTING','message':'Đang thực hiện chu trình thật có giám sát.'}):
+                        raise RuntimeError('Game session cancelled before cycle start')
+                report = self.cycle.run(src,dst,confirmed=True,publishing=False,cancelled=self.cancel.is_set,game_owner=self._game_owner)
                 ok = (report.get('status') == 'complete' and report.get('completed') is True and report.get('home_reached') is True and not self.cancel.is_set())
                 with self.lock:
                     if serial == self.serial:
@@ -269,10 +303,16 @@ class SupervisedGameBridge:
                 with self.lock:
                     if serial == self.serial: self.send({'type':'ROBOT_EXECUTION_FAILED','taskId':p['taskId'],'status':'FAILED','message':str(exc)})
             finally:
-                self.reset_vision()
-                with self.lock:
-                    self.active = False
-                    if self.cancel.is_set() and serial == self.serial:
-                        # ACK means session permission revoked, not certified safety.
-                        self.send({'type':'ROBOT_DISARMED','armed':False,'message':'Chu trình đã trả về; kiểm tra trạng thái thực tế.'})
+                try:
+                    self.reset_vision()
+                except Exception as exc:
+                    with self.lock:
+                        self.last = 'Lỗi reset camera: ' + str(exc)
+                        self._revoke_locked()
+                finally:
+                    with self.lock:
+                        self.resources.finish_game_cycle(self._game_owner)
+                        if self.cancel.is_set() and serial == self.serial:
+                            # ACK means session permission revoked, not certified safety.
+                            self.send({'type':'ROBOT_DISARMED','armed':False,'message':'Chu trình đã trả về; kiểm tra trạng thái thực tế.'})
             return self.last, report, False, ''

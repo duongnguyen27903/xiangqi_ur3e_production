@@ -29,3 +29,6 @@ R15 (candidate): native preview/khảo sát thiếu kiểm reserved; ARM chờ w
 
 ## HF01
 R16 (P0, candidate): registration_id gộp camera lock và hình học; mẫu gắp cũ bị từ chối dù 90 pose giống nhau. E15 có backup đúng ID gốc. HF01 tách ID và khôi phục preview có bằng chứng; chưa nghiệm thu thực tế. R01/R04/R05/G03/G04/T12 chưa đóng. Lỗi chặn đường tới chu trình thật ưu tiên P0, còn lại ghi tracking.
+
+## HF01 và T03.04
+R16: đạt preview E17; không tự migrate strict profile. R17 (P0, candidate): game reservation phân tán ở bridge, stale WS/pending, kết thúc match chưa tự yêu cầu DISARM. T03.04 chuyển reservation về ResourceManager và dùng handshake có sẵn; E18 mock. R04/R05/R01 còn mở.

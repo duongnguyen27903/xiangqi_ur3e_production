@@ -24,3 +24,5 @@ T03.02: đọc SYSTEM_DESCRIPTION.md, PROJECT_STATE.md và history/T03_02/. _upd
 T03.03: T03.02 được báo vận hành bình thường; T03.03 candidate. Workbook T02 STALE. D10 phân loại nguồn guard; D11 giữ ZIP staging và update.bat duy nhất.
 
 HF01: xem SYSTEM_DESCRIPTION.md mục 14, R16/E15/E16/D12. Bản ghi scope/hotfix chưa nghiệm thu; workbook T02 STALE. Giữ test riêng trong Project; _update/ staging tạm; không đưa vào runtime hay GitHub. Ưu tiên chu trình thật độc lập.
+
+T03.04: dùng update.bat/_update duy nhất; HF01 preview đã được báo đạt, T03.04 chờ nghiệm thu. Workbook T02 STALE. Test Python và Node ở ZIP riêng, không chạy startup.
