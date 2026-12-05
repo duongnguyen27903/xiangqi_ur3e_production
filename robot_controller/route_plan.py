@@ -1,4 +1,4 @@
-"""Shared motion/preview data; never grants route authority or imports a driver."""
+"""Shared motion/preview data; never grants permission to execute or imports a driver."""
 from dataclasses import dataclass
 import numpy as np
 from robot_controller import pose_math
@@ -44,7 +44,7 @@ class RoutePlan:
                 for l in self.legs]
 
     def execution_legs(self):
-        """Reject non-executable kinds before any move. This is NOT an authority check."""
+        """Reject non-executable kinds before any move. This is NOT physical route verification."""
         for leg in self.legs:
             if not isinstance(leg,Leg) or leg.kind not in ('J','L'):
                 raise ValueError('Unsupported execution leg; preview path cannot execute')

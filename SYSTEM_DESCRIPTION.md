@@ -10,7 +10,7 @@
 
 ## 1. Mục tiêu và phạm vi vận hành
 
-Hệ thống kết nối bàn cờ tướng vật lý 90 giao điểm, một camera cố định, máy tính Windows, robot UR3e và tay gắp SUSGRIP với phần mềm chơi cờ. Mục tiêu đích là quan sát bàn, xác định nước đi hợp lệ, chuyển quân và xác minh kết quả. Hiện đã có các công cụ hiệu chuẩn/khảo sát, điều khiển thử có giám sát, xem trước quỹ đạo, giao diện game mô phỏng và cầu nối game thật. Gắp–đặt tự động chưa nghiệm thu: thiếu bộ cấp tuyến mang quân đã kiểm chứng (route authority). Không đồng nhất khả năng kết nối với quyền chuyển động.
+Hệ thống kết nối bàn cờ tướng vật lý 90 giao điểm, một camera cố định, máy tính Windows, robot UR3e và tay gắp SUSGRIP với phần mềm chơi cờ. Mục tiêu đích là quan sát bàn, xác định nước đi hợp lệ, chuyển quân và xác minh kết quả. Hiện đã có các công cụ hiệu chuẩn/khảo sát, điều khiển thử có giám sát, xem trước quỹ đạo, giao diện game mô phỏng và cầu nối game thật. Gắp–đặt tự động chưa nghiệm thu: chưa có quy trình thực thi tuyến mang quân được xác minh vật lý. Không đồng nhất khả năng kết nối với quyền chuyển động.
 
 ## 2. Kiến trúc triển khai hiện tại
 
@@ -25,7 +25,7 @@ flowchart TD
     WB --> Bridge[SupervisedGameBridge]
     Bridge --> Cycle[HardwareCycle]
     WB --> Cycle
-    Cycle --> Gate{Authority + xác nhận + kiểm tra}
+    Cycle --> Gate{Xác minh tuyến + xác nhận + kiểm tra}
     Gate -->|Chỉ khi đủ điều kiện| Arm[UR3eDriver / RTDE]
     Gate -->|Chỉ khi đủ điều kiện| Grip[GripperSession / SUSGRIP]
     Manual --> Arm
@@ -47,7 +47,7 @@ Sơ đồ biểu diễn luồng dữ liệu/phụ thuộc; các nhánh điều k
 | C05 | Hình học | `robot_controller/pose_math.py`, `board_geometry.py`, `precision_model.py`, `piece_spec.py` | Pose, hình học, mô hình va chạm chẩn đoán; không cấp quyền tuyến |
 | C06 | Lập tuyến | `adaptive_motion.py`, `alternative_preview.py`, `offline_planner.py`, `precision_preview.py`, `reachability.py` (trong robot_controller) | Native IK và mô hình xấp xỉ; kết quả preview/khảo sát không phải tuyến được cấp quyền |
 | C07 | Thực thi | `robot_controller/cartesian_motion.py`, `motion_cycle.py`, `motion_settings.py` | Lệnh và kiểm tra trạng thái trong workflow có guard; không tự đổi thông số vật lý |
-| C08 | Kiểm tra/quyền tuyến | `robot_controller/hardware_cycle.py`, `cycle_preflight.py`, `grasp_verification.py`, `live_grasp_evidence.py` | Kiểm tra trước/sau, phản hồi; authority chưa được cung cấp trong nền đã mô tả |
+| C08 | Kiểm tra tuyến | `robot_controller/safety_service.py`, `hardware_cycle.py`, `cycle_preflight.py`, `grasp_verification.py`, `live_grasp_evidence.py` | Kiểm tra trước/sau và phản hồi; thực thi tuyến thật chưa tích hợp |
 | C09 | Camera và nhận dạng | `core/`, `vision/fixed_camera.py`, `temporal_stabilizer.py`, `yolo_detector.py`, `dashboard_camera.py` | Ảnh, 4 góc, 90 ô, YOLO, snapshot; camera còn chia sẻ work_lock |
 | C10 | Gắp–đặt | `robot_controller/pick_place.py`, `hardware_cycle.py`, `cycle_preview.py` | Dạy mẫu, xem trước, chu trình có guard; chưa là service độc lập hoàn chỉnh |
 | C11 | Game | `server/game_manager.js`, `server/server.js`, `robot_controller/supervised_game.py`, `game_cycle.py` | Node sở hữu trạng thái/lượt/revision; bridge xác nhận task, không tự chạy từ mạng |
@@ -73,7 +73,7 @@ Khóa camera và registration liên hệ hệ tọa độ ảnh với robot. Cô
 
 ## 6. Chu trình gắp–đặt và game
 
-L01: UI manual -> `HardwareCycle.run` -> kiểm tra xác nhận, publishing, authority, context, mẫu gắp, thiết bị, Home -> chỉ khi tất cả điều kiện hợp lệ mới gọi các bước thực thi. Route provider phải cấp tuyến độc lập đã kiểm chứng và xác minh môi trường/đầu cuối/phản hồi. Hiện thiếu provider này; không tạo thay bằng JSON xem trước hoặc cờ UI. Lỗi/hủy không tự Home, mở/đóng tay gắp hoặc chạy lại. Nhật ký chu trình lưu theo cycle_id.
+L01: UI manual → PickPlaceService.prepare → tuyến ứng viên, không chuyển động. PickPlaceService.run trả trạng thái chưa hỗ trợ. Phần executor đã viết được giữ độc lập, chỉ nhận kết quả xác minh thực tại thời điểm gọi; không được nối từ UI/game. Không tự Home, mở/đóng tay gắp hoặc thử lại sau lỗi. Nhật ký chu trình theo cycle_id.
 
 L02: Camera -> ONNX đồng thuận + YOLO -> `BOARD_SNAPSHOT` -> Node Game Manager. Node quản lý luật cờ, AI, revision, beforeBoard/expectedBoard và taskId. Bridge local nhận task, hiển thị cho xác nhận cục bộ; kiểm tra state, taskId, bàn mới và quyền phiên rồi mới gọi cùng HardwareCycle. ARM chỉ là quyền phiên game, không phải lệnh chuyển động. Khi có ACK hoàn thành thật, Node vẫn cần ảnh sau ACK khớp toàn bàn trước commit nước đi. Không tự chạy từ WebSocket. Chế độ ăn quân hiện cần hỗ trợ lấy quân bị ăn; chưa có tuyến khay tự động được nghiệm thu. Mất kết nối/hủy/lỗi phải được xử lý bằng cơ chế hiện có; dừng phần mềm không phải E-stop.
 
@@ -242,3 +242,8 @@ Base GitHub main `c0db1168cfca4cc80408ac518d00e08deea17351` (T05+T06); last full
 
 ### T10.02 HF01 — updater packaging correction
 - Base unchanged: `ab9526971e300b12a9b3df1161923eb3c70f01cc`; last accepted whole ticket T02. Corrected the truncated 34-character Git blob pin for `robot_controller/gripper_session.py` to the full 40-character SHA-1 returned by GitHub. All 19 pinned paths cross-checked against GitHub Contents at the base commit. Added manifest format validation and expected/actual SHA diagnostics; no relaxed blob checks, no production Python changes relative to T10.02. No device/runtime execution, no new motion authority or physical acceptance. Excel STALE.
+
+## T10.03 — Dọn khung nhà cung cấp tuyến chưa triển khai (candidate)
+- Base `459ccc584aedb6676ec8a9f1f30922821e02b81b` (main/T10.02 HF01); accepted whole ticket T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. User requested removing the unused authority abstraction. Remove both unused Protocol declarations, stored provider, dynamic capability discovery and disabled execution UI. No substitute provider/module, no fake approval.
+- C08/C10, D04/D10, B04/R01: real route verification is still missing. The active product prepares candidates only. Current `PickPlaceService.run()` reports unavailable without device I/O. Preserve the existing executor's implemented sequence in `_execute_reviewed`, with explicit mandatory real review operation at invocation; no caller in UI/game; no default approval or new permission. Preserve candidate/observation binding, resource, device, context, feedback, environment, endpoint and stop-on-fault checks. No changes to physical settings, driver commands, calibration files, game rules, or manual survey/teaching/preview.
+- R01 now tracks missing physically verified execution integration, not a missing Python file. T07/T09 partial, T12/R01 open; G05 requires negative verification. Historic entries retained as evidence; this note supersedes their current architecture descriptions. Excel STALE. Terminal GitHub DNS unavailable; source retrieved through GitHub connector; pinned blob preflight and offline checks only. No full Windows/runtime/hardware acceptance; no automatic commit/push. See `docs/tracking/history/T10_03/README.md` and separate development supplement.

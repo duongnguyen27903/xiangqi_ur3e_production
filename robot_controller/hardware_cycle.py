@@ -1,9 +1,8 @@
-"""Hardware orchestration for a separately commissioned loaded route.
+"""Independent pick/place preparation and reviewed-cycle execution.
 
-This is NOT a route authority. The present PickPlace.preview output is not a
-commissioned route and cannot be consumed by this executor. No production
-route authority is supplied by this version. Never expose the authority as a
-browser option, file flag, or request parameter.
+The product currently provides candidate preparation only; a preview cannot
+execute. The real executor has no default review operation and is not wired
+to the UI or game. No automatic motion or recovery.
 """
 from datetime import datetime, timezone
 from copy import deepcopy
@@ -25,19 +24,14 @@ from robot_controller.work_height import MIN_TCP_Z_MM, require_tcp_height, RELEA
 
 
 class PickPlaceService:
-    """Run one supervised cycle with exclusive ownership of both devices.
+    """Prepare a candidate and retain the independent supervised executor.
 
-    The integration must supply an independent commissioned-route authority:
-    prepare(src, dst, reg, taught) returns a one-use reviewed route object with
-    real Leg objects, recheck(ctl, pose, q, leg), check_end(pose,q,leg),
-    check_environment(phase), and verify(phase, feedback). Those callbacks
-    must validate actual geometry, occupancy, and independent observations;
-    this module does not certify geometry or promote preview diagnostics.
+    The executor requires real review results, including environment, endpoint
+    and feedback verification. It is not invoked by the current product.
     """
-    def __init__(self, pick_place, work_lock, authority=None, *, resources=None, snapshot_provider=None):
+    def __init__(self, pick_place, work_lock, *, resources=None, snapshot_provider=None):
         self.pp = pick_place
         self.work_lock = work_lock
-        self.authority = authority
         self.resources = resources
         self.snapshot_provider = snapshot_provider
         self._prepared = None
@@ -45,13 +39,12 @@ class PickPlaceService:
                                       pick_place.grip.resources is not resources):
             raise ValueError('HardwareCycle and gripper must share ResourceManager')
 
+    UNAVAILABLE_REASON = 'Chưa có quy trình gắp–đặt thật đã được xác minh vật lý.'
+
     def admission_report(self):
         """Independent application gates, not a hardware readiness or motion permit."""
         with self.work_lock:
-            reasons = []
-            authority = SafetyService.authority_status(self.authority)
-            if authority['game_blocker']:
-                reasons.append(authority['game_blocker'])
+            reasons = [self.UNAVAILABLE_REASON]
             flags = {}
             try:
                 safety = robot_config(self.pp.reg.root)['safety']
@@ -67,7 +60,7 @@ class PickPlaceService:
             reasons.extend(camera['reasons'])
             if session['blocker']:
                 reasons.append(session['blocker'])
-            return {'reasons': list(dict.fromkeys(reasons)), 'authority': authority,
+            return {'reasons': list(dict.fromkeys(reasons)), 'cycle_execution': 'not_integrated',
                     'safety_flags': flags, 'calibration': profile, 'camera': camera,
                     'gripper_session': session}
 
@@ -152,7 +145,6 @@ class PickPlaceService:
             # Keep exact input and native candidate in RAM. No JSON reload path.
             self._prepared = (candidate, snapshot, occupancy, deepcopy(key), time.monotonic())
             return {**report,'coordinator_stage':'native_candidate_prepared',
-                    'independent_reviewer_configured':callable(getattr(self.authority,'prepare_observed_candidate',None)),
                     'motion_authorized':False}
 
     def _consume_prepared(self, src, dst, reg, key, taught):
@@ -177,6 +169,31 @@ class PickPlaceService:
         return candidate,(snapshot,current)
 
     def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False, game_owner=None, candidate=None, use_prepared=False):
+        """Current product entry: report unsupported physical execution without device I/O."""
+        log = {'cycle_id': uuid4().hex, 'source': src, 'destination': dst,
+               'started_utc': datetime.now(timezone.utc).isoformat(),
+               'stage': 'preflight', 'status': 'blocked', 'events': [],
+               'motion_command_attempted': False, 'gripper_command_attempted': False,
+               'completed': False, 'home_reached': False}
+        with self.work_lock:
+            try:
+                SafetyService.check_request(self.resources, game_owner, cancelled, confirmed, publishing)
+                log['error'] = self.UNAVAILABLE_REASON
+            except Exception as exc:
+                log['error'] = str(exc)
+            finally:
+                self._prepared = None
+                log['finished_utc'] = datetime.now(timezone.utc).isoformat()
+                atomic_json(self.pp.directory / 'hardware_cycles' / (log['cycle_id'] + '.json'), log)
+        return log
+
+    def _execute_reviewed(self, src, dst, *, review_route, confirmed, publishing=False, cancelled=lambda: False, game_owner=None, candidate=None, use_prepared=False):
+        """Retain the implemented executor, unwired; requires real review at call time.
+
+        review_route receives (src, dst, reg, taught, *, candidate, observations)
+        after fresh observations have been acquired. No default or fabricated
+        approval is provided. This is not a UI, game, or network entry point.
+        """
         log = {'cycle_id': uuid4().hex, 'source': src, 'destination': dst,
                'started_utc': datetime.now(timezone.utc).isoformat(),
                'stage': 'preflight', 'status': 'blocked', 'events': [],
@@ -190,7 +207,7 @@ class PickPlaceService:
 
         with self.work_lock, self.pp.grip.lock:
             try:
-                SafetyService.admit(self.resources, game_owner, cancelled, confirmed, publishing, self.authority)
+                SafetyService.admit(self.resources, game_owner, cancelled, confirmed, publishing, review_route)
                 reg, key = self.pp.context()
                 taught = self.pp.load()
                 original = digest(taught)
@@ -217,7 +234,7 @@ class PickPlaceService:
                         raise ValueError('Prepared manual route cannot be combined with another route/game')
                     candidate,observations=self._consume_prepared(src,dst,reg,key,taught)
                     log['observed_snapshot_digest']=digest(observations[1])
-                route, legs = SafetyService.prepare_route(self.authority,src,dst,reg,taught,pick,place,home,candidate,observations=observations)
+                route, legs = SafetyService.prepare_route(review_route,src,dst,reg,taught,pick,place,home,candidate,observations=observations)
                 if observations is not None:
                     self._scene_stamp(observations[1])
                     if digest(observations[0]) != candidate.snapshot_digest or digest(observations[1]) != log['observed_snapshot_digest']:

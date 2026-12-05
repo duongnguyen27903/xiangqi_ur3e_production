@@ -11,7 +11,7 @@ Bảng trách nhiệm từ tracker T02 accepted. Các đường dẫn đích là
 | C05 | Hình học và động học | planning/geometry.py; kinematics.py | Pose, IK, mô hình robot/quân | Không cấp quyền motion | T05 |
 | C06 | Lập tuyến | planning/planner.py | RoutePlan và thuật toán lựa chọn tuyến | Preview không có quyền thực thi | T06 |
 | C07 | Thực thi motion | Hiện tại: robot_controller/cartesian_motion.py; motion_cycle.py; đích: robot/motion_executor.py | Thực thi từng Leg, kiểm tra đến đích, dừng | Không tự cấp quyền hoặc đổi tuyến | T02; T06 |
-| C08 | An toàn và cấp tuyến | safety/; planning/route_authority.py | Preflight, route authority, kiểm tra môi trường | Không tự nghiệm thu; thiếu bằng chứng thì chặn | T07; T12 |
+| C08 | Kiểm tra và xác minh tuyến | `robot_controller/safety_service.py` | Kiểm tra điều kiện, kết quả tuyến và phản hồi | Không tự nghiệm thu; thiếu bằng chứng thì không thực thi | T07; T12 |
 | C09 | Nhận dạng/camera | vision/service.py | Ảnh, nhận dạng, snapshot có thời gian | Không nắm khóa điều khiển suốt chu trình | T08 |
 | C10 | Gắp–đặt | pick_place/service.py; cycle.py | Điều phối request, xác minh gắp/đặt, kết quả | Không phụ thuộc game, UI, test | T09 |
 | C11 | Game và giao thức | game/; server/ | Nước đi, phiên game, revision và kết quả | Không trực tiếp điều khiển driver | T10 |
@@ -27,8 +27,8 @@ UI/Game → PickPlaceService → planning, safety, geometry, vision, resource ma
 
 | ID | Luồng | Chuỗi gọi | Vị trí source | Vấn đề | Ticket |
 | --- | --- | --- | --- | --- | --- |
-| L01 | Manual gắp–đặt | app → HardwareCycle.run → authority.prepare → motion_cycle.execute / grip.move; PickPlace.driver → UR3eDriver | app.py:1018–1038; hardware_cycle.py:33–155 | Chặn nếu authority=None | T07; T09 |
-| L02 | Game thật | SupervisedGameBridge.execute → self.cycle.run; game_cycle.py xử lý request | supervised_game.py:207–248; game_cycle.py:61 | Chung HardwareCycle nhưng còn kiểm tra riêng | T10 |
+| L01 | Manual chuẩn bị tuyến | app → PickPlaceService.prepare → PickPlace.plan_candidate | app.py; hardware_cycle.py | Chỉ ứng viên; thực thi thật chưa được tích hợp | T07; T09 |
+| L02 | Game thật | SupervisedGameBridge → PickPlaceService.run; game_cycle.py xử lý request | supervised_game.py; game_cycle.py | Hiện trả trạng thái chưa hỗ trợ; không phát lệnh | T10 |
 | L03 | Preview | PickPlace.preview → NativePlanner / ProxyModel / AlternativePlanner | pick_place.py:106+; imports:12–16 | Chỉ truy vấn, không phải quyền chạy | T06 |
 | L04 | Camera | detect_frame → work_lock → nhận dạng/cập nhật | app.py:310–312 | Chờ khóa trong hardware cycle | T08 |
 | L05 | Test/hiệu chuẩn | RegistrationHover → UR3eDriver / hover_config / hover_route / cartesian_motion; A0 CLI dùng chung lõi | robot_controller/registration_hover.py; test_a0_motion.py; ur3e_driver.py | Lõi tách khỏi A0; công cụ hiệu chuẩn vẫn giữ workflow riêng | T02; T04 |
@@ -146,3 +146,8 @@ Base GitHub main `c0db1168cfca4cc80408ac518d00e08deea17351` (T05+T06); last full
 
 ### T10.02 HF01 — updater packaging correction
 - Base unchanged: `ab9526971e300b12a9b3df1161923eb3c70f01cc`; last accepted whole ticket T02. Corrected the truncated 34-character Git blob pin for `robot_controller/gripper_session.py` to the full 40-character SHA-1 returned by GitHub. All 19 pinned paths cross-checked against GitHub Contents at the base commit. Added manifest format validation and expected/actual SHA diagnostics; no relaxed blob checks, no production Python changes relative to T10.02. No device/runtime execution, no new motion authority or physical acceptance. Excel STALE.
+
+## T10.03 — Dọn khung nhà cung cấp tuyến chưa triển khai (candidate)
+- Base `459ccc584aedb6676ec8a9f1f30922821e02b81b` (main/T10.02 HF01); accepted whole ticket T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. User requested removing the unused authority abstraction. Remove both unused Protocol declarations, stored provider, dynamic capability discovery and disabled execution UI. No substitute provider/module, no fake approval.
+- C08/C10, D04/D10, B04/R01: real route verification is still missing. The active product prepares candidates only. Current `PickPlaceService.run()` reports unavailable without device I/O. Preserve the existing executor's implemented sequence in `_execute_reviewed`, with explicit mandatory real review operation at invocation; no caller in UI/game; no default approval or new permission. Preserve candidate/observation binding, resource, device, context, feedback, environment, endpoint and stop-on-fault checks. No changes to physical settings, driver commands, calibration files, game rules, or manual survey/teaching/preview.
+- R01 now tracks missing physically verified execution integration, not a missing Python file. T07/T09 partial, T12/R01 open; G05 requires negative verification. Historic entries retained as evidence; this note supersedes their current architecture descriptions. Excel STALE. Terminal GitHub DNS unavailable; source retrieved through GitHub connector; pinned blob preflight and offline checks only. No full Windows/runtime/hardware acceptance; no automatic commit/push. See `docs/tracking/history/T10_03/README.md` and separate development supplement.

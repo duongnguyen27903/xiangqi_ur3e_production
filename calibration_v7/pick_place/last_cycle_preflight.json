@@ -1,7 +1,7 @@
 {
   "source": "E4",
   "destination": "E5",
-  "stage": "blocked_for_physical_execution",
+  "stage": "preview_reviewed",
   "motion_authorized": false,
   "motion_command_attempted": false,
   "gripper_actuated": false,
@@ -24,7 +24,7 @@
             "limit_mm": 4.8,
             "nominal_fk_min_mm": 30.731448,
             "cartesian_endpoints_mm": {
-              "start_m_rad": 692.0319293109803,
+              "start_m_rad": 692.0319179032903,
               "target_m_rad": 30.75
             },
             "below_limit_sample_indices": [],
@@ -931,10 +931,6 @@
       }
     ],
     "blockers": [
-      "Research-only model; exact tool, accessories, payload and swept volumes not validated",
-      "Physical execution coordinator is not enabled",
-      "No occupancy snapshot",
-      "Historical profile: preview/simulation only; revalidate and teach before physical use",
       "lower_pick: geometry review required (see phase_clearance; unverified support hypothesis)",
       "lift_with_piece: geometry review required (see phase_clearance; unverified support hypothesis)",
       "lift_empty: geometry review required (see phase_clearance; unverified support hypothesis)"
@@ -944,12 +940,12 @@
       "lift_with_piece: geometry review required (see phase_clearance; unverified support hypothesis)",
       "lift_empty: geometry review required (see phase_clearance; unverified support hypothesis)"
     ],
-    "readiness_blockers": [
-      "Research-only model; exact tool, accessories, payload and swept volumes not validated",
-      "Physical execution coordinator is not enabled",
-      "No occupancy snapshot",
-      "Historical profile: preview/simulation only; revalidate and teach before physical use"
+    "scope_notes": [
+      "Research-only geometry: exact tool, accessories, payload and swept volumes not validated",
+      "No occupancy snapshot in this preview"
     ],
+    "scope": "diagnostic_only",
+    "readiness_blockers": [],
     "motion_authorized": false,
     "real_collision_validated": false
   },
@@ -973,5 +969,5 @@
     "motion_authorized": false
   },
   "reference_z_min_mm": 6.46,
-  "notice": "Native IK and diagnostic geometry only; no commissioned loaded route; hardware executor is not enabled in dashboard."
+  "notice": "Native IK and diagnostic geometry only. Runtime capability and physical execution admission are evaluated separately."
 }

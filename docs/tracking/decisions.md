@@ -7,7 +7,7 @@ Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để bi�
 | D01 | Đề xuất | Gắp–đặt là service độc lập; game/UI là adapter | T09; T10; T11 | Không thay thuật toán chỉ vì đổi kiến trúc |
 | D02 | Áp dụng T02 | Kiểm thử phụ thuộc lõi, không ngược lại | T02 | Giữ shim tạm, xóa sau khi caller đã chuyển |
 | D03 | Đề xuất | Một nguồn cấu hình; dữ liệu đo không tự đổi | T04 | ID/hash/đơn vị phải rõ |
-| D04 | Bắt buộc | Giữ fail-closed và nghiệm thu độc lập; không lấy preview làm authority | T07; T12 | Không bypass interlock, không tự chứng nhận an toàn |
+| D04 | Bắt buộc | Giữ fail-closed và xác minh độc lập; không dùng preview làm kết quả xác minh | T07; T12 | Không bypass interlock, không tự chứng nhận an toàn |
 | D05 | Bước 1–2 hoạt động bình thường; bước 3 review | Một tác vụ ghi thiết bị; camera dùng khóa riêng | T03; T08 | Không gỡ khóa trước khi có kiểm chứng thay thế |
 | D06 | Đề xuất | Archive trước, xóa sau khi kiểm caller | T13 | Giữ lịch sử hiệu chuẩn và đường rollback |
 | D07 | Đề xuất | Mỗi phiên sửa một ticket; workbook là trạng thái chính | T01 | ID không tái sử dụng; log theo phiên bản |
@@ -124,3 +124,8 @@ Base GitHub main `c0db1168cfca4cc80408ac518d00e08deea17351` (T05+T06); last full
 
 ### T10.02 HF01 — updater packaging correction
 - Base unchanged: `ab9526971e300b12a9b3df1161923eb3c70f01cc`; last accepted whole ticket T02. Corrected the truncated 34-character Git blob pin for `robot_controller/gripper_session.py` to the full 40-character SHA-1 returned by GitHub. All 19 pinned paths cross-checked against GitHub Contents at the base commit. Added manifest format validation and expected/actual SHA diagnostics; no relaxed blob checks, no production Python changes relative to T10.02. No device/runtime execution, no new motion authority or physical acceptance. Excel STALE.
+
+## T10.03 — Dọn khung nhà cung cấp tuyến chưa triển khai (candidate)
+- Base `459ccc584aedb6676ec8a9f1f30922821e02b81b` (main/T10.02 HF01); accepted whole ticket T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. User requested removing the unused authority abstraction. Remove both unused Protocol declarations, stored provider, dynamic capability discovery and disabled execution UI. No substitute provider/module, no fake approval.
+- C08/C10, D04/D10, B04/R01: real route verification is still missing. The active product prepares candidates only. Current `PickPlaceService.run()` reports unavailable without device I/O. Preserve the existing executor's implemented sequence in `_execute_reviewed`, with explicit mandatory real review operation at invocation; no caller in UI/game; no default approval or new permission. Preserve candidate/observation binding, resource, device, context, feedback, environment, endpoint and stop-on-fault checks. No changes to physical settings, driver commands, calibration files, game rules, or manual survey/teaching/preview.
+- R01 now tracks missing physically verified execution integration, not a missing Python file. T07/T09 partial, T12/R01 open; G05 requires negative verification. Historic entries retained as evidence; this note supersedes their current architecture descriptions. Excel STALE. Terminal GitHub DNS unavailable; source retrieved through GitHub connector; pinned blob preflight and offline checks only. No full Windows/runtime/hardware acceptance; no automatic commit/push. See `docs/tracking/history/T10_03/README.md` and separate development supplement.

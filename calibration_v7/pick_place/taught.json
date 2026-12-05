@@ -1,5 +1,5 @@
 {
-  "registration_id": "71b8d5eb65b060654f6cab9d6047d7d216d89094ed0f8931f03be812bb2e40eb",
+  "registration_id": "94b8b42afee448f40271e68a1017d4a8471734489169795e8993c497b8040737",
   "robot_ip": "192.168.1.10",
   "expected_tcp_offset_m_rad": [
     0.0,
@@ -90,5 +90,23 @@
     "force_percent": 30
   },
   "motion_authorized": false,
-  "real_collision_validated": false
+  "real_collision_validated": false,
+  "calibration_ids": {
+    "schema": "calibration-identity-v1",
+    "board_id": "e94f6b23a5047436cd9c3a3fadb5760749c555123626fd2959130ab34100696d",
+    "robot_id": "3cf760653da6dc03873ed94a65b791451481bd1395de2020438e6346ced278c3",
+    "tool_id": "3cd285c17a8a9a6dbcc445080fb7cb5a2a6fde54bc3eb61d3e83ee7aa89bf387",
+    "camera_profile_id": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+    "camera_context_id": "09a652b6f649d657b1dd2ff5fea79e985c6cff4ce99d7a8166cb4a8fc7868e01",
+    "grasp_id": "d37bec5352977da1a08c84425176c399bfa45d6cd4e5cd35522f0ccfed59f248"
+  },
+  "registration_reuse": {
+    "source": "archived_registration",
+    "board_id": "e94f6b23a5047436cd9c3a3fadb5760749c555123626fd2959130ab34100696d",
+    "original_registration_id": "71b8d5eb65b060654f6cab9d6047d7d216d89094ed0f8931f03be812bb2e40eb",
+    "original_profile_digest": "b41130fe2d4c1f40532ee9397b1c03f1e29d93176324f808f26d922064757345",
+    "motion_authorized": false,
+    "operator_confirmed_unchanged": true,
+    "rebound_utc": "2026-12-05T12:00:58.225333+00:00"
+  }
 }

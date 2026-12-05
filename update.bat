@@ -2,9 +2,9 @@
 setlocal
 set "PYTHONUTF8=1"
 cd /d "%~dp0"
-echo T10.02 HF01 partial candidate - stop server and vision first.
+echo T10.03 cleanup - stop the application first.
 echo 1. Apply update
-echo 2. Rollback T10.02
+echo 2. Rollback T10.03
 echo 3. Check only
 choice /c 123 /n /m "Select: "
 if errorlevel 3 (set "ACTION=check") else if errorlevel 2 (set "ACTION=rollback") else (set "ACTION=apply")

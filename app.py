@@ -112,8 +112,7 @@ except Exception as exc:
     gripper_config_error = str(exc)  # no fallback auto-connect on invalid configuration
 atexit.register(gripper.close)
 pick_place=PickPlace(registration,robot_driver,gripper=gripper)
-# Explicit in-process composition; no optional Python file loaded from disk.
-# A real reviewed-route implementation must be supplied at composition time.
+# Explicit composition of implemented components; candidate preparation only.
 # The live observation adapter is evaluated only when the service is called.
 hardware_cycle=PickPlaceService(pick_place,work_lock,resources=device_resources,
                                snapshot_provider=lambda src,dst: inspect_yolo(src,dst)[1])
@@ -1079,29 +1078,10 @@ def prepare_hardware_cycle(src,dst,confirmed,publishing):
         try:
             report=hardware_cycle.prepare(src,dst,confirmed=confirmed,publishing=publishing)
             status=f"**Đã chuẩn bị tuyến {src} → {dst}** (RAM; không gửi lệnh). "
-            if not report['independent_reviewer_configured']:
-                status+='Chưa có bộ xác minh tuyến vật lý trong hệ thống; chưa được thực thi.'
-            else:
-                status+='Kết nối lại kẹp đã xác nhận rỗng; khi thực thi sẽ kiểm tra lại ảnh và tuyến.'
+            status+='Tuyến ứng viên, chưa được xác minh vật lý để thực thi.'
             return status,report
         except Exception as exc:
             return '**Chưa chuẩn bị được tuyến:** '+str(exc),{'status':'blocked','motion_authorized':False,'error':str(exc)}
-
-
-def run_hardware_cycle(src,dst,confirmed,publishing):
-    """Server-side entry; HardwareCycle retains its existing guards."""
-    with work_lock:
-        if not callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)) or not confirmed or publishing or game_bridge.reserved():
-            reason = 'Chưa có tuyến gắp đặt đã kiểm chứng.' if not callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)) else 'Cần DISARM game, xác nhận vận hành có giám sát và tắt gửi game.'
-            hardware_cycle.discard_prepared()
-            return ('**Chưa chạy:** '+reason, {'stage':'preflight','status':'blocked','motion_command_attempted':False,'gripper_command_attempted':False,'completed':False},False)
-        board_test.clear();corner_test.clear();hover.last_reached=None
-        try:
-            report=hardware_cycle.run(src,dst,confirmed=confirmed,publishing=publishing,use_prepared=True)
-            msg='**Hoàn tất gắp đặt và về Home.**' if report.get('completed') and report.get('home_reached') else '**Chu trình '+str(report.get('status','unknown'))+'** · '+str(report.get('stage',''))+' · '+str(report.get('error',''))
-            return msg,report,False
-        except Exception as exc:
-            return ('**Lỗi thực thi:** '+str(exc)+' · Kiểm tra thiết bị, không tự thử lại.',{'status':'unknown','error':str(exc),'completed':False},False)
 
 
 def clear_grasp_preview():
@@ -1139,8 +1119,7 @@ def preview_grasp(src,dst,ok,publishing,use_snapshot=False,diameter=PIECE_DIAMET
         if notes:
             msg+="\n\n**Phạm vi dữ liệu xem trước (không cấp quyền chuyển động).**"
             msg+="\n"+"\n".join("- "+x for x in notes)
-        reviewer=callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None))
-        msg+="\n\n**Bộ xác minh tuyến thực:** "+('đã cấu hình; chưa cấp quyền cho tuyến này.' if reviewer else 'chưa cấu hình; chưa thể thực thi.')
+        msg+="\n\n**Phạm vi:** xem trước, chưa xác minh tuyến vật lý để thực thi."
         if findings:
             msg+=f"\n\n**Chẩn đoán hình học cần rà soát ({len(findings)} chặng; không phải lỗi robot).**"
             msg+="\n"+"\n".join("- "+x for x in findings)
@@ -1232,12 +1211,9 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                 game_info=gr.JSON(label="Task hiện tại")
                 gr.Button("Đọc task đang chờ").click(game_bridge.describe,None,[game_note,game_info],api_name=False)
                 gr.Markdown("**Chẩn đoán độc lập: dữ liệu thiết bị và điều kiện thực thi (chỉ đọc)**")
-                connection_diagnostics=gr.JSON(label="RTDE / SUSGRIP / calibration / authority")
+                connection_diagnostics=gr.JSON(label="RTDE / SUSGRIP / calibration / cycle status")
                 gr.Button("Đọc trạng thái chi tiết").click(read_connection_diagnostics,None,connection_diagnostics,api_name=False)
-                game_id=gr.Textbox(label="Nhập đúng taskId đang hiển thị")
-                game_ok=gr.Checkbox(label="Đã xác nhận bàn, Home, tay gắp, vùng làm việc an toàn; giám sát trực tiếp",value=False)
-                game_result=gr.JSON(label="Nhật ký chu trình thật")
-                gr.Button("Xác nhận thực hiện task",variant="primary",interactive=callable(getattr(hardware_cycle.authority,'prepare',None))).click(game_bridge.execute,[game_id,game_ok,publish_game],[game_note,game_result,game_ok,game_id],api_name=False)
+                gr.Markdown("Chưa có quy trình gắp–đặt thật được xác minh; không mở chức năng thực thi.")
             arm_access=gr.Markdown(arm_access_status(),elem_id="arm-access-status")
             demo.load(arm_access_status,None,arm_access)
             with gr.Accordion("Robot · RTDE (Z, tốc độ · chỉ đọc)",open=False,elem_id="robot-telemetry"):
@@ -1478,7 +1454,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         reuse_btn.click(reuse_saved_grasp,[reuse_ok,publish_game],[teach_summary,teach_json,reuse_ok]).then(read_teach_defaults,None,[teach_open,teach_close])
                         demo.load(read_grasp,None,[teach_summary,teach_json]).then(read_teach_defaults,None,[teach_open,teach_close])
                     with gr.Accordion("2. Kiểm tra chu trình hai ô",open=True):
-                        gr.Markdown("### 2. Gắp đặt giữa hai ô\nChạy thật cần bộ cấp tuyến đã kiểm chứng và phiên SUSGRIP thật đang kết nối. Bản hiện tại chưa có bộ cấp tuyến này. Riêng chức năng xem trước vẫn yêu cầu ngắt phiên COM đúng quy trình khi tay gắp rỗng và robot về Home; chỉ truy vấn IK, không gửi lệnh chuyển động.")
+                        gr.Markdown("### 2. Chuẩn bị tuyến giữa hai ô\nChỉ xem trước và chuẩn bị tuyến. Chưa xác minh vật lý để thực thi. Ngắt phiên COM đúng quy trình khi tay gắp rỗng và robot về Home trước truy vấn IK; không gửi lệnh chuyển động.")
                         with gr.Row():
                             pp_src=gr.Dropdown(choices=list(CELLS),value="E4",label="Nguồn")
                             pp_dst=gr.Dropdown(choices=list(CELLS),value="E5",label="Đích")
@@ -1488,12 +1464,11 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                             pp_diameter=gr.Number(value=PIECE_DIAMETER_MM,label="Đường kính quân đã đo (mm)")
                         pp_ok=gr.Checkbox(label="Nguồn có quân, đích trống, robot đứng yên ở Home, khu vực thông thoáng, vận hành có giám sát",value=False)
                         prepare_hw_btn=gr.Button("Chuẩn bị tuyến nguồn → đích (không chuyển động)")
-                        hardware_btn=gr.Button("Thực hiện gắp → đặt → Home",variant="primary",interactive=callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)))
-                        hardware_status=gr.Markdown("Chưa có bộ cấp tuyến đã kiểm chứng; nút chạy thật chưa khả dụng." if not callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)) else "Chưa chạy chu trình.")
-                        with gr.Accordion("Nhật ký thực thi phần cứng",open=False):
+
+                        hardware_status=gr.Markdown("Chưa chuẩn bị tuyến; không thực thi chuyển động.")
+                        with gr.Accordion("Kết quả chuẩn bị tuyến",open=False):
                             hardware_log=gr.JSON()
                         prepare_hw_btn.click(prepare_hardware_cycle,[pp_src,pp_dst,pp_ok,publish_game],[hardware_status,hardware_log],api_name=False)
-                        hardware_btn.click(run_hardware_cycle,[pp_src,pp_dst,pp_ok,publish_game],[hardware_status,hardware_log,pp_ok],api_name=False)
                         pp_btn=gr.Button("Kiểm tra tuyến (chỉ xem trước)")
                         pp_status=gr.Markdown("Chưa lập tuyến.")
                         pp_state=gr.State({})

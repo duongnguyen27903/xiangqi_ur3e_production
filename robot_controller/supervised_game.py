@@ -1,7 +1,7 @@
 """Single-owner, supervised game bridge. Network messages never start motion.
 
-A trusted in-process commissioned authority is mandatory. The camera snapshot
-is game evidence, not a safety sensor or a replacement for route verification.
+The current product cannot execute an unverified loaded route. The camera
+snapshot is game evidence, not a safety sensor or a replacement for verification.
 """
 from copy import deepcopy
 import json
