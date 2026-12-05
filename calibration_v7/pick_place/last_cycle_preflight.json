@@ -1,0 +1,145 @@
+{
+  "source": "E4",
+  "destination": "E5",
+  "stage": "blocked_for_physical_execution",
+  "motion_authorized": false,
+  "motion_command_attempted": false,
+  "gripper_actuated": false,
+  "real_collision_validated": false,
+  "audit": {
+    "legs": [
+      {
+        "leg": "approach_source",
+        "samples": 50,
+        "legacy_gap_mm": 27.785,
+        "precision_gap_mm": 14.164,
+        "closest_pair": "wrist1/flange",
+        "review_required": false,
+        "held_offset_hypothesis": null,
+        "observed_release_opening_hypothesis": null
+      },
+      {
+        "leg": "lower_pick",
+        "samples": 43,
+        "legacy_gap_mm": -10.732,
+        "precision_gap_mm": 4.139,
+        "closest_pair": "finger_right/table",
+        "review_required": true,
+        "held_offset_hypothesis": null,
+        "observed_release_opening_hypothesis": null
+      },
+      {
+        "leg": "lift_with_piece",
+        "samples": 43,
+        "legacy_gap_mm": -10.732,
+        "precision_gap_mm": -5.821,
+        "closest_pair": "held/table",
+        "review_required": true,
+        "held_offset_hypothesis": {
+          "estimated_gap_mm": -0.125,
+          "closest_pair": "held/table",
+          "possible_overlap": true,
+          "motion_authorized": false,
+          "real_collision_validated": false
+        },
+        "observed_release_opening_hypothesis": null
+      },
+      {
+        "leg": "transfer_with_piece",
+        "samples": 19,
+        "legacy_gap_mm": 27.785,
+        "precision_gap_mm": 27.785,
+        "closest_pair": "base/upper",
+        "review_required": false,
+        "held_offset_hypothesis": {
+          "estimated_gap_mm": 27.785,
+          "closest_pair": "base/upper",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false
+        },
+        "observed_release_opening_hypothesis": null
+      },
+      {
+        "leg": "lower_place",
+        "samples": 43,
+        "legacy_gap_mm": -10.787,
+        "precision_gap_mm": -5.874,
+        "closest_pair": "held/table",
+        "review_required": true,
+        "held_offset_hypothesis": {
+          "estimated_gap_mm": -0.178,
+          "closest_pair": "held/table",
+          "possible_overlap": true,
+          "motion_authorized": false,
+          "real_collision_validated": false
+        },
+        "observed_release_opening_hypothesis": null
+      },
+      {
+        "leg": "lift_empty",
+        "samples": 43,
+        "legacy_gap_mm": -10.787,
+        "precision_gap_mm": 0.37,
+        "closest_pair": "finger_left/piece_E5",
+        "review_required": true,
+        "held_offset_hypothesis": null,
+        "observed_release_opening_hypothesis": {
+          "estimated_gap_mm": -0.13,
+          "closest_pair": "finger_left/piece_E5",
+          "possible_overlap": true,
+          "motion_authorized": false,
+          "real_collision_validated": false
+        }
+      },
+      {
+        "leg": "home_J",
+        "samples": 46,
+        "legacy_gap_mm": 27.785,
+        "precision_gap_mm": 16.098,
+        "closest_pair": "wrist1/flange",
+        "review_required": false,
+        "held_offset_hypothesis": null,
+        "observed_release_opening_hypothesis": {
+          "estimated_gap_mm": 16.098,
+          "closest_pair": "wrist1/flange",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false
+        }
+      }
+    ],
+    "blockers": [
+      "Research-only model; exact tool, accessories, payload and swept volumes not validated",
+      "Physical execution coordinator is not enabled",
+      "No occupancy snapshot",
+      "lower_pick: estimated clearance below review threshold",
+      "lift_with_piece: estimated clearance below review threshold",
+      "lower_place: estimated clearance below review threshold",
+      "lift_empty: estimated clearance below review threshold"
+    ],
+    "motion_authorized": false,
+    "real_collision_validated": false
+  },
+  "piece_diameter_mm": 37.0,
+  "contact_candidate": {
+    "candidate_z_mm": 5.75,
+    "measured_min_z_mm": 6.46,
+    "below_measured_min_mm": 0.71,
+    "below_taught_pick_mm": 0.30389010725307397,
+    "below_taught_place_mm": 0.30786220828165156,
+    "physical_surface_validated": false,
+    "motion_authorized": false,
+    "note": "Operator-declared project datum; no target, offset, or collision bound changed."
+  },
+  "project_datum": {
+    "tcp_contact_reference_z_mm": 5.75,
+    "source": "operator_declared_project_standard",
+    "definition": "Base Z of TCP at fingertip-to-board contact, as declared by operator",
+    "scope": "reference_and_reporting_only",
+    "physical_surface_validated": false,
+    "motion_authorized": false
+  },
+  "reference_z_min_mm": 6.46,
+  "notice": "Native IK and diagnostic geometry only; no executable loaded route or hardware cycle coordinator."
+}

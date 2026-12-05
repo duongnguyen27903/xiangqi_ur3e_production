@@ -1,0 +1,32 @@
+{
+  "a0": "P3",
+  "image_lock": {
+    "corners": [
+      [
+        1363.125,
+        155.625
+      ],
+      [
+        1480.3125,
+        877.5
+      ],
+      [
+        566.25,
+        179.0625
+      ],
+      [
+        500.625,
+        896.25
+      ]
+    ],
+    "image_wh": [
+      1920,
+      1080
+    ],
+    "corner_source": "onnx",
+    "profile_id": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+    "lock_id": "bccdbeb004d14365a9fa1968a0f27c14"
+  },
+  "dataset_sha256": "f17fb97357ae70da6697be33b99b193fc47c3d5b8dfe7584a49769ea3b49a5f6",
+  "motion_authorized": false
+}

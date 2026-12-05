@@ -1,0 +1,19 @@
+{
+  "cell": "E4",
+  "destination": null,
+  "stage": "target",
+  "motion_command_attempted": false,
+  "motion_accepted": false,
+  "gripper_actuated": false,
+  "dry_run": true,
+  "motion_authorized": false,
+  "real_collision_validated": false,
+  "notice": "Native IK and sampled joint limits + estimated capsule screening only. Actual tool, swept robot geometry, held pieces and environment not validated. Supervised empty-tool commissioning only; never use for unattended play.",
+  "reached": false,
+  "requested_linear_speed_m_s": 0.1,
+  "requested_joint_speed_rad_s": 0.15,
+  "linear_accel_m_s2": 0.03,
+  "joint_accel_rad_s2": 0.2,
+  "speed_preview_only": false,
+  "error": "No matching complete survey. Reuse matching JSON or survey again: Survey must be complete (540); Registration mismatch"
+}

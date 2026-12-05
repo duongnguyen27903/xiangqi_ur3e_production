@@ -1,0 +1,132 @@
+{
+  "mode": "offline_simulation",
+  "status": "running",
+  "scenario": "normal",
+  "index": 0,
+  "history": [],
+  "plan_digest": "a2fe95beee5ba723a32dde9f0bdf38755abca01546a6bb8137292942ff25fcba",
+  "taught_digest": "23caf3904155ac2eab5438aee30f16359926238b4936057ec09a1bdfcb283e21",
+  "source": "E4",
+  "destination": "E5",
+  "audit": {
+    "legs": [
+      {
+        "leg": "approach_source",
+        "samples": 50,
+        "legacy_gap_mm": 27.785,
+        "precision_gap_mm": 14.164,
+        "closest_pair": "wrist1/flange",
+        "review_required": false,
+        "held_offset_hypothesis": null,
+        "observed_release_opening_hypothesis": null
+      },
+      {
+        "leg": "lower_pick",
+        "samples": 43,
+        "legacy_gap_mm": -10.732,
+        "precision_gap_mm": 4.139,
+        "closest_pair": "finger_right/table",
+        "review_required": true,
+        "held_offset_hypothesis": null,
+        "observed_release_opening_hypothesis": null
+      },
+      {
+        "leg": "lift_with_piece",
+        "samples": 43,
+        "legacy_gap_mm": -10.732,
+        "precision_gap_mm": -5.809,
+        "closest_pair": "held/table",
+        "review_required": true,
+        "held_offset_hypothesis": {
+          "estimated_gap_mm": -0.113,
+          "closest_pair": "held/table",
+          "possible_overlap": true,
+          "motion_authorized": false,
+          "real_collision_validated": false
+        },
+        "observed_release_opening_hypothesis": null
+      },
+      {
+        "leg": "transfer_with_piece",
+        "samples": 19,
+        "legacy_gap_mm": 27.785,
+        "precision_gap_mm": 27.785,
+        "closest_pair": "base/upper",
+        "review_required": false,
+        "held_offset_hypothesis": {
+          "estimated_gap_mm": 27.785,
+          "closest_pair": "base/upper",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false
+        },
+        "observed_release_opening_hypothesis": null
+      },
+      {
+        "leg": "lower_place",
+        "samples": 43,
+        "legacy_gap_mm": -10.796,
+        "precision_gap_mm": -5.871,
+        "closest_pair": "held/table",
+        "review_required": true,
+        "held_offset_hypothesis": {
+          "estimated_gap_mm": -0.175,
+          "closest_pair": "held/table",
+          "possible_overlap": true,
+          "motion_authorized": false,
+          "real_collision_validated": false
+        },
+        "observed_release_opening_hypothesis": null
+      },
+      {
+        "leg": "lift_empty",
+        "samples": 43,
+        "legacy_gap_mm": -10.796,
+        "precision_gap_mm": 2.87,
+        "closest_pair": "finger_left/piece_E5",
+        "review_required": true,
+        "held_offset_hypothesis": null,
+        "observed_release_opening_hypothesis": {
+          "estimated_gap_mm": 2.37,
+          "closest_pair": "finger_left/piece_E5",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false
+        }
+      },
+      {
+        "leg": "home_J",
+        "samples": 46,
+        "legacy_gap_mm": 27.785,
+        "precision_gap_mm": 16.098,
+        "closest_pair": "wrist1/flange",
+        "review_required": false,
+        "held_offset_hypothesis": null,
+        "observed_release_opening_hypothesis": {
+          "estimated_gap_mm": 16.098,
+          "closest_pair": "wrist1/flange",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false
+        }
+      }
+    ],
+    "blockers": [
+      "Research-only model; exact tool, accessories, payload and swept volumes not validated",
+      "Physical execution coordinator is not enabled",
+      "No occupancy snapshot",
+      "lower_pick: estimated clearance below review threshold",
+      "lift_with_piece: estimated clearance below review threshold",
+      "lower_place: estimated clearance below review threshold",
+      "lift_empty: estimated clearance below review threshold"
+    ],
+    "motion_authorized": false,
+    "real_collision_validated": false
+  },
+  "motion_authorized": false,
+  "motion_command_attempted": false,
+  "gripper_actuated": false,
+  "real_collision_validated": false,
+  "started_utc": "2026-12-04T10:09:24.513130+00:00",
+  "source_mode": "current"
+}

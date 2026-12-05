@@ -3,10 +3,10 @@ node_modules/
 venv/
 __pycache__/
 *.py[cod]
-.env
-robot_controller/.env.robot
-.setup_v7_complete
-calibration_v7/
-calibration_images/
-config/ur3e_real.runtime.yaml
+# .env
+# robot_controller/.env.robot
+# .setup_v7_complete
+# calibration_v7/
+# calibration_images/
+# config/ur3e_real.runtime.yaml
 v7_model_*.zip

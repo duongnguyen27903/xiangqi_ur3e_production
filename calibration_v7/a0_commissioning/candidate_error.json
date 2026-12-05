@@ -1,0 +1,29 @@
+{
+  "error": "Confirm clear workcell and direct path",
+  "stage": "confirmation",
+  "configuration": {
+    "robot_ip": "192.168.1.10",
+    "expected_tcp_offset_m_rad": [
+      0.0,
+      0.0,
+      0.175,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "speed_m_s": 0.1,
+    "speed_options_m_s": [
+      0.1,
+      0.25,
+      0.5,
+      1.0
+    ],
+    "acceleration_m_s2": 0.03,
+    "board_envelope_used": false,
+    "native_controller_limits_used": true,
+    "automatic_game_motion": false
+  },
+  "note": "Kh\u00f4ng t\u1ef1 ch\u1ea1y l\u1ea1i; xem Log tr\u00ean Pendant \u0111\u1ec3 bi\u1ebft m\u00e3 l\u1ed7i UR.",
+  "motion_command_attempted": false,
+  "motion_accepted": false
+}

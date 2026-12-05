@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "corners": [
+    [
+      1363.125,
+      174.375
+    ],
+    [
+      1480.3125,
+      877.5
+    ],
+    [
+      566.25,
+      179.0625
+    ],
+    [
+      500.625,
+      896.25
+    ]
+  ],
+  "image_wh": [
+    1920,
+    1080
+  ],
+  "samples": {},
+  "top_pixels": {},
+  "top_checks": {},
+  "board_pixel_checks": {},
+  "camera_profile_confirmed": true,
+  "tcp_datum_confirmed": false,
+  "profile_id": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+  "corner_source": "onnx",
+  "lock_id": "2ba80cdeb1494ea8bac9004e900ca62e"
+}
