@@ -1,6 +1,7 @@
 """Persistent, read-only registration of saved ONNX pixels to measured TCP references."""
 import csv
-import hashlib
+from calibration_identity import (digest as fingerprint, registration_id,
+                                  registration_scopes)
 import json
 import numpy as np
 import cv2
@@ -10,10 +11,6 @@ from vision.fixed_camera import atomic_json, CELLS, CORNERS, transform, matrix, 
 from vision.contact_reference import fit_contact_reference, contact_z_mm
 from vision.project_datum import project_datum
 from vision.pendant_preview import candidate_table, attach_pixels, MAPPINGS, fit_rectangle
-
-
-def fingerprint(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
 
 
 class BaseRegistration:
@@ -92,7 +89,7 @@ class BaseRegistration:
         if binding.get('image_lock') != identity or binding.get('dataset_sha256') != fingerprint(data):
             raise ValueError('Khóa ảnh hoặc dữ liệu pose đã đổi: cần xác nhận lại gốc Base.')
         result = attach_pixels(self.flat_table(data,binding['a0']),self.fixed.saved_lock())
-        result.update(pixel_to_grid_h=self.fixed.saved_lock().tolist(),image_lock=identity,registration_id=fingerprint({"binding":binding,"geometry_version":result["geometry_version"],"settings":self.board_settings()}),mode='READ_ONLY_REFERENCE',
+        result.update(pixel_to_grid_h=self.fixed.saved_lock().tolist(),image_lock=identity,registration_id=registration_id(binding, result["geometry_version"], self.board_settings()),mode='READ_ONLY_REFERENCE',
                       datum_verified=False,coordinate_validation_pass=False,motion_authorized=False)
         try:
             self.fixed.locked(); result['live_camera_check']=True
@@ -109,19 +106,21 @@ class BaseRegistration:
             row['project_reference_xyz_mm']=[*row['reference_xyz_mm'][:2],z0]
             row['measured_contact_delta_from_project_mm']=row['measured_contact_z_mm']-z0
             row['motion_authorized']=False
+        result['calibration_ids'] = registration_scopes(result, binding)
         return result
 
     def cell(self, cell):
         if cell not in CELLS: raise ValueError('Invalid cell')
         result=self.load()
         return {**next(x for x in result['cells'] if x['cell']==cell),
-                'registration_id':result['registration_id'], 'live_camera_check':result['live_camera_check'],
+                'registration_id':result['registration_id'], 'calibration_ids':result['calibration_ids'], 'live_camera_check':result['live_camera_check'],
                 'coordinate_validation_pass':False,'motion_authorized':False}
 
     def move(self, src, dst):
         if src not in CELLS or dst not in CELLS or src==dst: raise ValueError('Invalid source/destination')
         result=self.load(); rows={x['cell']:x for x in result['cells']}
         return {'from':rows[src],'to':rows[dst],'registration_id':result['registration_id'],
+                'calibration_ids':result['calibration_ids'],
                 'live_camera_check':result['live_camera_check'],'coordinate_validation_pass':False,'motion_authorized':False,
                 'note':'TCP reference only; not pick/place poses or a motion plan.'}
 
@@ -206,6 +205,7 @@ class BaseRegistration:
         for item in candidates: item['ambiguous']=counts[item['cell']]>1
         source=[x for x in candidates if x['cell']==src]
         return {'registration_id':result['registration_id'],'mapping_mode':mode,
+                'calibration_ids':result['calibration_ids'],
                 'project_datum':result['project_datum'],'contact_z_mm':result['contact_z_mm'],'piece_height_mm':result['piece_height_mm'],'height_diagnostic':height_diagnostic,'top_check_errors_mm':errors,'top_check_complete':all(c in errors for c in ('E4','B7','I1')),
                 'candidates':candidates,'unassigned':unassigned,
                 'source':source[0] if len(source)==1 else None,

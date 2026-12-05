@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 import numpy as np
 import yaml
-from vision.base_registration import fingerprint
+from calibration_identity import digest as fingerprint
 from vision.pendant_preview import candidate_table
 from vision.fixed_camera import atomic_json
 from robot_controller.ur3e_driver import UR3eDriver

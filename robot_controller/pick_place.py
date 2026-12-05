@@ -16,7 +16,8 @@ from robot_controller.adaptive_motion import NativePlanner, HEIGHTS, RouteReject
 from robot_controller.offline_planner import ProxyModel
 from robot_controller.alternative_preview import AlternativePlanner, SearchBudget
 from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot, Piece, supported_piece_center_hypothesis
-from robot_controller.cycle_preview import digest
+from calibration_identity import (digest, profile_mismatches, verify_profile_scopes,
+                                  historical_preview, profile_scopes)
 from robot_controller.piece_spec import PIECE_DIAMETER_MM
 
 
@@ -32,13 +33,44 @@ class PickPlace:
         return reg, {'registration_id':reg['registration_id'], 'robot_ip':cfg['robot_ip'],
                      'expected_tcp_offset_m_rad':list(cfg['expected_tcp_offset_m_rad'])}
 
-    def load(self):
-        _, key = self.context()
+    def _stored_profile(self, key):
         if not self.path.exists(): return {**key, 'samples':{}}
         data = json.loads(self.path.read_text(encoding='utf-8'))
-        if any(data.get(k)!=v for k,v in key.items()):
-            raise ValueError('Hiệu chuẩn gắp cũ không khớp bàn/TCP/IP. Dạy lại cả hai pose.')
+        if not isinstance(data, dict) or 'preview_compatibility' in data:
+            raise ValueError('File taught.json không phải hồ sơ hiệu chuẩn gốc hợp lệ.')
         return data
+
+    def load(self):
+        """Strict physical profile; never accepts a historical preview view."""
+        reg, key = self.context()
+        data = self._stored_profile(key)
+        mismatches = profile_mismatches(data, key)
+        if mismatches:
+            raise ValueError('Hiệu chuẩn gắp không khớp: ' + ', '.join(mismatches) +
+                             '. Cần xác minh và dạy lại cả hai pose để dùng thật.')
+        verify_profile_scopes(reg, key, data)
+        return data
+
+    def load_preview(self, *, context=None):
+        """Historical data view for preview only. No change to stored samples."""
+        reg, key = self.context() if context is None else context
+        data = self._stored_profile(key)
+        mismatches = profile_mismatches(data, key)
+        if not mismatches:
+            verify_profile_scopes(reg, key, data)
+            return data
+        if mismatches != ['registration_id']:
+            raise ValueError('Không khớp hồ sơ gắp: ' + ', '.join(mismatches) + '. Không dùng mẫu cũ.')
+        try:
+            binding = json.loads(self.reg.binding.read_text(encoding='utf-8'))
+            old = old_binding = None
+            if 'calibration_ids' not in data:
+                old_binding = json.loads(self.reg.binding.with_name(self.reg.binding.name+'.backup').read_text(encoding='utf-8'))
+                old = json.loads(self.reg.json_path.with_name(self.reg.json_path.name+'.backup').read_text(encoding='utf-8'))
+            return historical_preview(data, reg, key, binding, old, old_binding)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise ValueError('Không đủ bằng chứng dùng mẫu cũ để xem trước: ' + str(exc) +
+                             '. Giữ dữ liệu gốc; cần xác minh hiệu chuẩn.') from exc
 
     def teach(self, role, cell, open_mm, close_mm, confirmed):
         if role not in ('pick','place') or cell not in CELLS or not confirmed:
@@ -83,6 +115,10 @@ class PickPlace:
             'offset_xyz_mm':offset.tolist(),'position_mm':actual,'object_state':s['object_state'],
             'operator_confirmed':True,'below_nominal_contact':bool(offset[2]<0),'recorded_utc':datetime.now(timezone.utc).isoformat()}
         data.update(motion_authorized=False,real_collision_validated=False)
+        # BaseRegistration owns the scoped board identity. Legacy test/adapters
+        # without scoped metadata keep their old format; no ID is fabricated.
+        if 'calibration_ids' in reg:
+            data['calibration_ids'] = profile_scopes(reg['calibration_ids'], key, data)
         atomic_json(self.path,data)
         return data
 
@@ -108,7 +144,7 @@ class PickPlace:
     def preview(self,src,dst,confirmed,snapshot=None,diameter_mm=PIECE_DIAMETER_MM,use_yolo_xy=False):
         if not confirmed: raise ValueError('Xác nhận nguồn có quân, đích trống và robot đã về Home; chỉ lập tuyến.')
         if self.grip.blocks_arm(): raise ValueError('Ngắt phiên tay gắp thật sau khi đã xác nhận rỗng trước khi lập tuyến.')
-        reg,key=self.context(); data=self.load(); a,b=self.targets(reg,data,src,dst)
+        reg,key=self.context(); data=self.load_preview(context=(reg,key)); a,b=self.targets(reg,data,src,dst)
         # A prior empty-tool survey is a seed cache, not a prerequisite for a
         # read-only pick/place query. No change to the actual motion admission path.
         try:
@@ -146,6 +182,8 @@ class PickPlace:
              'legacy_proxy_plane_mm':board['contact_z_mm']+board['piece_height_mm'],
              'notice':'Native IK and estimated empty-tool screening only; low grasp poses and loaded geometry require validation. No execution.',
              'xy_policy':'YOLO snapshot XY preview only' if use_yolo_xy else 'nominal grid center', 'scene':scene,'geometry_profile':PROFILE}
+        if 'preview_compatibility' in data:
+            log['preview_compatibility'] = data['preview_compatibility']
         with self.driver.receive(key['robot_ip']) as rr:
             pos,q,_=motion.state(rr,True)
             if not cycle.at_home(q,home):raise ValueError('Về Home bằng mục Robot trước khi lập tuyến gắp đặt.')

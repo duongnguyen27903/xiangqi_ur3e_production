@@ -22,3 +22,5 @@ Workbook `V8_Project_Tracker_T02_accepted.xlsx` hiện là snapshot T02 accepted
 T03.02: đọc SYSTEM_DESCRIPTION.md, PROJECT_STATE.md và history/T03_02/. _update/ là staging tạm, không thuộc GitHub Production; .gitignore bổ sung quy tắc. File đã track không tự biến mất khi thêm ignore, dọn riêng khi đồng bộ nếu cần. Giữ backup ngoài root. Bộ test riêng xem development_assets.md.
 
 T03.03: T03.02 được báo vận hành bình thường; T03.03 candidate. Workbook T02 STALE. D10 phân loại nguồn guard; D11 giữ ZIP staging và update.bat duy nhất.
+
+HF01: xem SYSTEM_DESCRIPTION.md mục 14, R16/E15/E16/D12. Bản ghi scope/hotfix chưa nghiệm thu; workbook T02 STALE. Giữ test riêng trong Project; _update/ staging tạm; không đưa vào runtime hay GitHub. Ưu tiên chu trình thật độc lập.

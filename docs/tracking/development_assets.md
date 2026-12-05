@@ -17,3 +17,6 @@
 
 ## Candidate T03 bước 3
 - `T03_03_Development_Assets_review.zip`, SHA-256 `6e8bd91bcfb55287531b6e15766fa93489204d4b39c02f2906470d9bcb667dd3`; giữ bộ test T03.02, bổ sung kiểm thử quyền game/manual. E14 xem báo cáo; chưa full suite. Không đưa bộ này vào GitHub hoặc runtime.
+
+## Candidate HF01
+- `HF01_Development_Assets_review.zip`, SHA-256 `ba750bc5499d6870c1f92e0412f794623e58059bd8a87c130d6badcff3a1a6fe`; giữ bộ T03.03 (manifest 49 file đối chiếu), thêm 30 test HF01. E16: harness cô lập; chưa full suite. Chỉ đưa ZIP vào Sources của Project, không GitHub/runtime.

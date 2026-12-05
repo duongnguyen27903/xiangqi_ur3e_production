@@ -2,7 +2,8 @@
 No robot control, no automatic acceptance of measured data.
 """
 from __future__ import annotations
-import json, time, csv, uuid
+import json, time, csv
+from calibration_identity import new_camera_lock_id
 from pathlib import Path
 from collections import deque
 import cv2
@@ -106,7 +107,7 @@ class FixedCamera:
         if self.data.get("corners") is not None:
             atomic_json(self.path.with_name("board_session_backup.json"), self.data)
         # A new lock invalidates the old physical registration.
-        self.data.update(corners=med.tolist(),image_wh=list(wh),corner_source=source,lock_id=uuid.uuid4().hex,samples={},top_pixels={},top_checks={},board_pixel_checks={},camera_profile_confirmed=True,tcp_datum_confirmed=False)
+        self.data.update(corners=med.tolist(),image_wh=list(wh),corner_source=source,lock_id=new_camera_lock_id(),samples={},top_pixels={},top_checks={},board_pixel_checks={},camera_profile_confirmed=True,tcp_datum_confirmed=False)
         self.save()
     def saved_lock(self):
         """Validate persisted image registration, independent of live visibility.

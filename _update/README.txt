@@ -1,2 +1,2 @@
-T03.03 review — nen d80d341 (T03.02).
-Dung app/server, kiem tra trang thai thiet bi. Giai nen ZIP tai root project, ghi de update.bat va _update/apply.py. Chay update.bat, chon 1, nhap UPDATE. Script kiem blob GitHub cac file sua va caller lien quan; neu khac thi dung, khong reset. Backup ben ngoai root. Chon 2 de rollback truoc khi thay goi khac; neu file da sua thi tu choi. Khong commit/push, khong setup, khong chay thiet bi. Khong copy _update/ vao GitHub. Khong them checkbox xac nhan trong app. T03.03 chua nghiem thu. Xem report.md.
+HF01 - T04 calibration identity (review)
+Extract into project root, replace _update staging and update.bat only. Stop app/server first. Run update.bat, option 1, type UPDATE. Rollback option 2 before replacing staging. No tests or hardware commands run during update. See report.md. GitHub base 58f9265e4b7cf7885e24a1f165d72edca5ccbd9b

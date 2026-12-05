@@ -2870,5 +2870,12 @@
     "scope": "reference_and_reporting_only",
     "physical_surface_validated": false,
     "motion_authorized": false
+  },
+  "calibration_ids": {
+    "schema": "calibration-identity-v1",
+    "board_id": "e94f6b23a5047436cd9c3a3fadb5760749c555123626fd2959130ab34100696d",
+    "camera_id": "42eaf6976fbc97aab65d017a6e034d2848914e07c8c50db72cc07e93b4bcdfe4",
+    "camera_profile_id": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+    "camera_context_id": "09a652b6f649d657b1dd2ff5fea79e985c6cff4ce99d7a8166cb4a8fc7868e01"
   }
 }

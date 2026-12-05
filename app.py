@@ -80,8 +80,8 @@ intrinsics = None
 if FIXED_CONFIG.get("intrinsics_file"):
     intrinsics = json.loads((ROOT / FIXED_CONFIG["intrinsics_file"]).read_text(encoding="utf-8"))
 # Bind a saved lock to the image preprocessing configuration, including calibration contents.
-import hashlib
-profile_id = hashlib.sha256(json.dumps(intrinsics, sort_keys=True).encode()).hexdigest()
+from calibration_identity import camera_profile_id
+profile_id = camera_profile_id(intrinsics)
 if fixed.data.get("corners") is not None and fixed.data.get("profile_id") != profile_id:
     fixed.data.update(corners=None, image_wh=None, samples={}, top_pixels={}, top_checks={}, board_pixel_checks={})
     fixed.save()
@@ -953,12 +953,13 @@ def grasp_summary(data):
     for role,label in [('pick','Gắp'),('place','Đặt')]:
         sample=samples.get(role)
         lines.append(f"**{label}:** ô {sample['cell']} · Z Base {sample['tcp_m_rad'][2]*1000:.3f} mm · độ mở thực {sample['position_mm']} mm" if sample else f"**{label}:** chưa lưu")
-    return '  \n'.join(lines)+('\n\nĐã đủ hai mẫu; chỉ dùng để lập tuyến thử.' if len(samples)==2 else '')
+    note = '\n\n**Mẫu lịch sử: chỉ xem trước/mô phỏng; chưa hợp lệ để chạy thật.**' if data.get('preview_compatibility') else ''
+    return '  \n'.join(lines)+('\n\nĐã đủ hai mẫu; chỉ dùng để lập tuyến thử.' if len(samples)==2 else '')+note
 
 
 def read_grasp():
     with work_lock:
-        try: data=pick_place.load()
+        try: data=pick_place.load_preview()
         except Exception as e:data={'error':str(e)}
         return grasp_summary(data),data
 
@@ -976,7 +977,7 @@ def teach_grasp(role,cell,op,cl,ok,publishing):
 def read_teach_defaults():
     with work_lock:
         try:
-            d=pick_place.load().get('device',{})
+            d=pick_place.load_preview().get('device',{})
             return d.get('open_mm',GRASP_DEFAULTS['open_mm']),d.get('close_mm',GRASP_DEFAULTS['close_mm'])
         except Exception:return GRASP_DEFAULTS['open_mm'],GRASP_DEFAULTS['close_mm']
 
@@ -1005,7 +1006,7 @@ def cycle_ui(action,plan,state,scenario,source):
                 taught=json.loads((folder/'taught.json').read_text(encoding='utf-8'))
                 plan=json.loads((folder/'last_preview.json').read_text(encoding='utf-8'))
                 plan.update(registration_id=taught['registration_id'],taught_digest=digest(taught))
-            elif source=='current':taught=pick_place.load()
+            elif source=='current':taught=pick_place.load_preview() if plan.get('preview_compatibility') is not None else pick_place.load()
             else:raise ValueError('Nguồn mô phỏng không hợp lệ.')
             if action=='start':
                 state=cycle_begin(plan,taught,scenario);state['source_mode']=source
@@ -1056,6 +1057,8 @@ def preview_grasp(src,dst,ok,publishing,use_snapshot=False,diameter=PIECE_DIAMET
         if data.get("alternate_transfer_preview"):msg+="\n\nChặng trung chuyển dùng đường khớp thay thế (chỉ mô phỏng), không phải MoveL thẳng."
         warnings=[x for x in data["planned_route"] if x.get("precision_geometry",{}).get("possible_overlap")]
         msg+=f"\n\nMô hình nhiều khối: {len(warnings)}/{len(data['planned_route'])} chặng có vùng chồng lấn ước lượng. Xem log từng chặng; không phải xác nhận an toàn."
+        if data.get('preview_compatibility'):
+            msg+='\n\n**Mẫu lịch sử đã đối chiếu 90 pose: chỉ xem trước/mô phỏng. Không có quyền chuyển động thật.**'
         msg+=f"\n\n**Chưa đủ điều kiện chạy thật ({len(a['blockers'])} mục).**"
         msg+="\n"+"\n".join("- "+x for x in a['blockers'])
         c=review['contact_candidate']

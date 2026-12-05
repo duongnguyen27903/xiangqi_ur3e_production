@@ -1,6 +1,6 @@
 """Offline state machine: no adapters for RTDE or Modbus writes by design."""
 import copy
-import hashlib
+from calibration_identity import digest
 import json
 import math
 from datetime import datetime, timezone
@@ -8,10 +8,6 @@ from robot_controller.grasp_verification import classify, simulated_feedback
 
 LEG_NAMES=('approach_source','lower_pick','lift_with_piece','transfer_with_piece','lower_place','lift_empty','home_J')
 SCENARIOS=('normal','miss','ambiguous','fault','release_failed','camera_failed')
-
-
-def digest(data):
-    return hashlib.sha256(json.dumps(data,sort_keys=True,allow_nan=False,separators=(',',':')).encode()).hexdigest()
 
 
 def expected_sequence(d):
@@ -32,6 +28,8 @@ def audit(plan, taught, margin=5):
         raise ValueError('Taught profile mismatch')
     if plan.get('registration_id')!=taught.get('registration_id') or plan.get('taught_digest')!=digest(taught):
         raise ValueError('Preview not bound to current taught profile; generate fresh preview')
+    if plan.get('preview_compatibility') != taught.get('preview_compatibility'):
+        raise ValueError('Historical profile evidence changed; generate fresh preview')
     if plan.get('sequence')!=expected_sequence(taught['device']):raise ValueError('Unexpected cycle sequence')
     route=plan['planned_route']
     if tuple(x['name'] for x in route)!=LEG_NAMES:raise ValueError('Unexpected route order')
@@ -39,6 +37,8 @@ def audit(plan, taught, margin=5):
               'Physical execution coordinator is not enabled']
     if plan.get('scene',{}).get('status')!='snapshot_unverified':blockers.append('No occupancy snapshot')
     else:blockers.append('Vision snapshot is not physical collision validation')
+    if taught.get('preview_compatibility') is not None:
+        blockers.append('Historical profile: preview/simulation only; revalidate and teach before physical use')
     rows=[]
     for leg in route:
         if leg.get('motion_authorized') is not False:raise ValueError('Unexpected executable leg')

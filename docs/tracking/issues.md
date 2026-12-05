@@ -26,3 +26,6 @@ T03 bước 1: R04/R05 vẫn mở. Tập trung quyền sở hữu khóa; chưa t
 
 ## T03.03
 R15 (candidate): native preview/khảo sát thiếu kiểm reserved; ARM chờ work_lock trên luồng nhận WebSocket. E14 kiểm thử nhánh logic; chưa tích hợp. R04/R05 còn mở.
+
+## HF01
+R16 (P0, candidate): registration_id gộp camera lock và hình học; mẫu gắp cũ bị từ chối dù 90 pose giống nhau. E15 có backup đúng ID gốc. HF01 tách ID và khôi phục preview có bằng chứng; chưa nghiệm thu thực tế. R01/R04/R05/G03/G04/T12 chưa đóng. Lỗi chặn đường tới chu trình thật ưu tiên P0, còn lại ghi tracking.

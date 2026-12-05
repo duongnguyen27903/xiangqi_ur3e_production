@@ -1,0 +1,45 @@
+test_camera_only_mismatch_preview_and_no_writes (test_hf01_preview_compatibility.HF01Tests.test_camera_only_mismatch_preview_and_no_writes) ... ok
+test_cannot_persist_ephemeral_view_as_profile (test_hf01_preview_compatibility.HF01Tests.test_cannot_persist_ephemeral_view_as_profile) ... ok
+test_changed_cell_pose (test_hf01_preview_compatibility.HF01Tests.test_changed_cell_pose) ... ok
+test_changed_contact_slope (test_hf01_preview_compatibility.HF01Tests.test_changed_contact_slope) ... ok
+test_changed_datum (test_hf01_preview_compatibility.HF01Tests.test_changed_datum) ... ok
+test_changed_physical_binding (test_hf01_preview_compatibility.HF01Tests.test_changed_physical_binding) ... ok
+test_changed_tcp_or_ip (test_hf01_preview_compatibility.HF01Tests.test_changed_tcp_or_ip) ... ok
+test_executable_flags_rejected (test_hf01_preview_compatibility.HF01Tests.test_executable_flags_rejected) ... ok
+test_incomplete_samples_rejected (test_hf01_preview_compatibility.HF01Tests.test_incomplete_samples_rejected) ... ok
+test_matching_profile_unmodified (test_hf01_preview_compatibility.HF01Tests.test_matching_profile_unmodified) ... ok
+test_missing_archive (test_hf01_preview_compatibility.HF01Tests.test_missing_archive) ... ok
+test_missing_or_duplicate_cell (test_hf01_preview_compatibility.HF01Tests.test_missing_or_duplicate_cell) ... ok
+test_missing_profile (test_hf01_preview_compatibility.HF01Tests.test_missing_profile) ... ok
+test_old_binding_must_reproduce_id (test_hf01_preview_compatibility.HF01Tests.test_old_binding_must_reproduce_id) ... ok
+test_review_is_non_executable_and_strict_path_still_rejects (test_hf01_preview_compatibility.HF01Tests.test_review_is_non_executable_and_strict_path_still_rejects) ... ok
+test_review_rejects_changed_archive_after_preview (test_hf01_preview_compatibility.HF01Tests.test_review_rejects_changed_archive_after_preview) ... ok
+test_review_rejects_removed_or_changed_marker (test_hf01_preview_compatibility.HF01Tests.test_review_rejects_removed_or_changed_marker) ... ok
+test_strict_load_still_rejects (test_hf01_preview_compatibility.HF01Tests.test_strict_load_still_rejects) ... ok
+test_board_change_rejects_scoped_preview (test_hf01_identity.IdentityTests.test_board_change_rejects_scoped_preview) ... ok
+test_camera_profile_or_resolution_change (test_hf01_identity.IdentityTests.test_camera_profile_or_resolution_change) ... ok
+test_camera_relock_keeps_board_and_grasp_scope (test_hf01_identity.IdentityTests.test_camera_relock_keeps_board_and_grasp_scope) ... ok
+test_invalid_pose (test_hf01_identity.IdentityTests.test_invalid_pose) ... ok
+test_legacy_hashes_stable (test_hf01_identity.IdentityTests.test_legacy_hashes_stable) ... ok
+test_legacy_registration_still_changes_on_relock (test_hf01_identity.IdentityTests.test_legacy_registration_still_changes_on_relock) ... ok
+test_order_independence (test_hf01_identity.IdentityTests.test_order_independence) ... ok
+test_profile_mutation_detected (test_hf01_identity.IdentityTests.test_profile_mutation_detected) ... ok
+test_scope_separation (test_hf01_identity.IdentityTests.test_scope_separation) ... ok
+test_session_ids_unique (test_hf01_identity.IdentityTests.test_session_ids_unique) ... ok
+test_strict_legacy_scope_metadata_not_invented (test_hf01_identity.IdentityTests.test_strict_legacy_scope_metadata_not_invented) ... ok
+test_tool_and_grasp_dependence (test_hf01_identity.IdentityTests.test_tool_and_grasp_dependence) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.048s
+
+OK
+
+Additional checks:
+- GitHub 66 Python/JavaScript source files scanned for calibration/registration identity and hash producers/consumers (lexical review, not dynamic proof).
+- Actual current and archived binding values from GitHub reproduce the legacy registration IDs 94b8b42a... and 71b8d5eb... using the shared function.
+- GitHub current/backup tables: all 90 named reference TCP poses and checked physical fields equal; measured contact reference equal.
+- GitHub source patch anchors unique for 9 changed Python files and 3 edited top-level documents.
+- Synthetic updater: preflight, apply, rollback, reject modified base file PASS.
+- T03.03 development assets SHA-256 and 49 manifest entries verified before adding tests.
+- Windows BAT text matches GitHub after CRLF normalization; not executed on Windows.
+- Full clone unavailable (github.com DNS failure in terminal); full runtime and hardware tests not run.

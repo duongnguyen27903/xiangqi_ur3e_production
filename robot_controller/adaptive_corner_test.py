@@ -3,7 +3,7 @@ No assumed A0 mapping or reuse of mismatched fitted-grid IK results.
 """
 import math
 import numpy as np
-from vision.base_registration import fingerprint
+from calibration_identity import digest as fingerprint
 from robot_controller.adaptive_board_test import AdaptiveBoardTest
 from vision.fixed_camera import atomic_json
 from robot_controller import ur3e_driver as motion

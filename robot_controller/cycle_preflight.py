@@ -39,7 +39,8 @@ def feedback_after_move(pick_place, info, target):
 
 def review(pick_place, plan):
     """No promotion of a diagnostic route, even if controller reports no fault."""
-    a = audit(plan, pick_place.load())
+    taught = pick_place.load_preview() if plan.get('preview_compatibility') is not None else pick_place.load()
+    a = audit(plan, taught)
     report = {'source': plan['cell'], 'destination': plan['destination'],
               'stage': 'blocked_for_physical_execution', 'motion_authorized': False,
               'motion_command_attempted': False, 'gripper_actuated': False,
