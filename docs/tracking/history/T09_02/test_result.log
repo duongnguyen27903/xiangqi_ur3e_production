@@ -1,0 +1,43 @@
+T09.02 / E28 candidate
+Base: dee05de6e3e5e23f9c531a5ab55e0890b7c1fd6f
+GitHub connector: 16/16 anchors unique (9 hardware_cycle, 3 fixed_camera, 4 app).
+Terminal git ls-remote: DNS failure (Could not resolve host: github.com).
+Scope: extracted method tests; updater tests synthetic. No full tree or hardware.
+
+test_arbitrary_cells (__main__.CoordinatorTests.test_arbitrary_cells) ... ok
+test_changed_piece_rejected (__main__.CoordinatorTests.test_changed_piece_rejected) ... ok
+test_discard (__main__.CoordinatorTests.test_discard) ... ok
+test_frame_during_planning_rejected (__main__.CoordinatorTests.test_frame_during_planning_rejected) ... ok
+test_frame_equal_to_prepare_rejected (__main__.CoordinatorTests.test_frame_equal_to_prepare_rejected) ... ok
+test_future_rejected (__main__.CoordinatorTests.test_future_rejected) ... ok
+test_invalid_timestamp (__main__.CoordinatorTests.test_invalid_timestamp) ... ok
+test_new_frame_accepted_once (__main__.CoordinatorTests.test_new_frame_accepted_once) ... ok
+test_reviewer_delay_rejected (__main__.CoordinatorTests.test_reviewer_delay_rejected) ... ok
+test_same_frame_rejected_consumed (__main__.CoordinatorTests.test_same_frame_rejected_consumed) ... ok
+test_stale_rejected (__main__.CoordinatorTests.test_stale_rejected) ... ok
+test_expired_during_corner_validation (__main__.CameraTests.test_expired_during_corner_validation) ... ok
+test_legacy_caller (__main__.CameraTests.test_legacy_caller) ... ok
+test_receipt_time_preserved (__main__.CameraTests.test_receipt_time_preserved) ... ok
+test_stale_or_future_clears (__main__.CameraTests.test_stale_or_future_clears) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.023s
+
+OK
+test_apply_rollback (__main__.UpdateTests.test_apply_rollback) ... ok
+test_check_read_only (__main__.UpdateTests.test_check_read_only) ... ok
+test_compile_invalid (__main__.UpdateTests.test_compile_invalid) ... ok
+test_dirty_tree (__main__.UpdateTests.test_dirty_tree) ... ok
+test_rollback_modified (__main__.UpdateTests.test_rollback_modified) ... ok
+test_wrong_blob (__main__.UpdateTests.test_wrong_blob) ... ok
+test_wrong_caller_blob (__main__.UpdateTests.test_wrong_caller_blob) ... ok
+test_wrong_head (__main__.UpdateTests.test_wrong_head) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.008s
+
+OK
+
+Full-source wiring test: provided, NOT run in this environment.
+Full regression/Windows/live hardware: NOT run.
+Matching complete Development Assets: unavailable. Excel STALE.

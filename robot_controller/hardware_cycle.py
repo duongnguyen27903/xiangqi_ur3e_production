@@ -45,6 +45,21 @@ class PickPlaceService:
                                       pick_place.grip.resources is not resources):
             raise ValueError('HardwareCycle and gripper must share ResourceManager')
 
+    def discard_prepared(self):
+        """Invalidate a pending manual candidate; no hardware operation."""
+        with self.work_lock:
+            self._prepared = None
+
+    @staticmethod
+    def _scene_stamp(snapshot):
+        stamp = snapshot['captured_monotonic']
+        if isinstance(stamp, bool) or not isinstance(stamp, (int, float)):
+            raise ValueError('Invalid live observation timestamp')
+        stamp = float(stamp)
+        if not math.isfinite(stamp) or not 0 <= time.monotonic()-stamp <= 5.0:
+            raise ValueError('Live board observation is stale; acquire a new frame')
+        return stamp
+
     def _fresh_scene(self, src, dst, registration_id):
         """Use a live, server-side camera adapter, never browser/preview JSON."""
         if not callable(self.snapshot_provider):
@@ -52,9 +67,7 @@ class PickPlaceService:
         snapshot = deepcopy(self.snapshot_provider(src, dst))
         if not isinstance(snapshot, dict) or snapshot.get('error') or snapshot.get('mapping_blocked'):
             raise ValueError('Live board observation failed: '+str(snapshot))
-        stamp = float(snapshot['captured_monotonic'])
-        if not math.isfinite(stamp) or not 0 <= time.monotonic()-stamp <= 5.0:
-            raise ValueError('Live board observation is stale; acquire a new frame')
+        self._scene_stamp(snapshot)
         if snapshot.get('registration_id') != registration_id:
             raise ValueError('Live board registration changed')
         if snapshot.get('source_status') != 'unique' or snapshot.get('source', {}).get('cell') != src:
@@ -111,7 +124,7 @@ class PickPlaceService:
                     or legs[-1].pose is not None or not np.allclose(legs[-1].q,home_q(self.pp.reg.root),atol=1e-8,rtol=0)):
                 raise ValueError('Candidate endpoint or leg sequence mismatch')
             # Keep exact input and native candidate in RAM. No JSON reload path.
-            self._prepared = (candidate, snapshot, occupancy, deepcopy(key))
+            self._prepared = (candidate, snapshot, occupancy, deepcopy(key), time.monotonic())
             return {**report,'coordinator_stage':'native_candidate_prepared',
                     'independent_reviewer_configured':callable(getattr(self.authority,'prepare_observed_candidate',None)),
                     'motion_authorized':False}
@@ -120,12 +133,14 @@ class PickPlaceService:
         """Take once. Refresh occupancy; independent reviewer receives both observations."""
         prepared,self._prepared=self._prepared,None
         if prepared is None: raise RuntimeError('Prepare a new native route first')
-        candidate, snapshot, occupancy, old_key=prepared
+        candidate, snapshot, occupancy, old_key, prepared_at=prepared
         if (candidate.source!=src or candidate.destination!=dst or old_key!=key
                 or candidate.registration_id!=reg['registration_id'] or candidate.taught_digest!=digest(taught)
                 or candidate.snapshot_digest!=digest(snapshot)):
             raise ValueError('Prepared route no longer matches source/destination or calibration')
         current, live=self._fresh_scene(src,dst,reg['registration_id'])
+        if self._scene_stamp(current) <= max(float(snapshot['captured_monotonic']), prepared_at):
+            raise RuntimeError('Need a distinct camera frame received after route preparation; replan')
         if set(live)!=set(occupancy): raise RuntimeError('Board occupancy changed; replan')
         for cell,(piece,xy) in occupancy.items():
             new_piece,new_xy=live[cell]
@@ -177,6 +192,10 @@ class PickPlaceService:
                     candidate,observations=self._consume_prepared(src,dst,reg,key,taught)
                     log['observed_snapshot_digest']=digest(observations[1])
                 route, legs = SafetyService.prepare_route(self.authority,src,dst,reg,taught,pick,place,home,candidate,observations=observations)
+                if observations is not None:
+                    self._scene_stamp(observations[1])
+                    if digest(observations[0]) != candidate.snapshot_digest or digest(observations[1]) != log['observed_snapshot_digest']:
+                        raise RuntimeError('Reviewer changed the bound board observation')
                 for leg in legs:
                     if leg.pose is not None: require_tcp_height(leg.pose)
                 if candidate is not None:
@@ -216,6 +235,8 @@ class PickPlaceService:
                 def grip_step(name, target, phase):
                     guard(name)
                     device_check(grip.inspect())
+                    if name == 'open_empty' and observations is not None:
+                        self._scene_stamp(observations[1])
                     log['stage'] = name
                     event = {'action': name, 'target_mm': target, 'attempted': True, 'completed': False}
                     log['events'].append(event); log['gripper_command_attempted'] = True
@@ -265,6 +286,8 @@ class PickPlaceService:
                     finally:
                         log['motion_command_attempted'] |= bool(event['motion_command_attempted'])
                         save()
+                if observations is not None:
+                    self._scene_stamp(observations[1])
                 grip_step('open_empty', device['open_mm'], 'place')
                 for leg in legs[:2]: arm_step(leg, False)
                 grip_step('close_pick', device['close_mm'], 'pick')
@@ -279,6 +302,7 @@ class PickPlaceService:
                 if log['status'] == 'running': log['status'] = 'stopped'
                 # Never issue Home/open/close or retry after any failure.
             finally:
+                self._prepared = None  # every attempted cycle invalidates any pending candidate
                 log['finished_utc'] = datetime.now(timezone.utc).isoformat()
                 save()
         return log

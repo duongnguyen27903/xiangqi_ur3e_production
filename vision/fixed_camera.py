@@ -70,8 +70,12 @@ class FixedCamera:
         if self.path.exists():
             self.data.update(json.loads(self.path.read_text(encoding='utf-8')))
     def save(self): atomic_json(self.path,self.data)
-    def observe(self, frame_rgb, corners, scores):
+    def observe(self, frame_rgb, corners, scores, *, received_monotonic=None):
         self.latest=None; self.live=None
+        stamp = time.monotonic() if received_monotonic is None else float(received_monotonic)
+        if not np.isfinite(stamp) or not 0 <= time.monotonic()-stamp <= 5.0:
+            self.frames.clear()
+            raise ValueError("Stale or invalid camera acquisition timestamp")
         h,w=frame_rgb.shape[:2]; p=np.asarray(corners,float); s=np.asarray(scores,float).reshape(-1)
         try:
             if s.shape!=(4,): raise ValueError("Expected four diagnostic scores")
@@ -81,7 +85,10 @@ class FixedCamera:
             self.frames.clear(); raise
         if self.frames and self.frames[-1][0]!=(w,h): self.frames.clear()
         self.frames.append(((w,h),p.copy()))
-        self.latest=(time.monotonic(),frame_rgb.copy(),p.copy(),s.copy())
+        if not 0 <= time.monotonic()-stamp <= 5.0:
+            self.frames.clear()
+            raise ValueError("Camera frame expired during corner validation")
+        self.latest=(stamp,frame_rgb.copy(),p.copy(),s.copy())
         self.live=m
         return m
     def remember_raw(self, frame):
@@ -92,7 +99,7 @@ class FixedCamera:
         return self.raw[1]
     def invalidate(self): self.latest=None; self.live=None; self.frames.clear()
     def require_fresh(self):
-        if self.latest is None or time.monotonic()-self.latest[0]>5: raise ValueError('No fresh valid camera frame (<=5s). Start camera.')
+        if self.latest is None or not 0 <= time.monotonic()-self.latest[0] <= 5.0: raise ValueError('No fresh valid camera frame (<=5s). Start camera.')
         return self.latest
     def freeze(self, confirmed):
         self.require_fresh()

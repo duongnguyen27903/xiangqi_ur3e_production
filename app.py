@@ -319,13 +319,15 @@ def detect_frame(frame, publish_game=False):
         if observation is not None and time.monotonic()-observation.received_monotonic > 2:
             reset_game_vision()
             return frame, None, [], "<p>Ảnh cũ; bỏ qua.</p>", vision_service.status(), publisher.status_text()
-        return _detect_frame(frame, publish_game, received_ms)
+        return _detect_frame(frame, publish_game, received_ms,
+                             received_monotonic=observation.received_monotonic if observation is not None else None)
     finally:
         work_lock.release()
 
 
-def _detect_frame(frame, publish_game, received_ms=None):
+def _detect_frame(frame, publish_game, received_ms=None, *, received_monotonic=None):
     received_ms = received_ms or int(time.time()*1000)
+    received_monotonic = time.monotonic() if received_monotonic is None else received_monotonic
     if frame is None:
         fixed.raw=None; fixed.invalidate(); reset_game_vision()
         return None, None, [], "<p>Đang chờ camera...</p>", "", publisher.status_text()
@@ -366,7 +368,7 @@ def _detect_frame(frame, publish_game, received_ms=None):
         # Live ONNX is a monitor, not the geometry source after an operator lock.
         has_lock = fixed.data.get("corners") is not None
         try:
-            live = fixed.observe(frame, points, raw_scores)
+            live = fixed.observe(frame, points, raw_scores, received_monotonic=received_monotonic)
             geometry_observed = True
             live_error = None
         except ValueError as exc:
@@ -1052,6 +1054,7 @@ def run_hardware_cycle(src,dst,confirmed,publishing):
     with work_lock:
         if not callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)) or not confirmed or publishing or game_bridge.reserved():
             reason = 'Chưa có tuyến gắp đặt đã kiểm chứng.' if not callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)) else 'Cần DISARM game, xác nhận vận hành có giám sát và tắt gửi game.'
+            hardware_cycle.discard_prepared()
             return ('**Chưa chạy:** '+reason, {'stage':'preflight','status':'blocked','motion_command_attempted':False,'gripper_command_attempted':False,'completed':False},False)
         board_test.clear();corner_test.clear();hover.last_reached=None
         try:
