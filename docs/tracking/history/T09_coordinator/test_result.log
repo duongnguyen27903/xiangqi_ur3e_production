@@ -1,0 +1,30 @@
+E27 | base 3d6b6cf3795b22194010a0c802ec4f4997331c1e
+Verified GitHub base blobs: hardware_cycle.py 54b60b994fc970d6c260e8efa0af4591da9b4c6c; safety_service.py 00b7ff00aaff31d1c6f08993de3e2a3073fda4dc; route_plan.py 144e219dee422db3541325253462fff7352b6e57; work_height.py b77fe8d4bd22377337da59a7245e3cd76c5e35b9. Patched hardware_cycle/safety_service compiled. App and supervised_game patch anchors verified against GitHub (each exactly once). Full clone unavailable due to container DNS; full app compile and installer on actual base will occur at local --check. All physical I/O, planner and observations mocked.
+test_ambiguous (__main__.Tests.test_ambiguous) ... ok
+test_arbitrary_pairs (__main__.Tests.test_arbitrary_pairs) ... ok
+test_cancel_before_motion (__main__.Tests.test_cancel_before_motion) ... ok
+test_candidate_mismatch (__main__.Tests.test_candidate_mismatch) ... ok
+test_changed_board (__main__.Tests.test_changed_board) ... ok
+test_changed_registration (__main__.Tests.test_changed_registration) ... ok
+test_changed_teaching (__main__.Tests.test_changed_teaching) ... ok
+test_connected_planning_guard (__main__.Tests.test_connected_planning_guard) ... ok
+test_consumed_once (__main__.Tests.test_consumed_once) ... ok
+test_exact_order (__main__.Tests.test_exact_order) ... ok
+test_historical (__main__.Tests.test_historical) ... ok
+test_no_auto_home_on_miss (__main__.Tests.test_no_auto_home_on_miss) ... ok
+test_no_reviewer (__main__.Tests.test_no_reviewer) ... ok
+test_observation_tolerance (__main__.Tests.test_observation_tolerance) ... ok
+test_occupied (__main__.Tests.test_occupied) ... ok
+test_review_changes_route (__main__.Tests.test_review_changes_route) ... ok
+test_same_cell (__main__.Tests.test_same_cell) ... ok
+test_stale_at_execution (__main__.Tests.test_stale_at_execution) ... ok
+test_stale_snapshot (__main__.Tests.test_stale_snapshot) ... ok
+test_verification_failure (__main__.Tests.test_verification_failure) ... ok
+test_wrong_destination (__main__.Tests.test_wrong_destination) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.031s
+
+OK
+
+No live hardware, Windows or complete regression. Independent physical reviewer not supplied. Excel STALE.

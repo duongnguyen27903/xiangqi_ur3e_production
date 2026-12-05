@@ -1,150 +1,301 @@
 from pathlib import Path
 import hashlib, json, os, shutil, subprocess, sys, tempfile, re
-BASE='2ffd97b6c6e05bbc6ef696a1c2166bb053de190b'
+BASE='3d6b6cf3795b22194010a0c802ec4f4997331c1e'
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent
-BACKUP=ROOT/'.git'/'t07_09_hf06_backup'
-BLOBS={'ARCHITECTURE.md': '3af55fdbfdc5e76a45dcfc56b547e6ffe3cae784',
- 'CHANGELOG.md': '1df1f5b551811370c7ac1342430ded8cf3b12e0b',
- 'PROJECT_STATE.md': '9cb8b21db1141e04d7ccf8e0a3167020aae0c705',
- 'ROADMAP.md': 'e6ed2052da44ee2123cea51080480983acd59509',
- 'SYSTEM_DESCRIPTION.md': '0c00ca5bc74c54268215db7c96d0cb9e50c683f3',
- 'app.py': 'f82662ee2d6413e79002619cf14269876f665ced',
- 'docs/tracking/acceptance.md': 'bd19f3a535798879c401b6db0568e75e09c1d6f3',
- 'docs/tracking/decisions.md': '1be240bf21e940c606e1fae233290cc331e95d8f',
- 'docs/tracking/development_assets.md': '2929c8f442fe35e6fd95a84a4e1de660eea6bdd4',
- 'docs/tracking/issues.md': '494dda46639e8464ed8ffd317836ccbac9d402c2',
- 'docs/tracking/journal.md': 'c0c4393eb1dede4f179aaadb5af063f7d29d2d25',
- 'robot_controller/hardware_cycle.py': '6150ddf20bb9d55854749978be0340a797a3946d',
- 'robot_controller/motion_cycle.py': '8d2cc0bb0a54d46596be404be9a1472f399d1895',
- 'robot_controller/phase_geometry.py': 'dea427d47c9d5624af23ecf5958460ccfdf577bc',
- 'robot_controller/pick_place.py': '463d6159920478cb8c17fccba2c0291133264520',
- 'robot_controller/work_height.py': '6063c5f4502cdbd9d474c44e7a60860f082bf22c'}
-READ_ONLY={'AGENTS.md': 'a4d8a94e54d959dab2ba54656764d143f3f41a68',
- 'config/board_test.yaml': '333bdcdc4baa1515f9bf0b346051199333bed8c0',
- 'config/project_datum.json': '8ddd025c73eacb3e48b396edd6b6ea35631dbe67',
- 'robot_controller/cycle_preflight.py': '9af4d92ed09b28ce81e4190518d579d14c66f24b',
- 'robot_controller/cycle_preview.py': '195e5e99640d17700f8e5326c72d8634511fafc2',
- 'robot_controller/kinematics.py': 'bb7d1448c0e2fae7f60d066830c924705ac3c62f',
- 'robot_controller/nominal_kinematics.py': '3fb07d63f0e6312821401e6621b43731cb54b90d',
- 'robot_controller/pose_math.py': '5527d58b14c0b4d77cd7060c0c30fe93ad318b95',
- 'robot_controller/precision_model.py': 'f51265be86a0123681bb90e02daed1bc3bdad2cd',
- 'robot_controller/route_plan.py': '144e219dee422db3541325253462fff7352b6e57',
+BACKUP=ROOT/'.git'/'t09_coordinator_backup'
+BLOBS={'ARCHITECTURE.md': '46f6166ecaeaf76fe83344f4958a847fd1907442',
+ 'CHANGELOG.md': '9b90bc89249b533ba76893a5ed9fc55a1cb638ac',
+ 'PROJECT_STATE.md': 'bf8664dbe797cd8f4de1e62b243ef47145ca37c7',
+ 'ROADMAP.md': 'e2860a2607bebeef22b874d9302dbe2aa6ea848f',
+ 'SYSTEM_DESCRIPTION.md': 'c373a7f8d1b1d9a0704b293ae837d683d344c51c',
+ 'app.py': '4e934a669c2a330b2432ea356ade35264d466f7e',
+ 'docs/tracking/acceptance.md': 'fae2657d1d5273949c250cae21a370782c9b6cce',
+ 'docs/tracking/decisions.md': 'f8357412dda6f928116099028feac8c41d9aa5b3',
+ 'docs/tracking/development_assets.md': '216aea8ad1bb535d3a866c68c4ae51d6eb696b3d',
+ 'docs/tracking/issues.md': '248cfb20fd6b6a5083f2bde07c3c5303a2271922',
+ 'docs/tracking/journal.md': 'e3ce838aad0eba44538369a903961e0ac9662a25',
+ 'robot_controller/hardware_cycle.py': '54b60b994fc970d6c260e8efa0af4591da9b4c6c',
  'robot_controller/safety_service.py': '00b7ff00aaff31d1c6f08993de3e2a3073fda4dc',
- 'robot_controller/supervised_game.py': 'e22e4a3f7e57148512fa4be4c6328bfb8b4b1986',
- 'vision/contact_reference.py': '8e434488dc3b8e75d0ada90f23ce9b6051d42fb7'}
-NEW={'docs/tracking/history/T07_09_HF06/test_result.log': 'test_result.log'}
-CHANGES={'app.py': [('from vision.project_datum import reference_z_mm',
-             'from vision.project_datum import reference_z_mm\n'
-             'from robot_controller.work_height import display_gap_mm'),
-            ('        if data.get("alternate_transfer_preview"):msg+=',
-             '        if data.get("release_lift_mm") is not None:\n'
-             '            msg+=f"\\n\\nZ nhả cao hơn pose đặt đã dạy {data[\'release_lift_mm\']:g} mm; chờ xác minh '
-             'quân đã nằm ổn định sau nhả."\n'
-             '        if data.get("alternate_transfer_preview"):msg+='),
-            ('khe hở theo pose đích {gap:.3f} mm, theo FK danh định {fk:.3f} mm. Tiếp xúc 0 mm là bình thường; số âm '
-             'vẫn cần rà soát.',
-             'khe hở theo pose đích {display_gap_mm(gap)} mm, theo FK danh định {display_gap_mm(fk)} mm (làm tròn hiển '
-             'thị; xem log chính xác). Tiếp xúc 0 mm là bình thường; số âm vẫn cần rà soát.')],
- 'robot_controller/hardware_cycle.py': [('from robot_controller.work_height import MIN_TCP_Z_MM, require_tcp_height',
-                                         'from robot_controller.work_height import MIN_TCP_Z_MM, require_tcp_height, '
-                                         'RELEASE_LIFT_MM, POSITION_TOLERANCE_MM, cycle_arrived'),
-                                        ("                log['minimum_tcp_z_mm'] = MIN_TCP_Z_MM",
-                                         "                log['minimum_tcp_z_mm'] = MIN_TCP_Z_MM\n"
-                                         "                log['release_lift_mm'] = RELEASE_LIFT_MM\n"
-                                         "                log['position_tolerance_mm'] = POSITION_TOLERANCE_MM\n"
-                                         "                log['pick_pose_m_rad'] = pick.tolist()\n"
-                                         "                log['place_pose_m_rad'] = place.tolist()"),
-                                        ('                                    pose_check=require_tcp_height)',
-                                         '                                    '
-                                         'pose_check=require_tcp_height,arrival_check=cycle_arrived)')],
- 'robot_controller/motion_cycle.py': [('pre_leg=None,post_leg=None,pose_check=None):',
-                                       'pre_leg=None,post_leg=None,pose_check=None,arrival_check=None):'),
-                                      ('                pose_ok=leg.pose is None or pose_math.arrived(actual,leg.pose)',
-                                       '                pose_ok=leg.pose is None or (arrival_check or '
-                                       'pose_math.arrived)(actual,leg.pose)')],
- 'robot_controller/phase_geometry.py': [('raw=[]; review=[]; contacts=[]',
-                                         'raw=[]; review=[]; contacts=[]; near_contacts=[]'),
-                                        ('                contacts.append(row)\n            else: review.append(row)',
-                                         '                contacts.append(row)\n'
-                                         "            elif i==endpoint and pair=='held/table' and 0 < gap <= .001:\n"
-                                         '                near_contacts.append(row)\n'
-                                         '            else: review.append(row)'),
-                                        ("'raw_minimum':minimum,'non_contact_minimum':other,'expected_zero_contacts':contacts,",
-                                         "'raw_minimum':minimum,'non_contact_minimum':other,'expected_zero_contacts':contacts,\n"
-                                         "            'expected_near_support_contacts':near_contacts,")],
- 'robot_controller/pick_place.py': [('Exact taught work poses are never silently lowered/raised to find IK.',
-                                     'Exact taught work poses are never silently lowered/raised to find IK.\n'
-                                     'Placement uses the explicit application release offset; stored teaching is '
-                                     'unchanged.'),
-                                    ('from robot_controller.work_height import reference_report, require_tcp_height',
-                                     'from robot_controller.work_height import reference_report, require_tcp_height, '
-                                     'release_target, RELEASE_LIFT_MM'),
-                                    ("            p[3:]=pose_math.vec(s['tcp_m_rad'])[3:];targets.append(p)",
-                                     "            p[3:]=pose_math.vec(s['tcp_m_rad'])[3:]\n"
-                                     "            if role=='place': p=release_target(p)\n"
-                                     '            targets.append(p)'),
-                                    ("'pick_pose_m_rad':a.tolist(),'place_pose_m_rad':b.tolist(),'device':data['device'],'attempts':[],",
-                                     "'pick_pose_m_rad':a.tolist(),'place_pose_m_rad':b.tolist(),'release_lift_mm':RELEASE_LIFT_MM,\n"
-                                     '             '
-                                     "'taught_place_reference_z_mm':float(b[2]*1000-RELEASE_LIFT_MM),'device':data['device'],'attempts':[],")],
- 'robot_controller/work_height.py': [('import math\n',
-                                      'import math\nimport numpy as np\nfrom robot_controller import pose_math\n'),
-                                     ('MIN_TCP_Z_MM = 4.8\n',
-                                      'MIN_TCP_Z_MM = 4.8\n'
-                                      'RELEASE_LIFT_MM = 1.0\n'
-                                      'POSITION_TOLERANCE_MM = 1.0\n'
-                                      '\n'
-                                      '\n'
-                                      'def release_target(taught_place):\n'
-                                      '    """Application release target, 1 mm above the taught place pose; no '
-                                      'mutation."""\n'
-                                      '    p=vec(taught_place).copy()\n'
-                                      '    p[2]+=RELEASE_LIFT_MM/1000\n'
-                                      '    return p\n'
-                                      '\n'
-                                      '\n'
-                                      'def cycle_arrived(actual, target):\n'
-                                      '    """Position tolerance only, not a collision allowance. Preserve angular '
-                                      'check."""\n'
-                                      '    actual=vec(actual); target=vec(target)\n'
-                                      '    return '
-                                      'bool(np.linalg.norm(actual[:3]-target[:3])<=POSITION_TOLERANCE_MM/1000+1e-12\n'
-                                      '                and pose_math.angle(actual,target)<=math.radians(1))\n'
-                                      '\n'
-                                      '\n'
-                                      'def display_gap_mm(gap):\n'
-                                      '    """Near-zero nonnegative display only. Never hide the sign of '
-                                      'penetration."""\n'
-                                      '    g=float(gap)\n'
-                                      "    if not math.isfinite(g): raise ValueError('Invalid geometry gap')\n"
-                                      "    if g<0: return f'{g:.3f}' if g<=-.0005 else f'{g:.3g}'\n"
-                                      "    if g<=1: return '≈0'\n"
-                                      "    return f'{g:.0f}'\n"),
-                                     ("'minimum_tcp_z_mm':MIN_TCP_Z_MM,",
-                                      "'minimum_tcp_z_mm':MIN_TCP_Z_MM,\n"
-                                      '            '
-                                      "'release_lift_mm':RELEASE_LIFT_MM,'position_tolerance_mm':POSITION_TOLERANCE_MM,")]}
-REPORT=('\n'
- '\n'
- '## HF06 — explicit release height and cycle positioning tolerance (05/12/2026, partial candidate)\n'
- '- Base main `2ffd97b6c6e05bbc6ef696a1c2166bb053de190b` (HF05); last fully accepted T02 '
- '`27206b46c60dab9e6e8c384290ec768c32951b1a`.\n'
- '- Operator requested +1 mm release height and 1 mm positioning tolerance. `work_height.py` owns explicit release '
- 'offset, position tolerance and presentation-only near-zero formatting. `PickPlace.targets()` is shared by preview, '
- 'native candidate and PickPlaceService; applies +1 mm once to destination Z, leaves taught poses, pick Z, '
- 'orientation, XY, transit, TCP and Home unchanged. Actual drop height depends on grasp and physical surface; not '
- 'claimed to be measured 1 mm. Existing provider must review the new endpoints; stale routes remain rejected.\n'
- '- `motion_cycle.execute` gains optional arrival predicate, used only by supervised PickPlaceService (1 mm Euclidean '
- 'position tolerance; existing 1 degree orientation). Default consumers retain 2 mm. Keep 4.8 mm TCP minimum, '
- 'controller interlocks, exact route/candidate and device/ownership guards, independent grasp/release/board '
- 'verification, stop/no retry. Positive 0–1 mm displays near zero; for the intended held/table endpoint only, positive '
- 'gaps up to 1 mm are treated as near support, with raw values retained. All other pair thresholds and negative '
- 'diagnostics remain unchanged. No validated provider, no new authority, no bypass of historical profile or missing '
- 'scene. T12/R01 still blocked. The requested complete independent physical execution is not delivered in this patch.\n'
- '- E26: focused offline tests only, no new native IK results, no Windows/robot/full runtime regression. Matching '
- 'complete Development Assets unavailable (HF05 supplement available only); Excel STALE. No commit/push. See '
- 'history/T07_09_HF06/test_result.log.\n')
+ 'robot_controller/supervised_game.py': 'e22e4a3f7e57148512fa4be4c6328bfb8b4b1986'}
+READ_ONLY={'AGENTS.md': 'a4d8a94e54d959dab2ba54656764d143f3f41a68',
+ 'calibration_identity.py': '40f30c0ddac2784ea9e27c47b3e651df2bf3b4af',
+ 'docs/tracking/D10_motion_gate_policy.md': 'c5d689cc524dcaee34bc2e53b36b4207ffe5004a',
+ 'docs/tracking/README.md': '66a3a8b1a17bfb3dfa960319b71f5e285e7aaf29',
+ 'robot_controller/adaptive_motion.py': '0b1822bc242231244cb265d5c4979c66ba29ffb8',
+ 'robot_controller/gripper_session.py': '13a66429b27553e6825314c971635e9b45e19c7b',
+ 'robot_controller/motion_cycle.py': '85dbd2fa795cb6dc1a76da56d457da0d9e2152e1',
+ 'robot_controller/pick_place.py': '7884a186d7d65716293d7e0d3612b9a6d04bda6d',
+ 'robot_controller/precision_model.py': 'f51265be86a0123681bb90e02daed1bc3bdad2cd',
+ 'robot_controller/resource_manager.py': '124358783847ac49a3522a562a32eb21a4573aa2',
+ 'robot_controller/route_plan.py': '144e219dee422db3541325253462fff7352b6e57',
+ 'robot_controller/work_height.py': 'b77fe8d4bd22377337da59a7245e3cd76c5e35b9',
+ 'vision/base_registration.py': 'fa4f0639c7c0faaada132f7a0b53497bcd0f98af',
+ 'vision/fixed_camera.py': 'a59d13073d301751d158ee7698cbbe983f020686'}
+NEW={'docs/tracking/history/T09_coordinator/test_result.log': 'test_result.log'}
+CHANGES={'app.py': [('import importlib.util\n', ''),
+            ('# A lab integrator may supply this trusted Python module after commissioning.\n'
+             '# Never load a route authority from preview JSON or a dashboard flag.\n'
+             'hardware_cycle=PickPlaceService(pick_place,work_lock,resources=device_resources)\n'
+             "if (ROOT / 'robot_controller/commissioned_authority.py').is_file():\n"
+             "    authority_path = ROOT / 'robot_controller/commissioned_authority.py'\n"
+             "    authority_spec = importlib.util.spec_from_file_location('_commissioned_authority', authority_path)\n"
+             '    if authority_spec is None or authority_spec.loader is None:\n'
+             "        raise ImportError(f'Cannot load commissioned authority: {authority_path}')\n"
+             '    authority_module = importlib.util.module_from_spec(authority_spec)\n'
+             '    authority_spec.loader.exec_module(authority_module)\n'
+             '    hardware_cycle.authority = authority_module.build_authority(pick_place)',
+             '# Explicit in-process composition; no optional Python file loaded from disk.\n'
+             '# A real reviewed-route implementation must be supplied at composition time.\n'
+             '# The live observation adapter is evaluated only when the service is called.\n'
+             'hardware_cycle=PickPlaceService(pick_place,work_lock,resources=device_resources,\n'
+             '                               snapshot_provider=lambda src,dst: inspect_yolo(src,dst)[1])'),
+            ('            _,frame,_,_=fixed.require_fresh(); fixed.locked()',
+             '            captured_monotonic,frame,_,_=fixed.require_fresh(); fixed.locked()'),
+            ("            result={'motion_authorized':False,'raw_detections':raw,'snapshot_only':True}",
+             '            '
+             "result={'motion_authorized':False,'raw_detections':raw,'snapshot_only':True,'captured_monotonic':captured_monotonic}"),
+            ('def run_hardware_cycle(src,dst,confirmed,publishing):',
+             'def prepare_hardware_cycle(src,dst,confirmed,publishing):\n'
+             '    with work_lock:\n'
+             '        try:\n'
+             '            report=hardware_cycle.prepare(src,dst,confirmed=confirmed,publishing=publishing)\n'
+             '            status=f"**Đã chuẩn bị tuyến {src} → {dst}** (RAM; không gửi lệnh). "\n'
+             "            if not report['independent_reviewer_configured']:\n"
+             "                status+='Chưa có bộ xác minh tuyến vật lý trong hệ thống; chưa được thực thi.'\n"
+             '            else:\n'
+             "                status+='Kết nối lại kẹp đã xác nhận rỗng; khi thực thi sẽ kiểm tra lại ảnh và tuyến.'\n"
+             '            return status,report\n'
+             '        except Exception as exc:\n'
+             "            return '**Chưa chuẩn bị được tuyến:** "
+             "'+str(exc),{'status':'blocked','motion_authorized':False,'error':str(exc)}\n"
+             '\n'
+             '\n'
+             'def run_hardware_cycle(src,dst,confirmed,publishing):'),
+            ('report=hardware_cycle.run(src,dst,confirmed=confirmed,publishing=publishing)',
+             'report=hardware_cycle.run(src,dst,confirmed=confirmed,publishing=publishing,use_prepared=True)'),
+            ('                        hardware_btn=gr.Button("Thực hiện gắp → đặt → '
+             'Home",variant="primary",interactive=hardware_cycle.authority is not None)',
+             '                        prepare_hw_btn=gr.Button("Chuẩn bị tuyến nguồn → đích (không chuyển động)")\n'
+             '                        hardware_btn=gr.Button("Thực hiện gắp → đặt → '
+             'Home",variant="primary",interactive=callable(getattr(hardware_cycle.authority,\'prepare_observed_candidate\',None)))'),
+            ('                        hardware_btn.click(run_hardware_cycle,',
+             '                        '
+             'prepare_hw_btn.click(prepare_hardware_cycle,[pp_src,pp_dst,pp_ok,publish_game],[hardware_status,hardware_log],api_name=False)\n'
+             '                        hardware_btn.click(run_hardware_cycle,'),
+            ('interactive=hardware_cycle.authority is not None).click(game_bridge.execute',
+             "interactive=callable(getattr(hardware_cycle.authority,'prepare',None))).click(game_bridge.execute"),
+            ('        if hardware_cycle.authority is None or not confirmed or publishing or game_bridge.reserved():',
+             "        if not callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)) or not "
+             'confirmed or publishing or game_bridge.reserved():'),
+            ("if hardware_cycle.authority is None else 'Cần DISARM",
+             "if not callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)) else 'Cần DISARM"),
+            ('if hardware_cycle.authority is None else "Chưa chạy chu trình."',
+             'if not callable(getattr(hardware_cycle.authority,\'prepare_observed_candidate\',None)) else "Chưa chạy '
+             'chu trình."')],
+ 'robot_controller/hardware_cycle.py': [('from datetime import datetime, timezone\n',
+                                         'from datetime import datetime, timezone\n'
+                                         'from copy import deepcopy\n'
+                                         'import math\n'
+                                         'import time\n'),
+                                        ('from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan',
+                                         'from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan, '
+                                         'RouteCandidate'),
+                                        ('def __init__(self, pick_place, work_lock, authority=None, *, '
+                                         'resources=None):',
+                                         'def __init__(self, pick_place, work_lock, authority=None, *, resources=None, '
+                                         'snapshot_provider=None):'),
+                                        ('        self.resources = resources\n',
+                                         '        self.resources = resources\n'
+                                         '        self.snapshot_provider = snapshot_provider\n'
+                                         '        self._prepared = None\n'),
+                                        ('    def run(self, src, dst, *, confirmed, publishing=False, '
+                                         'cancelled=lambda: False, game_owner=None, candidate=None):',
+                                         '    def _fresh_scene(self, src, dst, registration_id):\n'
+                                         '        """Use a live, server-side camera adapter, never browser/preview '
+                                         'JSON."""\n'
+                                         '        if not callable(self.snapshot_provider):\n'
+                                         "            raise RuntimeError('Live occupancy provider not configured')\n"
+                                         '        snapshot = deepcopy(self.snapshot_provider(src, dst))\n'
+                                         "        if not isinstance(snapshot, dict) or snapshot.get('error') or "
+                                         "snapshot.get('mapping_blocked'):\n"
+                                         "            raise ValueError('Live board observation failed: "
+                                         "'+str(snapshot))\n"
+                                         "        stamp = float(snapshot['captured_monotonic'])\n"
+                                         '        if not math.isfinite(stamp) or not 0 <= time.monotonic()-stamp <= '
+                                         '5.0:\n'
+                                         "            raise ValueError('Live board observation is stale; acquire a new "
+                                         "frame')\n"
+                                         "        if snapshot.get('registration_id') != registration_id:\n"
+                                         "            raise ValueError('Live board registration changed')\n"
+                                         "        if snapshot.get('source_status') != 'unique' or "
+                                         "snapshot.get('source', {}).get('cell') != src:\n"
+                                         "            raise ValueError('Source must contain exactly one observed "
+                                         "piece')\n"
+                                         "        if snapshot.get('destination', {}).get('cell') != dst:\n"
+                                         "            raise ValueError('Observation destination mismatch')\n"
+                                         "        if snapshot.get('unassigned') or "
+                                         "snapshot.get('destination_detected_pieces'):\n"
+                                         "            raise ValueError('Unassigned piece or occupied destination')\n"
+                                         "        if not isinstance(snapshot.get('candidates'), list):\n"
+                                         "            raise ValueError('Missing live occupancy list')\n"
+                                         '        occupancy = {}\n'
+                                         "        for item in snapshot['candidates']:\n"
+                                         "            cell = item['cell']; piece = item['piece']\n"
+                                         "            xyz = np.asarray(item['reference_xyz_mm'], dtype=float)\n"
+                                         '            if (not isinstance(cell, str) or len(cell)!=2 or cell[0] not in '
+                                         "'ABCDEFGHIJ' or cell[1] not in '012345678'\n"
+                                         "                    or cell in occupancy or item.get('ambiguous') is not "
+                                         'False or not isinstance(piece, str) or not piece\n'
+                                         '                    or xyz.shape!=(3,) or not np.isfinite(xyz).all()):\n'
+                                         "                raise ValueError('Invalid or ambiguous occupancy')\n"
+                                         '            occupancy[cell] = (piece, xyz[:2].copy())\n'
+                                         '        if src not in occupancy or dst in occupancy:\n'
+                                         "            raise ValueError('Source/destination occupancy mismatch')\n"
+                                         '        return snapshot, occupancy\n'
+                                         '\n'
+                                         '    def prepare(self, src, dst, *, confirmed, publishing=False):\n'
+                                         '        """Plan arbitrary source/destination once, under the device '
+                                         'ownership lock.\n'
+                                         '\n'
+                                         '        The candidate is server-local, single-use and never an execution '
+                                         'permit.\n'
+                                         "        Native planner's existing gripper-disconnected guard remains in "
+                                         'force.\n'
+                                         '        """\n'
+                                         '        with self.work_lock, self.pp.grip.lock:\n'
+                                         '            self._prepared = None\n'
+                                         '            if self.resources is not None: '
+                                         'self.resources.require_cycle_access()\n'
+                                         '            if not confirmed or publishing:\n'
+                                         "                raise RuntimeError('Supervised confirmation required; game "
+                                         "publishing must be off')\n"
+                                         '            reg, key = self.pp.context()\n'
+                                         '            taught = self.pp.load()  # no historical-profile promotion\n'
+                                         '            pick, place = self.pp.targets(reg, taught, src, dst)\n'
+                                         '            require_tcp_height(pick); require_tcp_height(place)\n'
+                                         '            if self.pp.grip.blocks_arm():\n'
+                                         "                raise RuntimeError('Existing planning guard: disconnect "
+                                         "verified empty gripper before native planning')\n"
+                                         '            snapshot, occupancy = self._fresh_scene(src, dst, '
+                                         "reg['registration_id'])\n"
+                                         '            candidate, report = self.pp.plan_candidate(src, dst, True, '
+                                         'snapshot)\n'
+                                         '            if (not isinstance(candidate, RouteCandidate) or '
+                                         'candidate.source!=src or candidate.destination!=dst\n'
+                                         "                    or candidate.registration_id!=reg['registration_id'] or "
+                                         'candidate.taught_digest!=digest(taught)\n'
+                                         '                    or candidate.snapshot_digest!=digest(snapshot) or '
+                                         'self.pp.context()[1]!=key\n'
+                                         '                    or digest(self.pp.load())!=digest(taught) or '
+                                         "report.get('stage')!='preview_ready'\n"
+                                         "                    or report.get('dry_run') is not True\n"
+                                         '                    or any(report.get(k) is not False for k in '
+                                         "('motion_authorized','motion_command_attempted','gripper_actuated','real_collision_validated'))):\n"
+                                         "                raise RuntimeError('Native candidate/context mismatch')\n"
+                                         '            legs=candidate.native_legs()\n'
+                                         '            if (tuple(l.name for l in legs)!=LEG_NAMES or tuple(l.kind for l '
+                                         "in legs)!=('J','L','L','L','L','L','J')\n"
+                                         '                    or not np.allclose(legs[1].pose,pick,atol=1e-8,rtol=0)\n'
+                                         '                    or not np.allclose(legs[4].pose,place,atol=1e-8,rtol=0)\n'
+                                         '                    or legs[-1].pose is not None or not '
+                                         'np.allclose(legs[-1].q,home_q(self.pp.reg.root),atol=1e-8,rtol=0)):\n'
+                                         "                raise ValueError('Candidate endpoint or leg sequence "
+                                         "mismatch')\n"
+                                         '            # Keep exact input and native candidate in RAM. No JSON reload '
+                                         'path.\n'
+                                         '            self._prepared = (candidate, snapshot, occupancy, '
+                                         'deepcopy(key))\n'
+                                         '            return '
+                                         "{**report,'coordinator_stage':'native_candidate_prepared',\n"
+                                         '                    '
+                                         "'independent_reviewer_configured':callable(getattr(self.authority,'prepare_observed_candidate',None)),\n"
+                                         "                    'motion_authorized':False}\n"
+                                         '\n'
+                                         '    def _consume_prepared(self, src, dst, reg, key, taught):\n'
+                                         '        """Take once. Refresh occupancy; independent reviewer receives both '
+                                         'observations."""\n'
+                                         '        prepared,self._prepared=self._prepared,None\n'
+                                         "        if prepared is None: raise RuntimeError('Prepare a new native route "
+                                         "first')\n"
+                                         '        candidate, snapshot, occupancy, old_key=prepared\n'
+                                         '        if (candidate.source!=src or candidate.destination!=dst or '
+                                         'old_key!=key\n'
+                                         "                or candidate.registration_id!=reg['registration_id'] or "
+                                         'candidate.taught_digest!=digest(taught)\n'
+                                         '                or candidate.snapshot_digest!=digest(snapshot)):\n'
+                                         "            raise ValueError('Prepared route no longer matches "
+                                         "source/destination or calibration')\n"
+                                         "        current, live=self._fresh_scene(src,dst,reg['registration_id'])\n"
+                                         "        if set(live)!=set(occupancy): raise RuntimeError('Board occupancy "
+                                         "changed; replan')\n"
+                                         '        for cell,(piece,xy) in occupancy.items():\n'
+                                         '            new_piece,new_xy=live[cell]\n'
+                                         '            if new_piece!=piece or '
+                                         'np.linalg.norm(new_xy-xy)>POSITION_TOLERANCE_MM+1e-9:\n'
+                                         "                raise RuntimeError('Observed piece changed at '+cell+'; "
+                                         "replan')\n"
+                                         '        # The 1 mm test is observation consistency ONLY. It does not grant\n'
+                                         "        # collision clearance or certify the camera's accuracy.\n"
+                                         '        return candidate,(snapshot,current)\n'
+                                         '\n'
+                                         '    def run(self, src, dst, *, confirmed, publishing=False, '
+                                         'cancelled=lambda: False, game_owner=None, candidate=None, '
+                                         'use_prepared=False):'),
+                                        ('                # Only a trusted in-process commissioned route provider; no '
+                                         'preview JSON.\n'
+                                         '                route, legs = '
+                                         'SafetyService.prepare_route(self.authority,src,dst,reg,taught,pick,place,home,candidate)',
+                                         '                # A prepared native candidate is consumed once; independent '
+                                         'review still required.\n'
+                                         '                observations=None\n'
+                                         '                if use_prepared:\n'
+                                         '                    if candidate is not None or game_owner is not None:\n'
+                                         "                        raise ValueError('Prepared manual route cannot be "
+                                         "combined with another route/game')\n"
+                                         '                    '
+                                         'candidate,observations=self._consume_prepared(src,dst,reg,key,taught)\n'
+                                         "                    log['observed_snapshot_digest']=digest(observations[1])\n"
+                                         '                route, legs = '
+                                         'SafetyService.prepare_route(self.authority,src,dst,reg,taught,pick,place,home,candidate,observations=observations)')],
+ 'robot_controller/safety_service.py': [("        if authority is None or not callable(getattr(authority, 'prepare', "
+                                         'None)):',
+                                         '        if authority is None or not '
+                                         'any(callable(getattr(authority,name,None)) for name in '
+                                         "('prepare','prepare_observed_candidate')):"),
+                                        ('def '
+                                         'prepare_route(authority,src,dst,reg,taught,pick,place,home,candidate=None):',
+                                         'def '
+                                         'prepare_route(authority,src,dst,reg,taught,pick,place,home,candidate=None,*,observations=None):'),
+                                        ('        if candidate is None:\n'
+                                         '            route=authority.prepare(src,dst,reg,taught)',
+                                         '        if candidate is None:\n'
+                                         '            if observations is not None or not '
+                                         "callable(getattr(authority,'prepare',None)):\n"
+                                         "                raise RuntimeError('No independent route review for this "
+                                         "execution path')\n"
+                                         '            route=authority.prepare(src,dst,reg,taught)'),
+                                        ("        review=getattr(authority,'prepare_candidate',None)\n"
+                                         "        if not callable(review): raise RuntimeError('Independent authority "
+                                         "cannot review native candidates')\n"
+                                         '        route=review(candidate,reg,taught)',
+                                         '        if observations is None:\n'
+                                         "            review=getattr(authority,'prepare_candidate',None)\n"
+                                         "            if not callable(review): raise RuntimeError('Independent "
+                                         "authority cannot review native candidates')\n"
+                                         '            route=review(candidate,reg,taught)\n'
+                                         '        else:\n'
+                                         '            initial,current=observations\n'
+                                         '            if digest(initial)!=candidate.snapshot_digest or '
+                                         "current.get('registration_id')!=candidate.registration_id:\n"
+                                         "                raise ValueError('Route observation binding mismatch')\n"
+                                         "            review=getattr(authority,'prepare_observed_candidate',None)\n"
+                                         "            if not callable(review): raise RuntimeError('Independent "
+                                         "physical reviewer for observed native route not configured')\n"
+                                         '            route=review(candidate,reg,taught,initial,current)')],
+ 'robot_controller/supervised_game.py': [('        if self.cycle.authority is None:',
+                                          "        if not callable(getattr(self.cycle.authority,'prepare',None)):")]}
+REPORT='\n\n## T09 coordinator integration — E27 (partial candidate, 05/12/2026)\n- Base main `3d6b6cf3795b22194010a0c802ec4f4997331c1e` HF06; last accepted T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. HF06 reported E4/E5 7/7 TCP samples/targets pass, +1 mm release, no motion; support geometry remains hypothetical.\n- C10 PickPlaceService now prepares arbitrary source/destination through existing strict planner and a live snapshot adapter, checks exact candidate/registration/taught/endpoint identity, retains candidate and observation in RAM, and consumes once for the manual execution path. A new observation (<=5 s at inference return) must match occupancy, piece identity and 1 mm XY consistency before review. This tolerance is not a collision exemption. Existing B02 gripper connection guard remains: prepare with verified empty gripper disconnected, reconnect before execution. No capture moves supported. Existing game API/legacy reviewer path remains; no automatic game integration in this delta.\n- C08 SafetyService sends exact native candidate, original and refreshed observations to a trusted in-process `prepare_observed_candidate(candidate,reg,taught,initial,current)` reviewer and still checks all route callbacks/endpoint/identity. The actual reviewer implementation and physical validation are NOT supplied; absence remains a blocking condition. No preview promotion, no default approval, no new physical authority. Existing state, device, cancellation, TCP, arrival, independent grasp/release/board and no-retry checks unchanged. C09 app captures monotonic timestamp; C11 adds read-only preparation action and removes arbitrary optional commissioned_authority.py dynamic loader (existing local file causes updater to stop rather than silently discard a provider). No new module/file required for coordinator logic; a real reviewer must still be composed in process, not a placeholder. Dashboard execution remains unavailable until actual reviewer is configured. T12/R01 remains blocked. No calibration, speed, target, TCP or Home changes.\n- E27: focused offline tests of new method logic and structural binding, no full runtime/Windows/robot verification. Matching complete Development Assets unavailable; HF06 supplement only. Excel STALE. No automatic commit/push. See history/T09_coordinator/test_result.log.\n'
 def replace(text, old, new):
     if text.count(old)!=1: raise ValueError('Anchor not unique: '+old[:100])
     return text.replace(old,new,1)
@@ -154,7 +305,7 @@ def transform(path,s):
         for a,b in CHANGES[path]: s=replace(s,a,b)
         return s
     if path=='PROJECT_STATE.md':
-        s=re.sub(r'HEAD GitHub nền `[^`]+` \([^\n]*?\)', 'HEAD GitHub nền `'+BASE+'` (HF05 trên main)',s,count=1)
+        s=re.sub(r'HEAD GitHub nền `[^`]+` \([^\n]*?\)', 'HEAD GitHub nền `'+BASE+'` (HF06 trên main)',s,count=1)
     return s.rstrip()+REPORT
 
 def blob(raw):
@@ -187,6 +338,7 @@ def check_root():
 def make_plan():
     check_root()
     if git('rev-parse','HEAD')!=BASE: raise ValueError('HEAD differs from required base '+BASE)
+    if (ROOT/'robot_controller/commissioned_authority.py').exists(): raise ValueError('Existing local commissioned_authority.py; migrate trusted provider explicitly before update')
     for path,sha in {**BLOBS,**READ_ONLY}.items():
         actual=git('rev-parse',BASE+':'+path)
         if actual!=sha: raise ValueError(f'Manifest does not match base Git tree: {path} expected={sha} tree={actual}')
@@ -239,7 +391,7 @@ def main():
             if old[path] is None: (ROOT/path).unlink()
             else: atomic(ROOT/path,old[path])
         shutil.rmtree(BACKUP);raise
-    print('UPDATE OK; HF06 partial candidate. Independent hardware reviewer remains required. No tests or device commands executed.')
+    print('UPDATE OK; T09 coordinator partial candidate. Independent physical reviewer remains required. No tests or device commands executed.')
     print('Rollback: update.bat --rollback')
 
 if __name__=='__main__':

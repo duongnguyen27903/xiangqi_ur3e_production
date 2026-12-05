@@ -25,7 +25,7 @@ class SafetyService:
         if cancelled(): raise RuntimeError('Game task cancelled before start')
         if not confirmed or publishing:
             raise RuntimeError('Supervised cycle confirmation required; game publishing must be off')
-        if authority is None or not callable(getattr(authority, 'prepare', None)):
+        if authority is None or not any(callable(getattr(authority,name,None)) for name in ('prepare','prepare_observed_candidate')):
             raise RuntimeError('No commissioned loaded-route authority; preview cannot execute')
 
     @staticmethod
@@ -38,8 +38,10 @@ class SafetyService:
         return result
 
     @staticmethod
-    def prepare_route(authority,src,dst,reg,taught,pick,place,home,candidate=None):
+    def prepare_route(authority,src,dst,reg,taught,pick,place,home,candidate=None,*,observations=None):
         if candidate is None:
+            if observations is not None or not callable(getattr(authority,'prepare',None)):
+                raise RuntimeError('No independent route review for this execution path')
             route=authority.prepare(src,dst,reg,taught)
             return route,SafetyService.execution_legs(route,pick,place,home)
         if not isinstance(candidate,RouteCandidate):
@@ -49,9 +51,17 @@ class SafetyService:
                 not candidate.snapshot_digest or taught.get('preview_compatibility') is not None):
             raise ValueError('Candidate binding differs from current strict context')
         expected=[l.data() for l in candidate.native_legs()]
-        review=getattr(authority,'prepare_candidate',None)
-        if not callable(review): raise RuntimeError('Independent authority cannot review native candidates')
-        route=review(candidate,reg,taught)
+        if observations is None:
+            review=getattr(authority,'prepare_candidate',None)
+            if not callable(review): raise RuntimeError('Independent authority cannot review native candidates')
+            route=review(candidate,reg,taught)
+        else:
+            initial,current=observations
+            if digest(initial)!=candidate.snapshot_digest or current.get('registration_id')!=candidate.registration_id:
+                raise ValueError('Route observation binding mismatch')
+            review=getattr(authority,'prepare_observed_candidate',None)
+            if not callable(review): raise RuntimeError('Independent physical reviewer for observed native route not configured')
+            route=review(candidate,reg,taught,initial,current)
         legs=SafetyService.execution_legs(route,pick,place,home)
         if [l.data() for l in legs]!=expected:
             raise ValueError('Reviewed route differs from native candidate; replan/review required')

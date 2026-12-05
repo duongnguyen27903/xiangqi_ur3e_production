@@ -6,6 +6,9 @@ route authority is supplied by this version. Never expose the authority as a
 browser option, file flag, or request parameter.
 """
 from datetime import datetime, timezone
+from copy import deepcopy
+import math
+import time
 from uuid import uuid4
 import numpy as np
 from robot_controller import motion_cycle as motion
@@ -13,7 +16,7 @@ from robot_controller import ur3e_driver as arm
 from robot_controller import motion_settings
 from robot_controller import pose_math
 from project_config import home_q
-from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan
+from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan, RouteCandidate
 from calibration_identity import digest
 from robot_controller.grasp_verification import classify
 from calibration_store import write_mapping as atomic_json
@@ -31,16 +34,108 @@ class PickPlaceService:
     must validate actual geometry, occupancy, and independent observations;
     this module does not certify geometry or promote preview diagnostics.
     """
-    def __init__(self, pick_place, work_lock, authority=None, *, resources=None):
+    def __init__(self, pick_place, work_lock, authority=None, *, resources=None, snapshot_provider=None):
         self.pp = pick_place
         self.work_lock = work_lock
         self.authority = authority
         self.resources = resources
+        self.snapshot_provider = snapshot_provider
+        self._prepared = None
         if resources is not None and (resources.work_lock is not work_lock or
                                       pick_place.grip.resources is not resources):
             raise ValueError('HardwareCycle and gripper must share ResourceManager')
 
-    def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False, game_owner=None, candidate=None):
+    def _fresh_scene(self, src, dst, registration_id):
+        """Use a live, server-side camera adapter, never browser/preview JSON."""
+        if not callable(self.snapshot_provider):
+            raise RuntimeError('Live occupancy provider not configured')
+        snapshot = deepcopy(self.snapshot_provider(src, dst))
+        if not isinstance(snapshot, dict) or snapshot.get('error') or snapshot.get('mapping_blocked'):
+            raise ValueError('Live board observation failed: '+str(snapshot))
+        stamp = float(snapshot['captured_monotonic'])
+        if not math.isfinite(stamp) or not 0 <= time.monotonic()-stamp <= 5.0:
+            raise ValueError('Live board observation is stale; acquire a new frame')
+        if snapshot.get('registration_id') != registration_id:
+            raise ValueError('Live board registration changed')
+        if snapshot.get('source_status') != 'unique' or snapshot.get('source', {}).get('cell') != src:
+            raise ValueError('Source must contain exactly one observed piece')
+        if snapshot.get('destination', {}).get('cell') != dst:
+            raise ValueError('Observation destination mismatch')
+        if snapshot.get('unassigned') or snapshot.get('destination_detected_pieces'):
+            raise ValueError('Unassigned piece or occupied destination')
+        if not isinstance(snapshot.get('candidates'), list):
+            raise ValueError('Missing live occupancy list')
+        occupancy = {}
+        for item in snapshot['candidates']:
+            cell = item['cell']; piece = item['piece']
+            xyz = np.asarray(item['reference_xyz_mm'], dtype=float)
+            if (not isinstance(cell, str) or len(cell)!=2 or cell[0] not in 'ABCDEFGHIJ' or cell[1] not in '012345678'
+                    or cell in occupancy or item.get('ambiguous') is not False or not isinstance(piece, str) or not piece
+                    or xyz.shape!=(3,) or not np.isfinite(xyz).all()):
+                raise ValueError('Invalid or ambiguous occupancy')
+            occupancy[cell] = (piece, xyz[:2].copy())
+        if src not in occupancy or dst in occupancy:
+            raise ValueError('Source/destination occupancy mismatch')
+        return snapshot, occupancy
+
+    def prepare(self, src, dst, *, confirmed, publishing=False):
+        """Plan arbitrary source/destination once, under the device ownership lock.
+
+        The candidate is server-local, single-use and never an execution permit.
+        Native planner's existing gripper-disconnected guard remains in force.
+        """
+        with self.work_lock, self.pp.grip.lock:
+            self._prepared = None
+            if self.resources is not None: self.resources.require_cycle_access()
+            if not confirmed or publishing:
+                raise RuntimeError('Supervised confirmation required; game publishing must be off')
+            reg, key = self.pp.context()
+            taught = self.pp.load()  # no historical-profile promotion
+            pick, place = self.pp.targets(reg, taught, src, dst)
+            require_tcp_height(pick); require_tcp_height(place)
+            if self.pp.grip.blocks_arm():
+                raise RuntimeError('Existing planning guard: disconnect verified empty gripper before native planning')
+            snapshot, occupancy = self._fresh_scene(src, dst, reg['registration_id'])
+            candidate, report = self.pp.plan_candidate(src, dst, True, snapshot)
+            if (not isinstance(candidate, RouteCandidate) or candidate.source!=src or candidate.destination!=dst
+                    or candidate.registration_id!=reg['registration_id'] or candidate.taught_digest!=digest(taught)
+                    or candidate.snapshot_digest!=digest(snapshot) or self.pp.context()[1]!=key
+                    or digest(self.pp.load())!=digest(taught) or report.get('stage')!='preview_ready'
+                    or report.get('dry_run') is not True
+                    or any(report.get(k) is not False for k in ('motion_authorized','motion_command_attempted','gripper_actuated','real_collision_validated'))):
+                raise RuntimeError('Native candidate/context mismatch')
+            legs=candidate.native_legs()
+            if (tuple(l.name for l in legs)!=LEG_NAMES or tuple(l.kind for l in legs)!=('J','L','L','L','L','L','J')
+                    or not np.allclose(legs[1].pose,pick,atol=1e-8,rtol=0)
+                    or not np.allclose(legs[4].pose,place,atol=1e-8,rtol=0)
+                    or legs[-1].pose is not None or not np.allclose(legs[-1].q,home_q(self.pp.reg.root),atol=1e-8,rtol=0)):
+                raise ValueError('Candidate endpoint or leg sequence mismatch')
+            # Keep exact input and native candidate in RAM. No JSON reload path.
+            self._prepared = (candidate, snapshot, occupancy, deepcopy(key))
+            return {**report,'coordinator_stage':'native_candidate_prepared',
+                    'independent_reviewer_configured':callable(getattr(self.authority,'prepare_observed_candidate',None)),
+                    'motion_authorized':False}
+
+    def _consume_prepared(self, src, dst, reg, key, taught):
+        """Take once. Refresh occupancy; independent reviewer receives both observations."""
+        prepared,self._prepared=self._prepared,None
+        if prepared is None: raise RuntimeError('Prepare a new native route first')
+        candidate, snapshot, occupancy, old_key=prepared
+        if (candidate.source!=src or candidate.destination!=dst or old_key!=key
+                or candidate.registration_id!=reg['registration_id'] or candidate.taught_digest!=digest(taught)
+                or candidate.snapshot_digest!=digest(snapshot)):
+            raise ValueError('Prepared route no longer matches source/destination or calibration')
+        current, live=self._fresh_scene(src,dst,reg['registration_id'])
+        if set(live)!=set(occupancy): raise RuntimeError('Board occupancy changed; replan')
+        for cell,(piece,xy) in occupancy.items():
+            new_piece,new_xy=live[cell]
+            if new_piece!=piece or np.linalg.norm(new_xy-xy)>POSITION_TOLERANCE_MM+1e-9:
+                raise RuntimeError('Observed piece changed at '+cell+'; replan')
+        # The 1 mm test is observation consistency ONLY. It does not grant
+        # collision clearance or certify the camera's accuracy.
+        return candidate,(snapshot,current)
+
+    def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False, game_owner=None, candidate=None, use_prepared=False):
         log = {'cycle_id': uuid4().hex, 'source': src, 'destination': dst,
                'started_utc': datetime.now(timezone.utc).isoformat(),
                'stage': 'preflight', 'status': 'blocked', 'events': [],
@@ -74,8 +169,14 @@ class PickPlaceService:
                 device_check(grip.inspect())
                 home = home_q(self.pp.reg.root)
                 ip = key['robot_ip']; tcp = pose_math.vec(key['expected_tcp_offset_m_rad'])
-                # Only a trusted in-process commissioned route provider; no preview JSON.
-                route, legs = SafetyService.prepare_route(self.authority,src,dst,reg,taught,pick,place,home,candidate)
+                # A prepared native candidate is consumed once; independent review still required.
+                observations=None
+                if use_prepared:
+                    if candidate is not None or game_owner is not None:
+                        raise ValueError('Prepared manual route cannot be combined with another route/game')
+                    candidate,observations=self._consume_prepared(src,dst,reg,key,taught)
+                    log['observed_snapshot_digest']=digest(observations[1])
+                route, legs = SafetyService.prepare_route(self.authority,src,dst,reg,taught,pick,place,home,candidate,observations=observations)
                 for leg in legs:
                     if leg.pose is not None: require_tcp_height(leg.pose)
                 if candidate is not None:

@@ -103,7 +103,7 @@ class SupervisedGameBridge:
     def blockers(self):
         pp = self.cycle.pp
         reasons = []
-        if self.cycle.authority is None:
+        if not callable(getattr(self.cycle.authority,'prepare',None)):
             reasons.append('Thiếu commissioned route authority cho robot mang quân.')
         try:
             safety = robot_config(pp.reg.root)['safety']

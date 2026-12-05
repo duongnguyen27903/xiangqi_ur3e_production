@@ -24,7 +24,7 @@
             "limit_mm": 4.8,
             "nominal_fk_min_mm": 30.731448,
             "cartesian_endpoints_mm": {
-              "start_m_rad": 692.0318904339923,
+              "start_m_rad": 692.0319293109803,
               "target_m_rad": 30.75
             },
             "below_limit_sample_indices": [],
@@ -315,6 +315,7 @@
                 "gap_mm": 0.0
               }
             ],
+            "expected_near_support_contacts": [],
             "estimated_penetration_count": 0,
             "motion_authorized": false,
             "real_collision_validated": false
@@ -468,6 +469,7 @@
               "gap_mm": 24.932620609378972
             },
             "expected_zero_contacts": [],
+            "expected_near_support_contacts": [],
             "estimated_penetration_count": 0,
             "motion_authorized": false,
             "real_collision_validated": false
@@ -501,10 +503,10 @@
       {
         "leg": "lower_place",
         "samples": 11,
-        "legacy_gap_mm": -10.069,
-        "precision_gap_mm": -0.18,
+        "legacy_gap_mm": -9.069,
+        "precision_gap_mm": 0.82,
         "closest_pair": "finger_left/table",
-        "review_required": true,
+        "review_required": false,
         "phase_clearance": {
           "schema": "phase-geometry-v2",
           "jaw_state": "holding",
@@ -512,10 +514,10 @@
           "legacy_proxy_scope": "reference_only_low_z",
           "tcp_height": {
             "limit_mm": 4.8,
-            "nominal_fk_min_mm": 5.681176,
+            "nominal_fk_min_mm": 6.681737,
             "cartesian_endpoints_mm": {
               "start_m_rad": 30.75,
-              "target_m_rad": 5.771332345364739
+              "target_m_rad": 6.771332345364739
             },
             "below_limit_sample_indices": [],
             "below_limit_endpoints": [],
@@ -524,59 +526,55 @@
             "motion_authorized": false
           },
           "working_plane_comparison": {
-            "estimated_gap_mm": -0.18,
+            "estimated_gap_mm": 0.82,
             "closest_pair": "finger_left/table",
-            "possible_overlap": true,
+            "possible_overlap": false,
             "motion_authorized": false,
             "real_collision_validated": false,
             "sample_count": 11,
             "minimum_sample": {
               "sample_index": 10,
-              "estimated_gap_mm": -0.18,
+              "estimated_gap_mm": 0.82,
               "closest_pair": "finger_left/table"
             },
             "contact_endpoint": "destination_end",
             "contact_sample": {
               "sample_index": 10,
-              "estimated_gap_mm": -0.18,
+              "estimated_gap_mm": 0.82,
               "closest_pair": "finger_left/table"
             },
             "other_sample_minimum": {
               "sample_index": 9,
-              "estimated_gap_mm": 2.316,
+              "estimated_gap_mm": 3.217,
               "closest_pair": "finger_left/table"
             },
-            "nonpositive_sample_indices": [
-              10
-            ],
+            "nonpositive_sample_indices": [],
             "contact_exemption_applied": false
           },
           "lower_plane_hypothesis": {
-            "estimated_gap_mm": -0.063,
+            "estimated_gap_mm": 0.937,
             "closest_pair": "held/table",
-            "possible_overlap": true,
+            "possible_overlap": false,
             "motion_authorized": false,
             "real_collision_validated": false,
             "sample_count": 11,
             "minimum_sample": {
               "sample_index": 10,
-              "estimated_gap_mm": -0.063,
+              "estimated_gap_mm": 0.937,
               "closest_pair": "held/table"
             },
             "contact_endpoint": "destination_end",
             "contact_sample": {
               "sample_index": 10,
-              "estimated_gap_mm": -0.063,
+              "estimated_gap_mm": 0.937,
               "closest_pair": "held/table"
             },
             "other_sample_minimum": {
               "sample_index": 9,
-              "estimated_gap_mm": 2.432,
+              "estimated_gap_mm": 3.333,
               "closest_pair": "held/table"
             },
-            "nonpositive_sample_indices": [
-              10
-            ],
+            "nonpositive_sample_indices": [],
             "contact_exemption_applied": false
           },
           "hypothetical_support_plane_mm": 4.8,
@@ -612,57 +610,62 @@
             "support_plane_mm": 4.8,
             "support_plane_validated": false,
             "contact_sample_index": 10,
-            "commanded_endpoint_gap_mm": 0.0030444236979107475,
+            "commanded_endpoint_gap_mm": 1.0030444236979117,
             "commanded_endpoint_status": "separated",
             "nominal_fk_endpoint": {
               "sample_index": 10,
               "pair": "held/table",
-              "gap_mm": -0.0634436548244072
+              "gap_mm": 0.9373080484175387
             },
-            "nominal_fk_endpoint_status": "estimated_penetration",
+            "nominal_fk_endpoint_status": "separated",
             "raw_minimum": {
               "sample_index": 10,
               "pair": "held/table",
-              "gap_mm": -0.0634436548244072
+              "gap_mm": 0.9373080484175387
             },
             "non_contact_minimum": {
               "sample_index": 10,
-              "pair": "held/table",
-              "gap_mm": -0.0634436548244072
+              "pair": "finger_left/table",
+              "gap_mm": 1.7704132304977365
             },
             "expected_zero_contacts": [],
-            "estimated_penetration_count": 1,
+            "expected_near_support_contacts": [
+              {
+                "sample_index": 10,
+                "pair": "held/table",
+                "gap_mm": 0.9373080484175387
+              }
+            ],
+            "estimated_penetration_count": 0,
             "motion_authorized": false,
             "real_collision_validated": false
           }
         },
         "legacy_reference_review_required": true,
         "held_offset_hypothesis": {
-          "estimated_gap_mm": -0.063,
+          "estimated_gap_mm": 0.937,
           "closest_pair": "held/table",
-          "possible_overlap": true,
+          "possible_overlap": false,
           "motion_authorized": false,
           "real_collision_validated": false,
           "sample_count": 11,
           "minimum_sample": {
             "sample_index": 10,
-            "estimated_gap_mm": -0.063,
+            "estimated_gap_mm": 0.937,
             "closest_pair": "held/table"
           },
           "contact_endpoint": "destination_end",
           "contact_sample": {
             "sample_index": 10,
-            "estimated_gap_mm": -0.063,
+            "estimated_gap_mm": 0.937,
             "closest_pair": "held/table"
           },
           "other_sample_minimum": {
             "sample_index": 9,
-            "estimated_gap_mm": 2.432,
+            "estimated_gap_mm": 3.333,
             "closest_pair": "held/table"
           },
-          "nonpositive_sample_indices": [
-            10
-          ],
+          "nonpositive_sample_indices": [],
           "contact_exemption_applied": false
         },
         "observed_release_opening_hypothesis": null
@@ -670,8 +673,8 @@
       {
         "leg": "lift_empty",
         "samples": 11,
-        "legacy_gap_mm": -10.069,
-        "precision_gap_mm": -0.183,
+        "legacy_gap_mm": -9.069,
+        "precision_gap_mm": 0.818,
         "closest_pair": "finger_left/table",
         "review_required": true,
         "phase_clearance": {
@@ -681,9 +684,9 @@
           "legacy_proxy_scope": "reference_only_low_z",
           "tcp_height": {
             "limit_mm": 4.8,
-            "nominal_fk_min_mm": 5.681176,
+            "nominal_fk_min_mm": 6.681737,
             "cartesian_endpoints_mm": {
-              "start_m_rad": 5.771332345364739,
+              "start_m_rad": 6.771332345364739,
               "target_m_rad": 30.75
             },
             "below_limit_sample_indices": [],
@@ -693,35 +696,7 @@
             "motion_authorized": false
           },
           "working_plane_comparison": {
-            "estimated_gap_mm": -0.183,
-            "closest_pair": "finger_left/table",
-            "possible_overlap": true,
-            "motion_authorized": false,
-            "real_collision_validated": false,
-            "sample_count": 11,
-            "minimum_sample": {
-              "sample_index": 0,
-              "estimated_gap_mm": -0.183,
-              "closest_pair": "finger_left/table"
-            },
-            "contact_endpoint": "destination_start",
-            "contact_sample": {
-              "sample_index": 0,
-              "estimated_gap_mm": -0.183,
-              "closest_pair": "finger_left/table"
-            },
-            "other_sample_minimum": {
-              "sample_index": 1,
-              "estimated_gap_mm": 1.073,
-              "closest_pair": "finger_left/piece_E5"
-            },
-            "nonpositive_sample_indices": [
-              0
-            ],
-            "contact_exemption_applied": false
-          },
-          "lower_plane_hypothesis": {
-            "estimated_gap_mm": 0.767,
+            "estimated_gap_mm": 0.818,
             "closest_pair": "finger_left/table",
             "possible_overlap": false,
             "motion_authorized": false,
@@ -729,14 +704,40 @@
             "sample_count": 11,
             "minimum_sample": {
               "sample_index": 0,
-              "estimated_gap_mm": 0.767,
+              "estimated_gap_mm": 0.818,
               "closest_pair": "finger_left/table"
             },
             "contact_endpoint": "destination_start",
             "contact_sample": {
               "sample_index": 0,
-              "estimated_gap_mm": 0.767,
+              "estimated_gap_mm": 0.818,
               "closest_pair": "finger_left/table"
+            },
+            "other_sample_minimum": {
+              "sample_index": 1,
+              "estimated_gap_mm": 1.073,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          },
+          "lower_plane_hypothesis": {
+            "estimated_gap_mm": 1.073,
+            "closest_pair": "finger_left/piece_E5",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 11,
+            "minimum_sample": {
+              "sample_index": 1,
+              "estimated_gap_mm": 1.073,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "contact_endpoint": "destination_start",
+            "contact_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": 1.078,
+              "closest_pair": "finger_left/piece_E5"
             },
             "other_sample_minimum": {
               "sample_index": 1,
@@ -781,31 +782,29 @@
         "legacy_reference_review_required": true,
         "held_offset_hypothesis": null,
         "observed_release_opening_hypothesis": {
-          "estimated_gap_mm": -0.182,
-          "closest_pair": "finger_left/table",
-          "possible_overlap": true,
+          "estimated_gap_mm": 0.573,
+          "closest_pair": "finger_left/piece_E5",
+          "possible_overlap": false,
           "motion_authorized": false,
           "real_collision_validated": false,
           "sample_count": 11,
           "minimum_sample": {
-            "sample_index": 0,
-            "estimated_gap_mm": -0.182,
-            "closest_pair": "finger_left/table"
+            "sample_index": 1,
+            "estimated_gap_mm": 0.573,
+            "closest_pair": "finger_left/piece_E5"
           },
           "contact_endpoint": "destination_start",
           "contact_sample": {
             "sample_index": 0,
-            "estimated_gap_mm": -0.182,
-            "closest_pair": "finger_left/table"
+            "estimated_gap_mm": 0.578,
+            "closest_pair": "finger_left/piece_E5"
           },
           "other_sample_minimum": {
             "sample_index": 1,
             "estimated_gap_mm": 0.573,
             "closest_pair": "finger_left/piece_E5"
           },
-          "nonpositive_sample_indices": [
-            0
-          ],
+          "nonpositive_sample_indices": [],
           "contact_exemption_applied": false
         }
       },
@@ -938,13 +937,11 @@
       "Historical profile: preview/simulation only; revalidate and teach before physical use",
       "lower_pick: geometry review required (see phase_clearance; unverified support hypothesis)",
       "lift_with_piece: geometry review required (see phase_clearance; unverified support hypothesis)",
-      "lower_place: geometry review required (see phase_clearance; unverified support hypothesis)",
       "lift_empty: geometry review required (see phase_clearance; unverified support hypothesis)"
     ],
     "geometry_findings": [
       "lower_pick: geometry review required (see phase_clearance; unverified support hypothesis)",
       "lift_with_piece: geometry review required (see phase_clearance; unverified support hypothesis)",
-      "lower_place: geometry review required (see phase_clearance; unverified support hypothesis)",
       "lift_empty: geometry review required (see phase_clearance; unverified support hypothesis)"
     ],
     "readiness_blockers": [
@@ -962,7 +959,7 @@
     "measured_min_z_mm": 6.46,
     "below_measured_min_mm": 0.71,
     "below_taught_pick_mm": 0.017518203316502223,
-    "below_taught_place_mm": 0.021332345364738714,
+    "below_taught_place_mm": 1.0213323453647387,
     "physical_surface_validated": false,
     "motion_authorized": false,
     "note": "Operator-declared project datum; no target, offset, or collision bound changed."

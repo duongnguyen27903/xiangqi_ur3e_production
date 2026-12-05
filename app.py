@@ -8,7 +8,6 @@ Keep the existing project assets beside this file:
 """
 
 import base64
-import importlib.util
 import inspect
 import json
 import os
@@ -104,17 +103,11 @@ def check_arm_stationary():
 gripper=GripperSession(check_arm_stationary, resources=device_resources)
 atexit.register(gripper.close)
 pick_place=PickPlace(registration,robot_driver,gripper=gripper)
-# A lab integrator may supply this trusted Python module after commissioning.
-# Never load a route authority from preview JSON or a dashboard flag.
-hardware_cycle=PickPlaceService(pick_place,work_lock,resources=device_resources)
-if (ROOT / 'robot_controller/commissioned_authority.py').is_file():
-    authority_path = ROOT / 'robot_controller/commissioned_authority.py'
-    authority_spec = importlib.util.spec_from_file_location('_commissioned_authority', authority_path)
-    if authority_spec is None or authority_spec.loader is None:
-        raise ImportError(f'Cannot load commissioned authority: {authority_path}')
-    authority_module = importlib.util.module_from_spec(authority_spec)
-    authority_spec.loader.exec_module(authority_module)
-    hardware_cycle.authority = authority_module.build_authority(pick_place)
+# Explicit in-process composition; no optional Python file loaded from disk.
+# A real reviewed-route implementation must be supplied at composition time.
+# The live observation adapter is evaluated only when the service is called.
+hardware_cycle=PickPlaceService(pick_place,work_lock,resources=device_resources,
+                               snapshot_provider=lambda src,dst: inspect_yolo(src,dst)[1])
 precision_preview=PrecisionPreview(registration,robot_driver)
 
 reachability = ReachabilitySurvey(registration,robot_driver)
@@ -562,7 +555,7 @@ def inspect_yolo(src,dst):
     global yolo
     with work_lock:
         try:
-            _,frame,_,_=fixed.require_fresh(); fixed.locked()
+            captured_monotonic,frame,_,_=fixed.require_fresh(); fixed.locked()
             if yolo is None:
                 from vision.yolo_detector import YoloPieceDetector
                 c=FIXED_CONFIG['yolo']; yolo=YoloPieceDetector(str(ROOT/c['weights']),c['confidence'],c['image_size'],augment=False)
@@ -575,7 +568,7 @@ def inspect_yolo(src,dst):
                 raw.append({'class':d.class_name,'confidence':d.confidence,'pixel_uv':list(d.center_uv)})
             # Read-only result refers to the validated snapshot captured before inference.
             # work_lock prevents a concurrent re-lock while inference runs.
-            result={'motion_authorized':False,'raw_detections':raw,'snapshot_only':True}
+            result={'motion_authorized':False,'raw_detections':raw,'snapshot_only':True,'captured_monotonic':captured_monotonic}
             try:
                 preview=registration.piece_preview(detections,src,dst,intrinsics=intrinsics)
                 result.update(preview)
@@ -1040,15 +1033,29 @@ def cycle_ui(action,plan,state,scenario,source):
         except Exception as e:return {},'**Không tiếp tục mô phỏng:** '+str(e),[],{'error':str(e),'motion_authorized':False}
 
 
+def prepare_hardware_cycle(src,dst,confirmed,publishing):
+    with work_lock:
+        try:
+            report=hardware_cycle.prepare(src,dst,confirmed=confirmed,publishing=publishing)
+            status=f"**Đã chuẩn bị tuyến {src} → {dst}** (RAM; không gửi lệnh). "
+            if not report['independent_reviewer_configured']:
+                status+='Chưa có bộ xác minh tuyến vật lý trong hệ thống; chưa được thực thi.'
+            else:
+                status+='Kết nối lại kẹp đã xác nhận rỗng; khi thực thi sẽ kiểm tra lại ảnh và tuyến.'
+            return status,report
+        except Exception as exc:
+            return '**Chưa chuẩn bị được tuyến:** '+str(exc),{'status':'blocked','motion_authorized':False,'error':str(exc)}
+
+
 def run_hardware_cycle(src,dst,confirmed,publishing):
     """Server-side entry; HardwareCycle retains its existing guards."""
     with work_lock:
-        if hardware_cycle.authority is None or not confirmed or publishing or game_bridge.reserved():
-            reason = 'Chưa có tuyến gắp đặt đã kiểm chứng.' if hardware_cycle.authority is None else 'Cần DISARM game, xác nhận vận hành có giám sát và tắt gửi game.'
+        if not callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)) or not confirmed or publishing or game_bridge.reserved():
+            reason = 'Chưa có tuyến gắp đặt đã kiểm chứng.' if not callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)) else 'Cần DISARM game, xác nhận vận hành có giám sát và tắt gửi game.'
             return ('**Chưa chạy:** '+reason, {'stage':'preflight','status':'blocked','motion_command_attempted':False,'gripper_command_attempted':False,'completed':False},False)
         board_test.clear();corner_test.clear();hover.last_reached=None
         try:
-            report=hardware_cycle.run(src,dst,confirmed=confirmed,publishing=publishing)
+            report=hardware_cycle.run(src,dst,confirmed=confirmed,publishing=publishing,use_prepared=True)
             msg='**Hoàn tất gắp đặt và về Home.**' if report.get('completed') and report.get('home_reached') else '**Chu trình '+str(report.get('status','unknown'))+'** · '+str(report.get('stage',''))+' · '+str(report.get('error',''))
             return msg,report,False
         except Exception as exc:
@@ -1178,7 +1185,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                 game_id=gr.Textbox(label="Nhập đúng taskId đang hiển thị")
                 game_ok=gr.Checkbox(label="Đã xác nhận bàn, Home, tay gắp, vùng làm việc an toàn; giám sát trực tiếp",value=False)
                 game_result=gr.JSON(label="Nhật ký chu trình thật")
-                gr.Button("Xác nhận thực hiện task",variant="primary",interactive=hardware_cycle.authority is not None).click(game_bridge.execute,[game_id,game_ok,publish_game],[game_note,game_result,game_ok,game_id],api_name=False)
+                gr.Button("Xác nhận thực hiện task",variant="primary",interactive=callable(getattr(hardware_cycle.authority,'prepare',None))).click(game_bridge.execute,[game_id,game_ok,publish_game],[game_note,game_result,game_ok,game_id],api_name=False)
             arm_access=gr.Markdown(arm_access_status(),elem_id="arm-access-status")
             demo.load(arm_access_status,None,arm_access)
             with gr.Accordion("Robot · RTDE (Z, tốc độ · chỉ đọc)",open=False,elem_id="robot-telemetry"):
@@ -1424,10 +1431,12 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                             pp_correct=gr.Checkbox(value=False,label="Dùng XY tâm YOLO (chỉ xem trước)")
                             pp_diameter=gr.Number(value=PIECE_DIAMETER_MM,label="Đường kính quân đã đo (mm)")
                         pp_ok=gr.Checkbox(label="Nguồn có quân, đích trống, robot đứng yên ở Home, khu vực thông thoáng, vận hành có giám sát",value=False)
-                        hardware_btn=gr.Button("Thực hiện gắp → đặt → Home",variant="primary",interactive=hardware_cycle.authority is not None)
-                        hardware_status=gr.Markdown("Chưa có bộ cấp tuyến đã kiểm chứng; nút chạy thật chưa khả dụng." if hardware_cycle.authority is None else "Chưa chạy chu trình.")
+                        prepare_hw_btn=gr.Button("Chuẩn bị tuyến nguồn → đích (không chuyển động)")
+                        hardware_btn=gr.Button("Thực hiện gắp → đặt → Home",variant="primary",interactive=callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)))
+                        hardware_status=gr.Markdown("Chưa có bộ cấp tuyến đã kiểm chứng; nút chạy thật chưa khả dụng." if not callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)) else "Chưa chạy chu trình.")
                         with gr.Accordion("Nhật ký thực thi phần cứng",open=False):
                             hardware_log=gr.JSON()
+                        prepare_hw_btn.click(prepare_hardware_cycle,[pp_src,pp_dst,pp_ok,publish_game],[hardware_status,hardware_log],api_name=False)
                         hardware_btn.click(run_hardware_cycle,[pp_src,pp_dst,pp_ok,publish_game],[hardware_status,hardware_log,pp_ok],api_name=False)
                         pp_btn=gr.Button("Kiểm tra tuyến (chỉ xem trước)")
                         pp_status=gr.Markdown("Chưa lập tuyến.")
