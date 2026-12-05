@@ -42,13 +42,13 @@ def review(pick_place, plan):
     taught = pick_place.load_preview() if plan.get('preview_compatibility') is not None else pick_place.load()
     a = audit(plan, taught)
     report = {'source': plan['cell'], 'destination': plan['destination'],
-              'stage': 'blocked_for_physical_execution', 'motion_authorized': False,
+              'stage': 'preview_reviewed', 'motion_authorized': False,
               'motion_command_attempted': False, 'gripper_actuated': False,
               'real_collision_validated': False, 'audit': a,
               'piece_diameter_mm': plan.get('piece_diameter_mm'),
               'contact_candidate':compare_contact_candidate(plan),
               'project_datum':project_datum(),
               'reference_z_min_mm': (plan.get('measured_contact_reference') or {}).get('reference_z_mm'),
-              'notice': 'Native IK and diagnostic geometry only; no commissioned loaded route; hardware executor is not enabled in dashboard.'}
+              'notice': 'Native IK and diagnostic geometry only. Runtime capability and physical execution admission are evaluated separately.'}
     atomic_json(pick_place.directory/'last_cycle_preflight.json', report)
     return report

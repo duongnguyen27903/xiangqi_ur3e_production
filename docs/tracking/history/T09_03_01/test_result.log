@@ -1,0 +1,32 @@
+GitHub base 431802036ec88268ec88e8989ffc9f8ca512ab98: 8/8 anchors matched (2 in each of 4 files).
+Full clone unavailable: Could not resolve host github.com. Connector read succeeded.
+test_anchor_reject (__main__.Tests.test_anchor_reject) ... ok
+test_digest_mismatch (__main__.Tests.test_digest_mismatch) ... ok
+test_historical_scope (__main__.Tests.test_historical_scope) ... ok
+test_low_gap (__main__.Tests.test_low_gap) ... ok
+test_missing_snapshot (__main__.Tests.test_missing_snapshot) ... ok
+test_no_false_readiness (__main__.Tests.test_no_false_readiness) ... ok
+test_non_diagnostic (__main__.Tests.test_non_diagnostic) ... ok
+test_plan_signature (__main__.Tests.test_plan_signature) ... ok
+test_present_snapshot (__main__.Tests.test_present_snapshot) ... ok
+test_tcp_min (__main__.Tests.test_tcp_min) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+test_apply_rollback (__main__.TestUpdater.test_apply_rollback) ... ok
+test_blob_mismatch_refused (__main__.TestUpdater.test_blob_mismatch_refused) ... ok
+test_check_no_write (__main__.TestUpdater.test_check_no_write) ... ok
+test_rollback_conflict (__main__.TestUpdater.test_rollback_conflict) ... ok
+test_source_dirty_refused (__main__.TestUpdater.test_source_dirty_refused) ... ok
+test_staged_refused (__main__.TestUpdater.test_staged_refused) ... ok
+test_staging_worktree (__main__.TestUpdater.test_staging_worktree) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.147s
+
+OK
+APPLIED candidate. No hardware was accessed. Backup: /tmp/tmp16l6bm25/_update/backup
+ROLLED BACK. Backup retained: /tmp/tmp16l6bm25/_update/backup
+APPLIED candidate. No hardware was accessed. Backup: /tmp/tmp_18559bw/_update/backup

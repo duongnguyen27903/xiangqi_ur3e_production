@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo T09.02 HF01 update - stop the application first.
+echo T09.03.01 update - stop the application first.
 echo 1. Apply update
 echo 2. Rollback
 echo 3. Check only

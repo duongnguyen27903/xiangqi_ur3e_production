@@ -171,7 +171,8 @@ class PickPlace:
         return targets
 
     def preview(self,src,dst,confirmed,snapshot=None,diameter_mm=PIECE_DIAMETER_MM,use_yolo_xy=False):
-        return self._plan(src,dst,confirmed,snapshot,diameter_mm,use_yolo_xy,strict_candidate=False)
+        if not confirmed: raise ValueError('Xác nhận nguồn có quân, đích trống và robot đã về Home; chỉ lập tuyến.')
+        return self._plan(src,dst,snapshot,diameter_mm,use_yolo_xy,strict_candidate=False)
 
     def plan_candidate(self,src,dst,confirmed,snapshot,diameter_mm=PIECE_DIAMETER_MM,use_yolo_xy=False):
         """Return (RouteCandidate, preview log) for a trusted reviewer, not execution.
@@ -182,10 +183,10 @@ class PickPlace:
         to robot/gripper. Existing preview connection guard remains in force.
         """
         if snapshot is None: raise ValueError('Candidate requires current occupancy snapshot')
-        return self._plan(src,dst,confirmed,snapshot,diameter_mm,use_yolo_xy,strict_candidate=True)
-
-    def _plan(self,src,dst,confirmed,snapshot,diameter_mm,use_yolo_xy,*,strict_candidate):
         if not confirmed: raise ValueError('Xác nhận nguồn có quân, đích trống và robot đã về Home; chỉ lập tuyến.')
+        return self._plan(src,dst,snapshot,diameter_mm,use_yolo_xy,strict_candidate=True)
+
+    def _plan(self,src,dst,snapshot,diameter_mm,use_yolo_xy,*,strict_candidate):
         if self.grip.blocks_arm(): raise ValueError('Ngắt phiên tay gắp thật sau khi đã xác nhận rỗng trước khi lập tuyến.')
         reg,key=self.context()
         data=self.load() if strict_candidate else self.load_preview(context=(reg,key))

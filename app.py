@@ -1042,7 +1042,7 @@ def cycle_ui(action,plan,state,scenario,source):
                 state=cycle_advance(state,plan,taught)
             atomic_json(pick_place.directory/'last_cycle_simulation.json',state)
             rows=[[x['step'],x['action'],x.get('leg',str(x.get('mm',''))),x['result']] for x in state['history']]
-            msg=f"**MÔ PHỎNG {'log mẫu' if source=='fixture' else 'tuyến hiện tại'}: {state['status']} · {state['index']}/{len(plan['sequence'])} bước.** Không gửi lệnh. {len(state['audit']['blockers'])} điều kiện chưa được xác minh; xem log."
+            msg=f"**MÔ PHỎNG {'log mẫu' if source=='fixture' else 'tuyến hiện tại'}: {state['status']} · {state['index']}/{len(plan['sequence'])} bước.** Không gửi lệnh. {len(state['audit']['blockers'])} phát hiện chẩn đoán; xem log (không phải quyền thực thi)."
             return state,msg,rows,state
         except Exception as e:return {},'**Không tiếp tục mô phỏng:** '+str(e),[],{'error':str(e),'motion_authorized':False}
 
@@ -1105,8 +1105,15 @@ def preview_grasp(src,dst,ok,publishing,use_snapshot=False,diameter=PIECE_DIAMET
             msg+='\n\n**Mẫu lịch sử đã đối chiếu 90 pose: chỉ xem trước/mô phỏng. Không có quyền chuyển động thật.**'
         readiness=a.get('readiness_blockers',a['blockers'])
         findings=a.get('geometry_findings',[])
-        msg+=f"\n\n**Điều kiện thực thi chưa xác minh ({len(readiness)} mục).**"
-        msg+="\n"+"\n".join("- "+x for x in readiness)
+        if readiness:
+            msg+=f"\n\n**Phát hiện từ kiểm tra tuyến ({len(readiness)} mục).**"
+            msg+="\n"+"\n".join("- "+x for x in readiness)
+        notes=a.get('scope_notes',[])
+        if notes:
+            msg+="\n\n**Phạm vi dữ liệu xem trước (không cấp quyền chuyển động).**"
+            msg+="\n"+"\n".join("- "+x for x in notes)
+        reviewer=callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None))
+        msg+="\n\n**Bộ xác minh tuyến thực:** "+('đã cấu hình; chưa cấp quyền cho tuyến này.' if reviewer else 'chưa cấu hình; chưa thể thực thi.')
         if findings:
             msg+=f"\n\n**Chẩn đoán hình học cần rà soát ({len(findings)} chặng; không phải lỗi robot).**"
             msg+="\n"+"\n".join("- "+x for x in findings)

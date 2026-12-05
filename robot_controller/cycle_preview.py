@@ -33,12 +33,16 @@ def audit(plan, taught, margin=5):
     if plan.get('sequence')!=expected_sequence(taught['device']):raise ValueError('Unexpected cycle sequence')
     route=plan['planned_route']
     if tuple(x['name'] for x in route)!=LEG_NAMES:raise ValueError('Unexpected route order')
-    blockers=['Research-only model; exact tool, accessories, payload and swept volumes not validated',
-              'Physical execution coordinator is not enabled']
-    if plan.get('scene',{}).get('status')!='snapshot_unverified':blockers.append('No occupancy snapshot')
-    else:blockers.append('Vision snapshot is not physical collision validation')
+    # Audit owns diagnostic findings, not runtime capability or motion permission.
+    # Keep model limitations visible without representing them as device faults.
+    blockers=[]
+    scope_notes=['Research-only geometry: exact tool, accessories, payload and swept volumes not validated']
+    if plan.get('scene',{}).get('status')!='snapshot_unverified':
+        scope_notes.append('No occupancy snapshot in this preview')
+    else:
+        scope_notes.append('Vision snapshot present; not physical collision validation')
     if taught.get('preview_compatibility') is not None:
-        blockers.append('Historical profile: preview/simulation only; revalidate and teach before physical use')
+        scope_notes.append('Historical profile: preview/simulation only; strict context required for physical use')
     rows=[]
     geometry_findings=[]
     for leg in route:
@@ -78,6 +82,7 @@ def audit(plan, taught, margin=5):
                      'held_offset_hypothesis':leg.get('held_offset_hypothesis'),
                      'observed_release_opening_hypothesis':leg.get('observed_release_opening_hypothesis')})
     return {'legs':rows,'blockers':blockers,'geometry_findings':geometry_findings,
+            'scope_notes':scope_notes,'scope':'diagnostic_only',
             'readiness_blockers':[b for b in blockers if b not in geometry_findings],
             'motion_authorized':False,'real_collision_validated':False}
 
