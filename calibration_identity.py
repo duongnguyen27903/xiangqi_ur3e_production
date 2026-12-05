@@ -116,13 +116,8 @@ def verify_profile_scopes(reg, key, data):
         raise ValueError('Định danh hồ sơ gắp không khớp: ' + ', '.join(mismatches))
 
 
-def historical_preview(data, reg, key, binding, old=None, old_binding=None):
-    """Return an ephemeral non-executable view, not a migration of taught.json.
-
-    Legacy profiles require the original archived binding and full table.
-    Newly taught scoped profiles can be compared after another camera relock.
-    Strict physical consumers must not call this function.
-    """
+def verify_historical_profile(data, reg, key, binding, old=None, old_binding=None):
+    """Compare exact calibration data, not physical continuity or motion safety."""
     mismatch = profile_mismatches(data, key)
     if mismatch != ['registration_id']:
         raise ValueError('Không khớp hồ sơ gắp: ' + ', '.join(mismatch))
@@ -157,8 +152,34 @@ def historical_preview(data, reg, key, binding, old=None, old_binding=None):
         if _poses(old) != _poses(reg) or previous['board_id'] != current['board_id']:
             raise ValueError('90 pose tham chiếu không khớp')
         source = 'archived_registration'
+    return {'source': source, 'board_id': current['board_id'],
+            'original_registration_id': data['registration_id'],
+            'original_profile_digest': digest(data), 'motion_authorized': False}
+
+
+def historical_preview(data, reg, key, binding, old=None, old_binding=None):
+    """Ephemeral preview only; never save this view as a teaching record."""
+    evidence = verify_historical_profile(data, reg, key, binding, old, old_binding)
     return {**data, 'registration_id': key['registration_id'],
-            'preview_compatibility': {'mode': 'historical_geometry_preview_only',
-                'source': source, 'board_id': current['board_id'],
-                'original_registration_id': data['registration_id'],
-                'original_profile_digest': digest(data), 'motion_authorized': False}}
+            'preview_compatibility': {'mode': 'historical_geometry_preview_only', **evidence}}
+
+
+def rebind_saved_profile(data, reg, key, binding, old=None, old_binding=None, *, confirmed=False):
+    """Explicit operator migration of unchanged saved measurements, not route approval.
+
+    Caller must validate stored profile schema and confirm actual board, robot,
+    installed TCP/tool, gripper and piece geometry are unchanged and samples valid.
+    A matching digest alone cannot establish physical continuity.
+    """
+    if confirmed is not True:
+        raise ValueError('Xác nhận bố trí vật lý và hiệu lực hai mẫu đã lưu trước khi dùng lại.')
+    if 'preview_compatibility' in data or set(data.get('samples', {})) != {'pick','place'}:
+        raise ValueError('Cần hồ sơ gốc có đủ hai mẫu, không dùng dữ liệu xem trước.')
+    evidence = verify_historical_profile(data, reg, key, binding, old, old_binding)
+    current = registration_scopes(reg, binding)
+    if reg.get('calibration_ids') != current:
+        raise ValueError('Định danh hình học hiện tại không nhất quán')
+    rebound = {**data, 'registration_id': key['registration_id'],
+               'calibration_ids': profile_scopes(current, key, data)}
+    verify_profile_scopes(reg, key, rebound)
+    return rebound, evidence

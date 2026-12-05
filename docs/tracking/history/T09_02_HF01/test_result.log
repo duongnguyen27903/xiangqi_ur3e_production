@@ -1,0 +1,43 @@
+Base ea67c9f654fa8063182cda1b71ea7101704ac1f2; last fully accepted T02.
+9/9 unique anchors verified remotely; identity full source SHA-1 matched and transformed/compiled.
+test_changed_camera_profile (__main__.ReuseTests.test_changed_camera_profile) ... ok
+test_changed_dataset (__main__.ReuseTests.test_changed_dataset) ... ok
+test_changed_pose (__main__.ReuseTests.test_changed_pose) ... ok
+test_changed_robot (__main__.ReuseTests.test_changed_robot) ... ok
+test_changed_tcp (__main__.ReuseTests.test_changed_tcp) ... ok
+test_confirmation_required (__main__.ReuseTests.test_confirmation_required) ... ok
+test_invalid_authority_flag (__main__.ReuseTests.test_invalid_authority_flag) ... ok
+test_invalid_current_scopes (__main__.ReuseTests.test_invalid_current_scopes) ... ok
+test_legacy_same_geometry (__main__.ReuseTests.test_legacy_same_geometry) ... ok
+test_missing_archive (__main__.ReuseTests.test_missing_archive) ... ok
+test_partial_samples (__main__.ReuseTests.test_partial_samples) ... ok
+test_preview_compatibility_preserved (__main__.ReuseTests.test_preview_compatibility_preserved) ... ok
+test_preview_not_original (__main__.ReuseTests.test_preview_not_original) ... ok
+test_scoped (__main__.ReuseTests.test_scoped) ... ok
+test_stale_scoped_sample (__main__.ReuseTests.test_stale_scoped_sample) ... ok
+test_wrong_original_archive (__main__.ReuseTests.test_wrong_original_archive) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.013s
+
+OK
+test_apply_rollback (__main__.UpdateTests.test_apply_rollback) ... ok
+test_check_read_only (__main__.UpdateTests.test_check_read_only) ... ok
+test_compile_invalid (__main__.UpdateTests.test_compile_invalid) ... ok
+test_dirty_tree (__main__.UpdateTests.test_dirty_tree) ... ok
+test_rollback_modified (__main__.UpdateTests.test_rollback_modified) ... ok
+test_wrong_blob (__main__.UpdateTests.test_wrong_blob) ... ok
+test_wrong_caller_blob (__main__.UpdateTests.test_wrong_caller_blob) ... ok
+test_wrong_head (__main__.UpdateTests.test_wrong_head) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.009s
+
+OK
+test_tracked_staging_and_runtime_refusal (__main__.StageTest.test_tracked_staging_and_runtime_refusal) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.028s
+
+OK
+No full clone, Windows/app/hardware regression; Excel STALE; no commit/push.

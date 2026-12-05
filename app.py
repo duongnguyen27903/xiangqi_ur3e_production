@@ -989,6 +989,18 @@ def teach_grasp(role,cell,op,cl,ok,publishing):
         return grasp_summary(data),data,False
 
 
+def reuse_saved_grasp(confirmed,publishing):
+    with work_lock:
+        try:
+            if publishing or game_bridge.reserved():
+                raise ValueError('DISARM và tắt gửi game trước khi liên kết lại hồ sơ.')
+            hardware_cycle.discard_prepared()
+            data=pick_place.reuse_saved(confirmed=confirmed)
+            return '**Hồ sơ đã lưu hợp lệ với hiệu chuẩn hiện tại. Không dạy lại, không gửi lệnh.**\n\n'+grasp_summary(data),data,False
+        except Exception as e:
+            return '**Chưa dùng lại được hồ sơ:** '+str(e),{'error':str(e),'motion_authorized':False},False
+
+
 def read_teach_defaults():
     with work_lock:
         try:
@@ -1418,11 +1430,14 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         with gr.Row():
                             teach_save=gr.Button("Ghi TCP thực (chỉ đọc)",variant="primary")
                             teach_read=gr.Button("Xem mẫu đã lưu")
+                        reuse_ok=gr.Checkbox(label="Bàn, robot, TCP/ngón gắp, tay gắp, loại quân và mẫu giữ/thả đã xác minh vẫn không đổi",value=False)
+                        reuse_btn=gr.Button("Dùng lại hai mẫu đã lưu (không chuyển động)")
                         teach_summary=gr.Markdown("Chưa đọc mẫu.")
                         with gr.Accordion("Chi tiết mẫu hiệu chuẩn",open=False):
                             teach_json=gr.JSON()
                         teach_event=teach_save.click(teach_grasp,[teach_role,teach_cell,teach_open,teach_close,teach_ok,publish_game],[teach_summary,teach_json,teach_ok])
                         teach_read.click(read_grasp,None,[teach_summary,teach_json]).then(read_teach_defaults,None,[teach_open,teach_close])
+                        reuse_btn.click(reuse_saved_grasp,[reuse_ok,publish_game],[teach_summary,teach_json,reuse_ok]).then(read_teach_defaults,None,[teach_open,teach_close])
                         demo.load(read_grasp,None,[teach_summary,teach_json]).then(read_teach_defaults,None,[teach_open,teach_close])
                     with gr.Accordion("2. Kiểm tra chu trình hai ô",open=True):
                         gr.Markdown("### 2. Gắp đặt giữa hai ô\nChạy thật cần bộ cấp tuyến đã kiểm chứng và phiên SUSGRIP thật đang kết nối. Bản hiện tại chưa có bộ cấp tuyến này. Riêng chức năng xem trước vẫn yêu cầu ngắt phiên COM đúng quy trình khi tay gắp rỗng và robot về Home; chỉ truy vấn IK, không gửi lệnh chuyển động.")

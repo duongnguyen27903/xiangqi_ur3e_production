@@ -22,7 +22,7 @@ from robot_controller.proxy_geometry import ProxyModel
 from robot_controller.alternative_preview import AlternativePlanner, SearchBudget
 from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot, Piece, nominal_held_center
 from calibration_identity import (digest, profile_mismatches, verify_profile_scopes,
-                                  historical_preview, profile_scopes)
+                                  historical_preview, profile_scopes, rebind_saved_profile)
 from robot_controller.piece_spec import PIECE_DIAMETER_MM
 from project_config import home_q, planning_settings
 from calibration_store import load_profile, save_profile, read_mapping, historical_registration
@@ -51,7 +51,7 @@ class PickPlace:
         mismatches = profile_mismatches(data, key)
         if mismatches:
             raise ValueError('Hiệu chuẩn gắp không khớp: ' + ', '.join(mismatches) +
-                             '. Cần xác minh và dạy lại cả hai pose để dùng thật.')
+                             '. Nếu bố trí không đổi, dùng lại hồ sơ đã lưu trong mục dạy pose; nếu khác, cần dạy lại.')
         verify_profile_scopes(reg, key, data)
         return data
 
@@ -74,6 +74,32 @@ class PickPlace:
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             raise ValueError('Không đủ bằng chứng dùng mẫu cũ để xem trước: ' + str(exc) +
                              '. Giữ dữ liệu gốc; cần xác minh hiệu chuẩn.') from exc
+
+    def reuse_saved(self, *, confirmed):
+        """Explicit rebind only; no teaching, motion, gripper write or preview promotion."""
+        if confirmed is not True:
+            raise ValueError('Xác nhận bố trí vật lý và hiệu lực hai mẫu đã lưu.')
+        reg, key = self.context()
+        data = self._stored_profile(key)
+        if set(data.get('samples', {})) != {'pick','place'}:
+            raise ValueError('Chưa có đủ hai mẫu gốc để dùng lại.')
+        if not profile_mismatches(data, key):
+            verify_profile_scopes(reg, key, data)
+            return data  # no write if already current
+        binding = read_mapping(self.reg.binding)
+        old = old_binding = None
+        if 'calibration_ids' not in data:
+            old, old_binding = historical_registration(self.reg.json_path, self.reg.binding, data['registration_id'])
+        rebound, evidence = rebind_saved_profile(data, reg, key, binding, old, old_binding, confirmed=confirmed)
+        rebound['registration_reuse'] = {**evidence, 'operator_confirmed_unchanged': True,
+                                         'rebound_utc': datetime.now(timezone.utc).isoformat()}
+        current_reg, current_key = self.context()
+        if (current_key != key or current_reg.get('calibration_ids') != reg.get('calibration_ids')
+                or digest(self._stored_profile(key)) != digest(data)):
+            raise RuntimeError('Hồ sơ hoặc hiệu chuẩn thay đổi trong lúc đối chiếu; không lưu.')
+        # Existing store archives exact original bytes; never edit taught pose values.
+        save_profile(self.path, rebound)
+        return self.load()
 
     def teach(self, role, cell, open_mm, close_mm, confirmed):
         if role not in ('pick','place') or cell not in CELLS or not confirmed:
@@ -110,6 +136,7 @@ class PickPlace:
         # Changing settings invalidates the other sample. Both must be taught with same configuration.
         if data.get('device')!=device:
             data={**key,'samples':{}}
+        data.pop('registration_reuse', None)  # subsequent teaching supersedes migration provenance
         data['device']=device
         data['samples'][role]={'cell':cell,'tcp_m_rad':p.tolist(),'q_rad':q.tolist(),
             'offset_xyz_mm':offset.tolist(),'position_mm':actual,'object_state':s['object_state'],
