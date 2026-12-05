@@ -10,9 +10,9 @@
     "legs": [
       {
         "leg": "approach_source",
-        "samples": 50,
-        "legacy_gap_mm": 27.785,
-        "precision_gap_mm": 14.164,
+        "samples": 58,
+        "legacy_gap_mm": 14.981,
+        "precision_gap_mm": 14.15,
         "closest_pair": "wrist1/flange",
         "review_required": false,
         "held_offset_hypothesis": null,
@@ -20,23 +20,23 @@
       },
       {
         "leg": "lower_pick",
-        "samples": 43,
-        "legacy_gap_mm": -10.732,
-        "precision_gap_mm": 4.139,
-        "closest_pair": "finger_right/table",
+        "samples": 11,
+        "legacy_gap_mm": -10.015,
+        "precision_gap_mm": 4.881,
+        "closest_pair": "finger_left/table",
         "review_required": true,
         "held_offset_hypothesis": null,
         "observed_release_opening_hypothesis": null
       },
       {
         "leg": "lift_with_piece",
-        "samples": 43,
-        "legacy_gap_mm": -10.732,
-        "precision_gap_mm": -5.821,
+        "samples": 11,
+        "legacy_gap_mm": -10.015,
+        "precision_gap_mm": -5.153,
         "closest_pair": "held/table",
         "review_required": true,
         "held_offset_hypothesis": {
-          "estimated_gap_mm": -0.125,
+          "estimated_gap_mm": -0.171,
           "closest_pair": "held/table",
           "possible_overlap": true,
           "motion_authorized": false,
@@ -47,13 +47,13 @@
       {
         "leg": "transfer_with_piece",
         "samples": 19,
-        "legacy_gap_mm": 27.785,
-        "precision_gap_mm": 27.785,
-        "closest_pair": "base/upper",
+        "legacy_gap_mm": 14.922,
+        "precision_gap_mm": 19.785,
+        "closest_pair": "held/table",
         "review_required": false,
         "held_offset_hypothesis": {
-          "estimated_gap_mm": 27.785,
-          "closest_pair": "base/upper",
+          "estimated_gap_mm": 24.767,
+          "closest_pair": "held/table",
           "possible_overlap": false,
           "motion_authorized": false,
           "real_collision_validated": false
@@ -62,13 +62,13 @@
       },
       {
         "leg": "lower_place",
-        "samples": 43,
-        "legacy_gap_mm": -10.787,
-        "precision_gap_mm": -5.874,
+        "samples": 11,
+        "legacy_gap_mm": -10.069,
+        "precision_gap_mm": -5.209,
         "closest_pair": "held/table",
         "review_required": true,
         "held_offset_hypothesis": {
-          "estimated_gap_mm": -0.178,
+          "estimated_gap_mm": -0.227,
           "closest_pair": "held/table",
           "possible_overlap": true,
           "motion_authorized": false,
@@ -78,30 +78,30 @@
       },
       {
         "leg": "lift_empty",
-        "samples": 43,
-        "legacy_gap_mm": -10.787,
-        "precision_gap_mm": 0.37,
+        "samples": 11,
+        "legacy_gap_mm": -10.069,
+        "precision_gap_mm": 0.578,
         "closest_pair": "finger_left/piece_E5",
         "review_required": true,
         "held_offset_hypothesis": null,
         "observed_release_opening_hypothesis": {
-          "estimated_gap_mm": -0.13,
+          "estimated_gap_mm": 0.078,
           "closest_pair": "finger_left/piece_E5",
-          "possible_overlap": true,
+          "possible_overlap": false,
           "motion_authorized": false,
           "real_collision_validated": false
         }
       },
       {
         "leg": "home_J",
-        "samples": 46,
-        "legacy_gap_mm": 27.785,
-        "precision_gap_mm": 16.098,
+        "samples": 52,
+        "legacy_gap_mm": 14.922,
+        "precision_gap_mm": 16.317,
         "closest_pair": "wrist1/flange",
         "review_required": false,
         "held_offset_hypothesis": null,
         "observed_release_opening_hypothesis": {
-          "estimated_gap_mm": 16.098,
+          "estimated_gap_mm": 16.317,
           "closest_pair": "wrist1/flange",
           "possible_overlap": false,
           "motion_authorized": false,
@@ -113,6 +113,7 @@
       "Research-only model; exact tool, accessories, payload and swept volumes not validated",
       "Physical execution coordinator is not enabled",
       "No occupancy snapshot",
+      "Historical profile: preview/simulation only; revalidate and teach before physical use",
       "lower_pick: estimated clearance below review threshold",
       "lift_with_piece: estimated clearance below review threshold",
       "lower_place: estimated clearance below review threshold",
@@ -126,8 +127,8 @@
     "candidate_z_mm": 5.75,
     "measured_min_z_mm": 6.46,
     "below_measured_min_mm": 0.71,
-    "below_taught_pick_mm": 0.30389010725307397,
-    "below_taught_place_mm": 0.30786220828165156,
+    "below_taught_pick_mm": 0.017518203316502223,
+    "below_taught_place_mm": 0.021332345364738714,
     "physical_surface_validated": false,
     "motion_authorized": false,
     "note": "Operator-declared project datum; no target, offset, or collision bound changed."
@@ -141,5 +142,5 @@
     "motion_authorized": false
   },
   "reference_z_min_mm": 6.46,
-  "notice": "Native IK and diagnostic geometry only; no executable loaded route or hardware cycle coordinator."
+  "notice": "Native IK and diagnostic geometry only; no commissioned loaded route; hardware executor is not enabled in dashboard."
 }
