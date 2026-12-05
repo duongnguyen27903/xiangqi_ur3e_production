@@ -2,6 +2,7 @@
 import math
 import numpy as np
 from robot_controller.adaptive_motion import NativePlanner
+from robot_controller.route_plan import Leg
 from robot_controller import ur3e_driver as motion
 from robot_controller import pose_math
 from project_config import home_q
@@ -10,7 +11,7 @@ from vision.fixed_camera import atomic_json
 from vision.project_datum import project_datum, reference_z_mm
 
 class PrecisionPreview:
-    def __init__(self,reg,driver,board):self.reg,self.driver,self.board=reg,driver,board
+    def __init__(self,reg,driver,board=None):self.reg,self.driver,self.board=reg,driver,board
     def plan(self,cell,z_add,opening,diameter,snapshot=None):
         log={'cell':cell,'stage':'precision_preview','motion_authorized':False,'motion_command_attempted':False,
              'gripper_actuated':False,'dry_run':True,'real_collision_validated':False,'profile':PROFILE,'project_datum':project_datum()}
@@ -44,8 +45,8 @@ class PrecisionPreview:
                     if not pose_math.arrived(after,pos) or np.max(abs(aq-q))>.005:raise RuntimeError('Robot moved during preview')
             if self.reg.load()['registration_id']!=identity:raise RuntimeError('Registration changed')
             log.update(stage='precision_preview_ready',native_sample_screened=True,geometry=diag,
-                       planned_route=[{'name':'precision_vertical_L','type':'L','target_m_rad':target.tolist(),
-                       'target_q_rad':end.tolist(),'start_q_rad':q.tolist(),'start_m_rad':pos.tolist(),
+                       planned_route=[{**Leg('precision_vertical_L','L',target,end).data(),
+                       'start_q_rad':q.tolist(),'start_m_rad':pos.tolist(),
                        'sampled_q_rad':[x.tolist() for x in qs]}])
         except Exception as e:log.update(stage='precision_rejected',error=str(e))
         atomic_json(self.reg.root/'calibration_v7/pick_place/last_precision.json',log);return log

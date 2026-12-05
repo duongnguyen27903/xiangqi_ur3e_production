@@ -2,38 +2,21 @@
 Plan stationary, review exact route, then explicitly execute it. No auto recovery.
 """
 import math
-import json
 import numpy as np
-from robot_controller import motion_cycle as cycle
+from robot_controller import kinematics as cycle
+from robot_controller.route_plan import Leg, RoutePlan
 from robot_controller import pose_math
 import cv2
-from robot_controller.offline_planner import ProxyModel, sample_edge, load_candidates
+from robot_controller.proxy_geometry import ProxyModel
+from robot_controller.nominal_kinematics import sample_edge
+from robot_controller.planning_context import RouteRejected, survey_for, load_candidates
 
 HEIGHTS=(20,30,50,75,100,150)
 NOTICE=('Native IK and sampled joint limits + estimated capsule screening only. '
         'Actual tool, swept robot geometry, held pieces and environment not validated. '
         'Supervised empty-tool commissioning only; never use for unattended play.')
 
-class RouteRejected(ValueError): pass
 
-def survey_for(root, identity, expected, ip, cells):
-    live=root/'calibration_v7/reachability/reachability.json'
-    bundled=root/'planner_data/reachability_reference.json'
-    errors=[]
-    for path in (live,bundled):
-        if not path.exists():continue
-        try:
-            data=json.loads(path.read_text(encoding='utf-8'))
-            nodes=load_candidates(data,identity)
-            if data.get('robot_ip')!=ip or not np.allclose(data['expected_tcp_offset_m_rad'],expected,atol=1e-6,rtol=0):
-                raise ValueError('Robot IP or TCP mismatch')
-            for row in data['rows']:
-                p=np.array(cells[row['cell']],float);p[2]+=row['z_add_mm']/1000
-                if not np.allclose(p,row['pose_m_rad'],atol=1e-6,rtol=0):raise ValueError('Board pose mismatch')
-            # Use a stable, platform-independent relative path in logs and tests.
-            return data,nodes,path.relative_to(root).as_posix()
-        except (ValueError,KeyError,TypeError,OSError) as e:errors.append(str(e))
-    raise RouteRejected('No matching complete survey. Reuse matching JSON or survey again: '+ '; '.join(errors))
 
 class NativePlanner:
     def __init__(self,ctl,pos,q,home,transit,model,seeds,margin_mm=5.,joint_rank=0):
@@ -48,7 +31,7 @@ class NativePlanner:
         except ValueError as e:raise RouteRejected(str(e)) from e
     def record(self,name,kind,p,q,samples):
         gap,reason=self.check_samples(samples)
-        leg=cycle.Leg(name,kind,None if p is None else p.copy(),q.copy())
+        leg=Leg(name,kind,None if p is None else p.copy(),q.copy())
         leg.samples=[np.asarray(x).copy() for x in samples];leg.start_q=self.q.copy();leg.start_pose=self.pos.copy()
         leg.gap_mm=gap*1000;leg.closest_pair=reason
         self.legs.append(leg);self.q=q.copy()
@@ -108,7 +91,7 @@ class NativePlanner:
         cycle.joint_limits(self.ctl,self.q,self.home)
         self.record('home_J','J',None,self.home,sample_edge(self.q,self.home,step=.035))
     def report(self):
-        return [{**l.data(),'start_q_rad':l.start_q.tolist(),'start_m_rad':l.start_pose.tolist(),'min_proxy_gap_mm':round(l.gap_mm,3),'closest_proxy_pair':l.closest_pair,'sampled_q_rad':[q.tolist() for q in l.samples]} for l in self.legs]
+        return RoutePlan.of(self.legs).native_report()
     def recheck(self,actual,q,leg):
         if not pose_math.arrived(actual,leg.start_pose) or np.max(abs(q-leg.start_q))>.02:raise RuntimeError('Start/IK branch changed since preview; re-plan')
         if leg.kind=='J':

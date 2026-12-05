@@ -10,6 +10,7 @@ from vision.fixed_camera import CELLS, atomic_json
 from robot_controller import ur3e_driver as motion
 from robot_controller import pose_math
 from project_config import home_q
+from robot_controller.kinematics import probe
 
 HEIGHTS = (20, 30, 50, 75, 100, 150)
 # Actual joint configuration recorded at J8 in the user's 1.20 RTDE log.
@@ -22,31 +23,10 @@ COLORS = {'candidate':'#bce1cf','no_ik':'#f1bdb7','pose_limit':'#f1bdb7',
           'joint_limit':'#f4d6a0','not_checked':'#e4e5e7'}
 
 
-def probe(ctl, pose, seeds):
-    """Check the actual controller, not a nominal URDF. Pose limit API is not seed-specific."""
-    p=pose_math.vec(pose).tolist()
-    attempts=[]
-    native=bool(ctl.isPoseWithinSafetyLimits(p))
-    for name, seed in seeds:
-        qnear=pose_math.vec(seed).tolist()
-        has=bool(ctl.getInverseKinematicsHasSolution(p,qnear))
-        a={'seed':name,'ik':has,'q_rad':None,'joint_limits':None}
-        if has:
-            q=pose_math.vec(ctl.getInverseKinematics(p,qnear)).tolist()
-            a.update(q_rad=q,joint_limits=bool(ctl.isJointsWithinSafetyLimits(q)))
-        attempts.append(a)
-    valid=[a for a in attempts if a['ik'] and a['joint_limits']]
-    if not any(a['ik'] for a in attempts): status='no_ik'
-    elif not native: status='pose_limit'
-    elif not valid: status='joint_limit'
-    else: status='candidate'
-    return {'status':status,'native_pose_limits':native,'attempts':attempts,
-            'candidate_q_rad':valid[0]['q_rad'] if status=='candidate' else None,
-            'collision_status':'unknown','motion_authorized':False}
 
 
 class ReachabilitySurvey:
-    def __init__(self, registration, driver, board_test):
+    def __init__(self, registration, driver, board_test=None):
         self.reg=registration; self.driver=driver; self.board_test=board_test
         self.directory=Path(registration.root)/'calibration_v7/reachability'
         self.report_path=self.directory/'reachability.json'

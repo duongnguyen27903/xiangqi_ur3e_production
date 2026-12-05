@@ -11,9 +11,11 @@ from vision.contact_reference import contact_z_mm
 from vision.project_datum import project_datum, reference_z_mm
 from robot_controller import ur3e_driver as motion
 from robot_controller import pose_math
-from robot_controller import motion_cycle as cycle
+from robot_controller import kinematics as cycle
+from robot_controller.route_plan import Leg
+from robot_controller.planning_context import planning_context
 from robot_controller.adaptive_motion import NativePlanner, HEIGHTS, RouteRejected
-from robot_controller.offline_planner import ProxyModel
+from robot_controller.proxy_geometry import ProxyModel
 from robot_controller.alternative_preview import AlternativePlanner, SearchBudget
 from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot, Piece, supported_piece_center_hypothesis
 from calibration_identity import (digest, profile_mismatches, verify_profile_scopes,
@@ -24,7 +26,8 @@ from calibration_store import load_profile, save_profile, read_mapping, historic
 
 
 class PickPlace:
-    def __init__(self, registration, driver, board_test, gripper):
+    def __init__(self, registration, driver, board_test=None, gripper=None):
+        if gripper is None: raise ValueError("A gripper session is required")
         self.reg, self.driver, self.board, self.grip = registration, driver, board_test, gripper
         self.directory = registration.root / 'calibration_v7/pick_place'
         self.path = self.directory / 'taught.json'
@@ -142,7 +145,7 @@ class PickPlace:
         # A prior empty-tool survey is a seed cache, not a prerequisite for a
         # read-only pick/place query. No change to the actual motion admission path.
         try:
-            identity,cells,board,survey,nodes,survey_source,_=self.board.planning_context(src,key['expected_tcp_offset_m_rad'],key['robot_ip'])
+            identity,cells,board,survey,nodes,survey_source,_=planning_context(self.reg,src,key['expected_tcp_offset_m_rad'],key['robot_ip'])
             survey_note='matching survey used as IK seeds'
         except RouteRejected as exc:
             identity=reg['registration_id']; cells={r['cell']:r['reference_tcp_pose_m_rad'] for r in reg['cells']}
@@ -199,7 +202,7 @@ class PickPlace:
                             def vertical_preview(name,target):
                                 nq,qs=pl.linear_samples(pl.pos,target,pl.q)
                                 gap,reason=min((pl.model.check(x) for x in qs),key=lambda x:x[0])
-                                leg=cycle.Leg(name,'L',target.copy(),nq.copy())
+                                leg=Leg(name,'L',target.copy(),nq.copy())
                                 leg.samples=qs;leg.start_q=pl.q.copy();leg.start_pose=pl.pos.copy();leg.gap_mm=gap*1000;leg.closest_pair=reason
                                 pl.legs.append(leg);pl.q=nq.copy();pl.pos=target.copy()
                             vertical_preview('lower_pick',a); vertical_preview('lift_with_piece',ah)

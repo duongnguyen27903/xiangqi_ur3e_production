@@ -100,7 +100,7 @@ def check_arm_stationary():
 
 gripper=GripperSession(check_arm_stationary, resources=device_resources)
 atexit.register(gripper.close)
-pick_place=PickPlace(registration,robot_driver,board_test,gripper)
+pick_place=PickPlace(registration,robot_driver,gripper=gripper)
 # A lab integrator may supply this trusted Python module after commissioning.
 # Never load a route authority from preview JSON or a dashboard flag.
 hardware_cycle=HardwareCycle(pick_place,work_lock,resources=device_resources)
@@ -112,9 +112,9 @@ if (ROOT / 'robot_controller/commissioned_authority.py').is_file():
     authority_module = importlib.util.module_from_spec(authority_spec)
     authority_spec.loader.exec_module(authority_module)
     hardware_cycle.authority = authority_module.build_authority(pick_place)
-precision_preview=PrecisionPreview(registration,robot_driver,board_test)
+precision_preview=PrecisionPreview(registration,robot_driver)
 
-reachability = ReachabilitySurvey(registration,robot_driver,board_test)
+reachability = ReachabilitySurvey(registration,robot_driver)
 if fixed.data.get("corners") is None:
     registration.invalidate()
 

@@ -12,7 +12,7 @@
         "leg": "approach_source",
         "samples": 58,
         "legacy_gap_mm": 14.981,
-        "precision_gap_mm": 14.15,
+        "precision_gap_mm": 14.149,
         "closest_pair": "wrist1/flange",
         "review_required": false,
         "held_offset_hypothesis": null,

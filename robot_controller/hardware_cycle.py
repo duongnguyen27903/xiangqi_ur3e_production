@@ -13,7 +13,8 @@ from robot_controller import ur3e_driver as arm
 from robot_controller import motion_settings
 from robot_controller import pose_math
 from project_config import home_q
-from robot_controller.cycle_preview import LEG_NAMES, digest
+from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan
+from calibration_identity import digest
 from robot_controller.grasp_verification import classify
 from vision.fixed_camera import atomic_json
 
@@ -82,9 +83,9 @@ class HardwareCycle:
                 ip = key['robot_ip']; tcp = pose_math.vec(key['expected_tcp_offset_m_rad'])
                 # Only a trusted in-process commissioned route provider; no preview JSON.
                 route = self.authority.prepare(src, dst, reg, taught)
-                legs = tuple(route.legs)
+                legs = RoutePlan.of(route.legs).execution_legs()
                 if (tuple(x.name for x in legs) != LEG_NAMES or
-                    any(not isinstance(x, motion.Leg) for x in legs) or
+                    any(not isinstance(x, Leg) for x in legs) or
                     tuple(x.kind for x in legs) != ('J','L','L','L','L','L','J')):
                     raise ValueError('Unexpected commissioned leg sequence')
                 for leg in legs:

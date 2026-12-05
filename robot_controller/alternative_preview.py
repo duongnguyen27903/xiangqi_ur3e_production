@@ -6,8 +6,10 @@ import math
 import time
 import numpy as np
 from robot_controller.adaptive_motion import NativePlanner, RouteRejected, HEIGHTS
-from robot_controller import motion_cycle as cycle
-from robot_controller.offline_planner import ProxyModel, sample_edge, rrt_connect
+from robot_controller import kinematics as cycle
+from robot_controller.proxy_geometry import ProxyModel
+from robot_controller.nominal_kinematics import sample_edge
+from robot_controller.offline_planner import rrt_connect
 from robot_controller import pose_math
 
 class SearchBudget(RouteRejected): pass

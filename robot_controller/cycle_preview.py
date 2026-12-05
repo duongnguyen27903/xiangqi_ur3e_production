@@ -6,7 +6,7 @@ import math
 from datetime import datetime, timezone
 from robot_controller.grasp_verification import classify, simulated_feedback
 
-LEG_NAMES=('approach_source','lower_pick','lift_with_piece','transfer_with_piece','lower_place','lift_empty','home_J')
+from robot_controller.route_plan import LEG_NAMES
 SCENARIOS=('normal','miss','ambiguous','fault','release_failed','camera_failed')
 
 

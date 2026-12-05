@@ -5,7 +5,8 @@ All dimensions in metres internally. Unknown accessories/cables remain unmodelle
 from dataclasses import dataclass
 import math
 import numpy as np
-from robot_controller.offline_planner import ProxyModel, frames, vec, segment_distance
+from robot_controller.proxy_geometry import ProxyModel
+from robot_controller.nominal_kinematics import frames, vec, segment_distance
 from scipy.spatial.transform import Rotation
 
 PROFILE = {'reference':'Apicoo SusGrip Smart Gripper manual, March 2025, section 2.1',

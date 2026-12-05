@@ -11,6 +11,7 @@ from robot_controller import ur3e_driver as motion
 from robot_controller import pose_math
 from vision.fixed_camera import atomic_json
 from robot_controller.adaptive_motion import survey_for, choose_route, NOTICE, RouteRejected
+from robot_controller.planning_context import planning_context
 from robot_controller.alternative_preview import choose_alternative_preview, geometry_diagnostics
 
 LINEAR_OPTIONS=(.05,.1,.25,.5,.75,1.,1.5,2.,3.)
@@ -30,11 +31,7 @@ class AdaptiveBoardTest(BoardTest):
     def identity(self):
         return self.reg.load()['registration_id']
     def planning_context(self,cell,expected,ip):
-        reg=self.reg.load();identity=reg['registration_id']
-        cells={r['cell']:r['reference_tcp_pose_m_rad'] for r in reg['cells']}
-        board=self.reg.board_settings()
-        survey,nodes,source_path=survey_for(self.reg.root,identity,expected,ip,cells)
-        return identity,cells,board,survey,nodes,source_path,None
+        return planning_context(self.reg,cell,expected,ip)
     def plan(self,cell,clearance,speed,home=False,destination=None,joint_speed=.15):
         self.clear();log={'cell':'HOME' if home else cell,'destination':destination,'stage':'target','motion_command_attempted':False,'motion_accepted':False,'gripper_actuated':False,'dry_run':True,'motion_authorized':False,'real_collision_validated':False,'notice':NOTICE,'reached':False}
         try:
