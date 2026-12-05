@@ -939,7 +939,10 @@ def grip_action(action,*args):
             if action != 'read' and game_bridge.reserved(): raise RuntimeError('DISARM game trước khi thao tác tay gắp thủ công.')
             if action=='connect':
                 info=gripper.connect(*args)
-            elif action=='read': info=gripper.inspect()
+            elif action=='read':
+                if gripper.driver is None:
+                    return initial_gripper_status()
+                info=gripper.inspect()
             elif action=='disconnect': info=gripper.disconnect(*args)
             elif action=='move':
                 board_test.clear();corner_test.clear();hover.last_reached=None
@@ -951,7 +954,9 @@ def grip_action(action,*args):
                 if evidence is not None:info['grasp_evidence']=evidence
             else: raise ValueError('Unknown gripper action')
             status=info.get('status',{}); connection=info.get('connection')
-            if not connection: return 'Đã ngắt kết nối (không phải lệnh dừng).',None,'--',info
+            if not connection:
+                note = 'Đã dừng tự kết nối.' if info.get('outcome') == 'auto_connect_paused' else 'Đã ngắt kết nối (không phải lệnh dừng).'
+                return note,None,'--',info
             label='THẬT' if connection[0]=='hardware' else 'MÔ PHỎNG'
             firmware='.'.join(map(str,info['firmware'][:3]))
             note=f"{label} | {connection[1]} / ID {connection[2]} | FW {firmware} | {info.get('outcome') or 'Đã đọc'}"
@@ -961,7 +966,7 @@ def grip_action(action,*args):
             if 'grasp_evidence' in info:note+=' | '+info['grasp_evidence']['classification']
             return note,status.get('position_mm'),status.get('object_state','--'),info
         except Exception as e:
-            return 'Lỗi: '+str(e)+' | Không tự thử lại. Nếu lệnh đã gửi, không suy ra đã dừng.',None,'--',{'error':str(e),'arm_blocked':gripper.blocks_arm(),'grasp_verified':False}
+            return 'Lỗi: '+str(e)+' | Không tự thử lại lệnh chuyển động. Nếu lệnh đã gửi, không suy ra đã dừng.',None,'--',{'error':str(e),'arm_blocked':gripper.blocks_arm(),'grasp_verified':False}
 
 
 def initial_gripper_status():
@@ -980,7 +985,8 @@ def read_connection_diagnostics():
 def release_arm_access(confirmed_empty):
     with work_lock:
         if gripper.config is None and not gripper.blocks_arm():
-            info=('Đã ngắt kết nối.',None,'--',{'arm_blocked':False})
+            gripper.pause_auto_connect()
+            info=('Đã ngắt kết nối; dừng tự kết nối trong phiên ứng dụng.',None,'--',{'arm_blocked':False})
         else:
             info=grip_action('disconnect',confirmed_empty)
         return (info[0],*info,False,False,False,arm_access_status())
@@ -1370,7 +1376,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                 with gr.Tab('04 · Tay gắp',id="gripper"):
                     gr.Markdown("## 04 · Tay gắp SUSGRIP-2F")
                     with gr.Accordion("Điều khiển SUSGRIP-2F",open=True):
-                        gr.Markdown("Thử độc lập khi cánh tay đứng yên. Kết nối chỉ đọc, không tự đóng/mở. Tắt AUC/GUI driver cũ để giải phóng COM. Trong phiên tay gắp thật, nút chạy cánh tay bị chặn ở backend; ngắt phiên khi tay gắp rỗng, đứng yên. Dừng vật lý phải sẵn sàng; ngắt COM không phải lệnh dừng.")
+                        gr.Markdown("Thử độc lập khi cánh tay đứng yên. Kết nối chỉ đọc, không tự đóng/mở. Tự thử kết nối ban đầu mỗi 3 giây khi rảnh; nút Ngắt phiên dừng tự kết nối. Bấm Đọc trạng thái để cập nhật tab này. Tắt AUC/GUI driver cũ để giải phóng COM. Trong phiên tay gắp thật, nút chạy cánh tay bị chặn ở backend; ngắt phiên khi tay gắp rỗng, đứng yên. Dừng vật lý phải sẵn sàng; ngắt COM không phải lệnh dừng.")
                         with gr.Row():
                             grip_mode=gr.Dropdown(choices=[('Robot thật','hardware'),('Mô phỏng','simulation')],value='hardware',label='Chế độ')
                             grip_port=gr.Textbox(value=gripper_settings['port'],label='Cổng COM')

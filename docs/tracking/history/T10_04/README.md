@@ -1,0 +1,12 @@
+# T10.04 — SUSGRIP initial connection retry
+
+
+## T10.04 — SUSGRIP initial auto-connect retry (candidate, 05/12/2026)
+- Base GitHub main `29a3855172c282b1b95181974dfa8f25db53b284`; last accepted whole ticket T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. User requests automatic connection after seeing no hardware session. C02/C03/C11: supersedes the one-attempt startup policy of T10.02 only for a missing initial connection.
+- `GripperSession` tries immediately, then every 3 s while work_lock is free, game is not reserved, no session exists and state is not uncertain/pending. Explicit YAML settings preserved. Invalid/disabled config does not retry. Manual Connect, verified disconnect, release-arm without a session, and process close stop pending auto-connect. The worker stops after initial success and never replaces a previously established/lost session automatically. It sends only existing connect/inspect read queries; no register writes, motion, retry of commands, fault clear, or recovery. Existing B02 blocks native arm tasks during a hardware session; no guard removed. Dashboard uses existing live status; manual tab can refresh via Read status.
+- `app.py` clarifies retry and pause. No driver, physical settings, calibration, route, game rules or test/setup dependency changed. Local updater verifies pinned blobs/HEAD, compiles changed Python, backs up and supports guarded rollback. R01/T12 remain blocked; no physical acceptance. Excel STALE. Focused offline checks: 19/19 session tests on two GitHub blob-matched modules with injected fake driver and 7/7 updater tests on temporary files. App/Roadmap anchors individually checked on GitHub; full local compile at apply. Full matching Development Assets unavailable; no full regression, Windows, real serial, UI/game integration or physical tests. Separate supplement `T10_04_Development_Supplement.zip`, not a replacement for full assets. See `docs/tracking/history/T10_04/README.md`. No automatic commit/push.
+
+## Evidence
+- 19/19 session tests; 7/7 updater tests. Two baseline files reconstructed from GitHub connector content and SHA-1 Git blobs matched exactly. Five app anchors and one ROADMAP anchor each occur once at pinned HEAD.
+- No hardware or serial opened in tests. No whole app execution. Terminal GitHub DNS failed; full source verification and compile on local machine before any apply.
+- User acceptance: pending. Existing B02, R01 and T12 remain.

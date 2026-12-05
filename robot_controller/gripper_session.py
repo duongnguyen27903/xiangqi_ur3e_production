@@ -1,10 +1,13 @@
 """Independent supervised gripper commissioning. No UR motion or auto recovery."""
+from threading import Event, Thread
 from robot_controller.resource_manager import ResourceManager
 from susgrip_control import GripperController
 from susgrip_control.controller import integer
 
 
 class GripperSession:
+    AUTO_CONNECT_INTERVAL_S = 3.0
+
     def __init__(self, stationary, factory=GripperController, *, resources=None):
         self.stationary = stationary
         self.factory = factory
@@ -14,6 +17,10 @@ class GripperSession:
         self.driver = None
         self.startup_attempted = False
         self.startup_error = None
+        self.auto_connect_enabled = False
+        self.auto_connect_attempts = 0
+        self._auto_stop = Event()
+        self._auto_thread = None
 
     @property
     def config(self):
@@ -27,9 +34,11 @@ class GripperSession:
         with self.lock:
             return self.resources.gripper_state().blocks_arm
 
-    def connect(self, mode, port, slave, baud):
+    def connect(self, mode, port, slave, baud, *, _automatic=False):
         with self.lock:
             self.resources.require_cycle_access()
+            if not _automatic:
+                self.pause_auto_connect()
             if self.driver is not None:
                 raise RuntimeError('Đã kết nối. Ngắt kết nối trước khi đổi cấu hình.')
             if mode not in ('simulation', 'hardware') or (self.uncertain and mode != 'hardware'):
@@ -67,19 +76,60 @@ class GripperSession:
         with self.lock:
             return self._report(self._require().inspect())
 
+    def pause_auto_connect(self):
+        """Operator opts out of pending startup connection for this process."""
+        with self.lock:
+            self._auto_stop.set()
+
+    def _auto_connect_once(self, settings):
+        """Only establish a missing initial session. Never recover a command."""
+        if not self.lock.acquire(blocking=False):
+            return
+        try:
+            if self._auto_stop.is_set():
+                return
+            state = self.resources.gripper_state()
+            if self.driver is not None or state.config is not None or state.uncertain or state.command_pending:
+                self._auto_stop.set()
+                return
+            if self.resources.game_state().reserved:
+                return
+            self.auto_connect_attempts += 1
+            previous_error = self.startup_error
+            try:
+                self.connect('hardware', settings['port'], settings['slave'], settings['baud'], _automatic=True)
+            except Exception as exc:
+                self.startup_error = str(exc) or type(exc).__name__
+                if self.resources.gripper_state().uncertain:
+                    self._auto_stop.set()
+                if self.startup_error != previous_error:
+                    print('SUSGRIP auto-connect:', self.startup_error, flush=True)
+            else:
+                self._auto_stop.set()
+                print('SUSGRIP auto-connect: connected (read only)', flush=True)
+        finally:
+            self.lock.release()
+
+    def _auto_connect_loop(self, settings):
+        while not self._auto_stop.wait(self.AUTO_CONNECT_INTERVAL_S):
+            self._auto_connect_once(settings)
+
     def connect_at_startup(self, settings, *, config_error=None):
-        """One read-only startup attempt, no actuation, retry or fault reset."""
+        """Try now, then retry initial read-only connection while idle."""
         with self.lock:
             if self.startup_attempted:
                 return
             self.startup_attempted = True
             self.startup_error = config_error
-            if config_error or not settings['auto_connect']:
+            self.auto_connect_enabled = not config_error and bool(settings['auto_connect'])
+            if not self.auto_connect_enabled or self._auto_stop.is_set():
                 return
-            try:
-                self.connect('hardware', settings['port'], settings['slave'], settings['baud'])
-            except Exception as exc:
-                self.startup_error = str(exc)
+            settings = dict(settings)
+            self._auto_connect_once(settings)
+            if not self._auto_stop.is_set():
+                self._auto_thread = Thread(target=self._auto_connect_loop, args=(settings,),
+                                           name='susgrip-initial-connect', daemon=True)
+                self._auto_thread.start()
 
     def session_status(self):
         """Application-owned session state only, no serial request."""
@@ -90,10 +140,21 @@ class GripperSession:
                       'driver_initialized': self.driver is not None,
                       'uncertain': state.uncertain, 'command_pending': state.command_pending,
                       'startup_attempted': self.startup_attempted,
+                      'auto_connect_enabled': self.auto_connect_enabled,
+                      'auto_connect_pending': bool(self.auto_connect_enabled and not self._auto_stop.is_set()),
+                      'auto_connect_attempts': self.auto_connect_attempts,
                       'startup_error': self.startup_error, 'blocker': None}
             if not config or config[0] != 'hardware' or self.driver is None:
                 result['blocker'] = ('SUSGRIP: '+self.startup_error if self.startup_error else
                                      'SUSGRIP: chưa mở phiên hardware trong ứng dụng.')
+                if result['auto_connect_pending']:
+                    result['blocker'] += ' Đang tự thử lại khi rảnh.'
+                elif state.uncertain:
+                    result['blocker'] += ' Trạng thái chưa xác minh; không tự kết nối lại.'
+                elif self.startup_attempted and not self.auto_connect_enabled and not self.startup_error:
+                    result['blocker'] += ' auto_connect=false trong cấu hình.'
+                elif self.auto_connect_enabled and self._auto_stop.is_set():
+                    result['blocker'] += ' Tự kết nối đã dừng trong phiên ứng dụng.'
             elif state.uncertain:
                 result['blocker'] = 'SUSGRIP: trạng thái lệnh chưa được xác minh (uncertain=True).'
             return result
@@ -157,6 +218,9 @@ class GripperSession:
     def disconnect(self, confirmed_empty=False):
         with self.lock:
             self.resources.require_cycle_access()
+            if self.driver is None and self.config is None and not self.blocks_arm():
+                self.pause_auto_connect()
+                return {'outcome':'auto_connect_paused', 'grasp_verified':False, 'arm_blocked':False}
             g = self._require()
             if self.config[0] == 'hardware':
                 info = g.inspect()
@@ -171,10 +235,12 @@ class GripperSession:
                 raise
             self.resources.disconnected(self._owner, verified=True)
             self.driver = None
+            self.pause_auto_connect()
             return {'outcome':'disconnected', 'grasp_verified':False, 'arm_blocked':False}
 
     def close(self):
         # Process exit is not a stop. No register writes.
+        self._auto_stop.set()
         with self.lock:
             if self.driver is not None:
                 try:

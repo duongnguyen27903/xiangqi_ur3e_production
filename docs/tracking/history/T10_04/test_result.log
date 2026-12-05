@@ -1,0 +1,63 @@
+Base: 29a3855172c282b1b95181974dfa8f25db53b284
+Offline only.
+test_busy_lock_skips (__main__.Tests.test_busy_lock_skips) ... SUSGRIP auto-connect: COM unavailable
+SUSGRIP auto-connect: connected (read only)
+ok
+test_cleanup_uncertain_stops (__main__.Tests.test_cleanup_uncertain_stops) ... SUSGRIP auto-connect: close failed
+ok
+test_close_cancels (__main__.Tests.test_close_cancels) ... SUSGRIP auto-connect: COM unavailable
+ok
+test_command_guard_unchanged (__main__.Tests.test_command_guard_unchanged) ... SUSGRIP auto-connect: connected (read only)
+ok
+test_delayed_device (__main__.Tests.test_delayed_device) ... SUSGRIP auto-connect: COM unavailable
+SUSGRIP auto-connect: connected (read only)
+ok
+test_disabled (__main__.Tests.test_disabled) ... ok
+test_disconnect_guard_preserved (__main__.Tests.test_disconnect_guard_preserved) ... SUSGRIP auto-connect: connected (read only)
+ok
+test_exact_pins (__main__.Tests.test_exact_pins) ... ok
+test_first_success (__main__.Tests.test_first_success) ... SUSGRIP auto-connect: connected (read only)
+ok
+test_invalid_config (__main__.Tests.test_invalid_config) ... ok
+test_manual_connect_wins (__main__.Tests.test_manual_connect_wins) ... SUSGRIP auto-connect: COM unavailable
+ok
+test_manual_failure_pauses (__main__.Tests.test_manual_failure_pauses) ... SUSGRIP auto-connect: COM unavailable
+ok
+test_manual_pause_without_session (__main__.Tests.test_manual_pause_without_session) ... SUSGRIP auto-connect: COM unavailable
+ok
+test_manual_release_pause (__main__.Tests.test_manual_release_pause) ... SUSGRIP auto-connect: COM unavailable
+ok
+test_no_reopen_on_lost_established_session (__main__.Tests.test_no_reopen_on_lost_established_session) ... SUSGRIP auto-connect: connected (read only)
+ok
+test_pending_uncertainty_stops (__main__.Tests.test_pending_uncertainty_stops) ... SUSGRIP auto-connect: COM unavailable
+ok
+test_repeat_startup_does_not_duplicate (__main__.Tests.test_repeat_startup_does_not_duplicate) ... SUSGRIP auto-connect: COM unavailable
+ok
+test_reserved_skips_then_resumes (__main__.Tests.test_reserved_skips_then_resumes) ... SUSGRIP auto-connect: connected (read only)
+ok
+test_verified_disconnect_no_reopen (__main__.Tests.test_verified_disconnect_no_reopen) ... SUSGRIP auto-connect: connected (read only)
+ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.996s
+
+OK
+
+--- Updater ---
+test_apply_rollback (__main__.Tests.test_apply_rollback) ... ok
+test_check_no_writes (__main__.Tests.test_check_no_writes) ... ok
+test_failed_apply_restores (__main__.Tests.test_failed_apply_restores) ... ok
+test_real_head_guard (__main__.Tests.test_real_head_guard) ... ok
+test_reject_changed_after_apply (__main__.Tests.test_reject_changed_after_apply) ... ok
+test_reject_modified_dependency (__main__.Tests.test_reject_modified_dependency) ... ok
+test_reject_modified_source (__main__.Tests.test_reject_modified_source) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.058s
+
+OK
+Applied T10.04; backup: /tmp/tmpz9hpnqrs/backup
+No commit/push. Verify actual hardware before declaring accepted.
+Rollback complete. Backup retained: /tmp/tmpz9hpnqrs/backup
+Applied T10.04; backup: /tmp/tmpyxfb5eon/backup
+No commit/push. Verify actual hardware before declaring accepted.
