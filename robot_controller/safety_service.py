@@ -2,7 +2,8 @@
 import numpy as np
 from typing import Protocol
 from robot_controller import pose_math
-from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan
+from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan, RouteCandidate
+from calibration_identity import digest
 
 class ReviewedRoute(Protocol):
     legs: object
@@ -26,6 +27,35 @@ class SafetyService:
             raise RuntimeError('Supervised cycle confirmation required; game publishing must be off')
         if authority is None or not callable(getattr(authority, 'prepare', None)):
             raise RuntimeError('No commissioned loaded-route authority; preview cannot execute')
+
+    @staticmethod
+    def checked_callback(callback, *args):
+        # Existing callbacks may signal success by returning None (raise-on-fault).
+        # Explicit False or an unexpected result is never a successful review.
+        result=callback(*args)
+        if result is not None and result is not True:
+            raise RuntimeError('Reviewed route callback rejected or invalid result')
+        return result
+
+    @staticmethod
+    def prepare_route(authority,src,dst,reg,taught,pick,place,home,candidate=None):
+        if candidate is None:
+            route=authority.prepare(src,dst,reg,taught)
+            return route,SafetyService.execution_legs(route,pick,place,home)
+        if not isinstance(candidate,RouteCandidate):
+            raise ValueError('Expected in-memory native RouteCandidate, not preview JSON')
+        if (candidate.source!=src or candidate.destination!=dst or
+                candidate.registration_id!=reg['registration_id'] or candidate.taught_digest!=digest(taught) or
+                not candidate.snapshot_digest or taught.get('preview_compatibility') is not None):
+            raise ValueError('Candidate binding differs from current strict context')
+        expected=[l.data() for l in candidate.native_legs()]
+        review=getattr(authority,'prepare_candidate',None)
+        if not callable(review): raise RuntimeError('Independent authority cannot review native candidates')
+        route=review(candidate,reg,taught)
+        legs=SafetyService.execution_legs(route,pick,place,home)
+        if [l.data() for l in legs]!=expected:
+            raise ValueError('Reviewed route differs from native candidate; replan/review required')
+        return route,legs
 
     @staticmethod
     def device_check(info, device):

@@ -39,7 +39,7 @@ class PickPlaceService:
                                       pick_place.grip.resources is not resources):
             raise ValueError('HardwareCycle and gripper must share ResourceManager')
 
-    def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False, game_owner=None):
+    def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False, game_owner=None, candidate=None):
         log = {'cycle_id': uuid4().hex, 'source': src, 'destination': dst,
                'started_utc': datetime.now(timezone.utc).isoformat(),
                'stage': 'preflight', 'status': 'blocked', 'events': [],
@@ -68,8 +68,9 @@ class PickPlaceService:
                 home = home_q(self.pp.reg.root)
                 ip = key['robot_ip']; tcp = pose_math.vec(key['expected_tcp_offset_m_rad'])
                 # Only a trusted in-process commissioned route provider; no preview JSON.
-                route = self.authority.prepare(src, dst, reg, taught)
-                legs = SafetyService.execution_legs(route, pick, place, home)
+                route, legs = SafetyService.prepare_route(self.authority,src,dst,reg,taught,pick,place,home,candidate)
+                if candidate is not None:
+                    log['candidate_snapshot_digest']=candidate.snapshot_digest
                 route_identity = digest([x.data() for x in legs])
                 def context_check():
                     if self.pp.context()[1] != key or digest(self.pp.load()) != original:
@@ -83,7 +84,7 @@ class PickPlaceService:
                         self.resources.require_cycle_access(game_owner)
                     if cancelled(): raise RuntimeError('Game task cancelled: '+phase)
                     context_check()
-                    route.check_environment(phase)  # must raise on invalid scene/conditions
+                    SafetyService.checked_callback(route.check_environment,phase)
                 def verify(phase, info):
                     if route.verify(phase, info) is not True:
                         raise RuntimeError('Independent verification failed: ' + phase)
@@ -140,8 +141,8 @@ class PickPlaceService:
                                 # behavior. No fallback plan, no automatic recovery or retry.
                                 actual, q = motion.execute(ctl, rr, [leg], event, motion_settings.SPEED,
                                     lambda: guard(leg.name), joint_speed=.15,
-                                    pre_leg=lambda p, q, l: route.recheck(ctl, p, q, l),
-                                    post_leg=route.check_end)
+                                    pre_leg=lambda p, q, l: SafetyService.checked_callback(route.recheck,ctl,p,q,l),
+                                    post_leg=lambda p,q,l: SafetyService.checked_callback(route.check_end,p,q,l))
                         event['actual_m_rad'] = actual.tolist(); event['actual_q_rad'] = q.tolist()
                         if leg.name == 'home_J': log['home_reached'] = motion.at_home(q, home)
                         info = grip.inspect(); device_check(info)

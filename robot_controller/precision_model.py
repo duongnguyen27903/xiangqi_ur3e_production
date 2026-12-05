@@ -142,10 +142,29 @@ class PrecisionModel:
             if held is not None:gaps.append((box_gap(carried,ob),'held/piece_'+p.cell))
         gap,pair=min(gaps,key=lambda x:x[0]);return float(gap),pair
 
-    def diagnose(self,qs,**kwargs):
-        gap,pair=min((self.check(q,**kwargs) for q in qs),key=lambda x:x[0])
+    def diagnose(self,qs,*,contact_endpoint=None,**kwargs):
+        # Diagnostics only: do not exempt contact samples, clip negative gaps,
+        # or treat sampled separation as continuous/safety-rated validation.
+        samples=[self.check(q,**kwargs) for q in qs]
+        if not samples or any(not math.isfinite(g) for g,_ in samples):
+            raise ValueError('Missing or invalid geometry samples')
+        i=min(range(len(samples)),key=lambda j:samples[j][0])
+        gap,pair=samples[i]
+        def row(j):
+            g,p=samples[j]
+            return {'sample_index':j,'estimated_gap_mm':round(g*1000,3),'closest_pair':p}
+        if contact_endpoint not in (None,'source_start','source_end','destination_start','destination_end'):
+            raise ValueError('Unknown contact endpoint')
+        endpoint=None if contact_endpoint is None else (0 if contact_endpoint.endswith('_start') else len(samples)-1)
+        other=[j for j in range(len(samples)) if j!=endpoint]
         return {'estimated_gap_mm':round(gap*1000,3),'closest_pair':pair,
-                'possible_overlap':gap<=0,'motion_authorized':False,'real_collision_validated':False}
+                'possible_overlap':gap<=0,'motion_authorized':False,'real_collision_validated':False,
+                'sample_count':len(samples),'minimum_sample':row(i),
+                'contact_endpoint':contact_endpoint,
+                'contact_sample':None if endpoint is None else row(endpoint),
+                'other_sample_minimum':row(min(other,key=lambda j:samples[j][0])) if other else None,
+                'nonpositive_sample_indices':[j for j,(g,_) in enumerate(samples) if g<=0],
+                'contact_exemption_applied':False}
 
 
 def supported_piece_center_hypothesis(pose, table_z, height, xy):

@@ -12,7 +12,7 @@
         "leg": "approach_source",
         "samples": 58,
         "legacy_gap_mm": 14.981,
-        "precision_gap_mm": 14.15,
+        "precision_gap_mm": 14.149,
         "closest_pair": "wrist1/flange",
         "review_required": false,
         "held_offset_hypothesis": null,
@@ -40,7 +40,28 @@
           "closest_pair": "held/table",
           "possible_overlap": true,
           "motion_authorized": false,
-          "real_collision_validated": false
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": -0.154,
+            "closest_pair": "held/table"
+          },
+          "contact_endpoint": "source_start",
+          "contact_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": -0.154,
+            "closest_pair": "held/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 1,
+            "estimated_gap_mm": 2.34,
+            "closest_pair": "held/table"
+          },
+          "nonpositive_sample_indices": [
+            0
+          ],
+          "contact_exemption_applied": false
         },
         "observed_release_opening_hypothesis": null
       },
@@ -56,7 +77,22 @@
           "closest_pair": "held/table",
           "possible_overlap": false,
           "motion_authorized": false,
-          "real_collision_validated": false
+          "real_collision_validated": false,
+          "sample_count": 19,
+          "minimum_sample": {
+            "sample_index": 18,
+            "estimated_gap_mm": 24.786,
+            "closest_pair": "held/table"
+          },
+          "contact_endpoint": null,
+          "contact_sample": null,
+          "other_sample_minimum": {
+            "sample_index": 18,
+            "estimated_gap_mm": 24.786,
+            "closest_pair": "held/table"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
         },
         "observed_release_opening_hypothesis": null
       },
@@ -72,7 +108,28 @@
           "closest_pair": "held/table",
           "possible_overlap": true,
           "motion_authorized": false,
-          "real_collision_validated": false
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 10,
+            "estimated_gap_mm": -0.204,
+            "closest_pair": "held/table"
+          },
+          "contact_endpoint": "destination_end",
+          "contact_sample": {
+            "sample_index": 10,
+            "estimated_gap_mm": -0.204,
+            "closest_pair": "held/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 9,
+            "estimated_gap_mm": 2.291,
+            "closest_pair": "held/table"
+          },
+          "nonpositive_sample_indices": [
+            10
+          ],
+          "contact_exemption_applied": false
         },
         "observed_release_opening_hypothesis": null
       },
@@ -89,7 +146,28 @@
           "closest_pair": "finger_left/table",
           "possible_overlap": true,
           "motion_authorized": false,
-          "real_collision_validated": false
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": -0.182,
+            "closest_pair": "finger_left/table"
+          },
+          "contact_endpoint": "destination_start",
+          "contact_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": -0.182,
+            "closest_pair": "finger_left/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 1,
+            "estimated_gap_mm": 0.573,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "nonpositive_sample_indices": [
+            0
+          ],
+          "contact_exemption_applied": false
         }
       },
       {
@@ -105,7 +183,22 @@
           "closest_pair": "finger_left/piece_E5",
           "possible_overlap": false,
           "motion_authorized": false,
-          "real_collision_validated": false
+          "real_collision_validated": false,
+          "sample_count": 52,
+          "minimum_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": 14.827,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "contact_endpoint": null,
+          "contact_sample": null,
+          "other_sample_minimum": {
+            "sample_index": 0,
+            "estimated_gap_mm": 14.827,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
         }
       }
     ],

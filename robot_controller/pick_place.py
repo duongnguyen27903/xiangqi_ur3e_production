@@ -12,7 +12,7 @@ from vision.project_datum import project_datum, reference_z_mm
 from robot_controller import ur3e_driver as motion
 from robot_controller import pose_math
 from robot_controller import kinematics as cycle
-from robot_controller.route_plan import Leg
+from robot_controller.route_plan import Leg, RouteCandidate
 from robot_controller.planning_context import planning_context
 from robot_controller.adaptive_motion import NativePlanner, HEIGHTS, RouteRejected
 from robot_controller.proxy_geometry import ProxyModel
@@ -139,9 +139,25 @@ class PickPlace:
         return targets
 
     def preview(self,src,dst,confirmed,snapshot=None,diameter_mm=PIECE_DIAMETER_MM,use_yolo_xy=False):
+        return self._plan(src,dst,confirmed,snapshot,diameter_mm,use_yolo_xy,strict_candidate=False)
+
+    def plan_candidate(self,src,dst,confirmed,snapshot,diameter_mm=PIECE_DIAMETER_MM,use_yolo_xy=False):
+        """Return (RouteCandidate, preview log) for a trusted reviewer, not execution.
+
+        Uses the same planner and current strict profile; no historical profile,
+        saved preview JSON, or absent occupancy snapshot accepted. Caller must
+        obtain fresh scene evidence and arrange resource ownership. No new writes
+        to robot/gripper. Existing preview connection guard remains in force.
+        """
+        if snapshot is None: raise ValueError('Candidate requires current occupancy snapshot')
+        return self._plan(src,dst,confirmed,snapshot,diameter_mm,use_yolo_xy,strict_candidate=True)
+
+    def _plan(self,src,dst,confirmed,snapshot,diameter_mm,use_yolo_xy,*,strict_candidate):
         if not confirmed: raise ValueError('Xác nhận nguồn có quân, đích trống và robot đã về Home; chỉ lập tuyến.')
         if self.grip.blocks_arm(): raise ValueError('Ngắt phiên tay gắp thật sau khi đã xác nhận rỗng trước khi lập tuyến.')
-        reg,key=self.context(); data=self.load_preview(context=(reg,key)); a,b=self.targets(reg,data,src,dst)
+        reg,key=self.context()
+        data=self.load() if strict_candidate else self.load_preview(context=(reg,key))
+        a,b=self.targets(reg,data,src,dst)
         # A prior empty-tool survey is a seed cache, not a prerequisite for a
         # read-only pick/place query. No change to the actual motion admission path.
         try:
@@ -262,12 +278,14 @@ class PickPlace:
                                 elif not carrying and not any(p.cell==src for p in obstacles):
                                     obstacles.append(held)
                                 gm=PrecisionModel(board['contact_z_mm']/1000,board['piece_height_mm']/1000,obstacles,closed if carrying else opened)
-                                r['precision_geometry']=gm.diagnose(r['sampled_q_rad'],target=src if name=='lower_pick' else None,allow_finger_contact=name=='lower_pick',held=held if carrying else None)
+                                contact_endpoint={'lower_pick':'source_end','lift_with_piece':'source_start',
+                                    'lower_place':'destination_end','lift_empty':'destination_start'}.get(name)
+                                r['precision_geometry']=gm.diagnose(r['sampled_q_rad'],target=src if name=='lower_pick' else None,allow_finger_contact=name=='lower_pick',held=held if carrying else None,contact_endpoint=contact_endpoint)
                                 if carrying:
-                                    r['held_offset_hypothesis']=gm.diagnose(r['sampled_q_rad'],held=held,held_center_local=hypothesis)
+                                    r['held_offset_hypothesis']=gm.diagnose(r['sampled_q_rad'],held=held,held_center_local=hypothesis,contact_endpoint=contact_endpoint)
                                 if released:
                                     observed=PrecisionModel(board['contact_z_mm']/1000,board['piece_height_mm']/1000,obstacles,data['samples']['place']['position_mm'])
-                                    r['observed_release_opening_hypothesis']=observed.diagnose(r['sampled_q_rad'])
+                                    r['observed_release_opening_hypothesis']=observed.diagnose(r['sampled_q_rad'],contact_endpoint=contact_endpoint)
                                 r['geometry_phase']={'carrying':carrying,'released':released,
                                     'low_z_transition':name in ('lower_pick','lift_with_piece','lower_place','lift_empty'),
                                     'contact_endpoint':{'lower_pick':'source_end','lift_with_piece':'source_start',
@@ -287,7 +305,15 @@ class PickPlace:
                                     {'action':'arm_preview','leg':'lower_place'},{'action':'gripper_open','mm':data['device']['open_mm']},
                                     {'action':'operator_verify_release'},{'action':'arm_preview','leg':'lift_empty'},
                                     {'action':'arm_preview','leg':'home_J'},{'action':'camera_verify'}])
+                            if strict_candidate:
+                                if self.context()[1]!=key or digest(self.load())!=digest(data):
+                                    raise RuntimeError('Candidate context changed during planning')
+                                candidate=RouteCandidate.from_native(pl.legs,src,dst,identity,digest(data),digest(snapshot))
+                                atomic_json(self.directory/'last_preview.json',log)
+                                return candidate,log
                             atomic_json(self.directory/'last_preview.json',log);return log
                         except ValueError as e:log['attempts'].append({'height_mm':h,'rank':rank,'reason':str(e)})
         log.update(stage='no_candidate',error='Không tìm thấy tuyến xem trước với pose gắp/đặt đã dạy; không có lệnh chuyển động.')
-        atomic_json(self.directory/'last_preview.json',log);return log
+        atomic_json(self.directory/'last_preview.json',log)
+        if strict_candidate: raise ValueError(log['error'])
+        return log

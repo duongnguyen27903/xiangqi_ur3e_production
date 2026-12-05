@@ -1,2 +1,9 @@
-T03.04 REVIEW — base 44db6325ba346a685d3f7ea495364de27bb3c3e2
-Dừng app/server và xác minh thiết bị không chạy. Giải nén tại root project, update.bat chọn 1, nhập UPDATE. Kiểm tra blob nền, sao lưu ngoài root, không ghi đè config/dữ liệu đo, không chạy robot/test, không tự commit/push. Chọn 2 để rollback nếu cần. HF01 giữ nguyên. Chưa nghiệm thu phần cứng.
+HF03 partial candidate, base 20b9d62524c9519d4af7b9fd384467cbb9e8746b.
+Stop app. Extract at Git checkout root; run update.bat --check or update.bat.
+Rollback: update.bat --rollback. No automatic commit/push.
+No physical motion authorization, no changes to calibration or configuration.
+After update, repeat preview and inspect precision_geometry.minimum_sample,
+contact_sample, other_sample_minimum, nonpositive_sample_indices.
+Independent reviewer is not supplied; existing hardware blocking remains.
+
+Installer fix: corrected truncated SHA-1 for supervised_game.py; no runtime logic change.

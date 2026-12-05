@@ -1,0 +1,35 @@
+test_admit_without_authority (__main__.HF03.test_admit_without_authority) ... ok
+test_alternate_refused (__main__.HF03.test_alternate_refused) ... ok
+test_callback_false (__main__.HF03.test_callback_false) ... ok
+test_callback_invalid (__main__.HF03.test_callback_invalid) ... ok
+test_callback_none_true (__main__.HF03.test_callback_none_true) ... ok
+test_candidate_is_detached (__main__.HF03.test_candidate_is_detached) ... ok
+test_empty_and_invalid (__main__.HF03.test_empty_and_invalid) ... ok
+test_historical_refused (__main__.HF03.test_historical_refused) ... ok
+test_no_reviewer (__main__.HF03.test_no_reviewer) ... ok
+test_phase_diagnostics (__main__.HF03.test_phase_diagnostics) ... ok
+test_phase_interior_collision (__main__.HF03.test_phase_interior_collision) ... ok
+test_preview_dict_refused (__main__.HF03.test_preview_dict_refused) ... ok
+test_review_changed (__main__.HF03.test_review_changed) ... ok
+test_review_same (__main__.HF03.test_review_same) ... ok
+test_wrong_context (__main__.HF03.test_wrong_context) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.004s
+
+OK
+
+HF03 base: GitHub main 20b9d62524c9519d4af7b9fd384467cbb9e8746b.
+15 focused offline tests passed using transformed GitHub precision_model, route_plan, safety_service and unchanged dependencies. calibration_identity.digest extracted from GitHub for isolated test. No hardware, Windows, full integration, or full regression. Exact anchor counts for pick_place/hardware_cycle checked via GitHub. Full checkout unavailable: terminal DNS cannot resolve github.com. Full matching Development Assets unavailable; this is a supplement only.
+Offline replay of user's HF02 E4-E5 JSON (nominal plane, unknown occupancy, existing assumptions; no hardware):
+leg                 min mm    nonpositive index (zero-based)    other min mm
+approach_source     14.150    none                             14.150
+lower_pick          -0.119    10/11                            2.376
+lift_with_piece     -0.137    0/11                             2.358
+transfer_with_piece 24.803    none                             24.803
+lower_place         -0.187    10/11                            2.308
+lift_empty          -0.183    0/11                             1.073
+home_J              14.854    none                             14.854
+No contact exemption or physical authorization; no continuous clearance validation. Strict current profile, actual occupancy and independently validated route still required.
+
+HF03 installer correction: 5/5 checks passed (all manifest hashes format, exact source, CRLF, modified source rejection, malformed manifest rejection). Python compile passed. No Windows/full checkout/hardware execution.
