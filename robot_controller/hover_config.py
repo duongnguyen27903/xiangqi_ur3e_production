@@ -4,7 +4,7 @@ import math
 from calibration_identity import camera_profile_id
 from pathlib import Path
 import numpy as np
-import yaml
+from project_config import camera_config, camera_intrinsics
 from vision.fixed_camera import FixedCamera
 from vision.base_registration import BaseRegistration
 from robot_controller.pose_math import vec
@@ -12,8 +12,8 @@ from robot_controller.motion_settings import DEFAULT_TCP
 
 def registered(root):
     root = Path(root)
-    cfg = yaml.safe_load((root/'config/camera1_fixed.yaml').read_text(encoding='utf-8'))
-    intr = json.loads((root/cfg['intrinsics_file']).read_text(encoding='utf-8')) if cfg.get('intrinsics_file') else None
+    cfg = camera_config(root)
+    intr = camera_intrinsics(root, cfg)
     profile = camera_profile_id(intr)
     reg = BaseRegistration(root, FixedCamera(root/'calibration_v7/board_session.json'), profile)
     data = reg.load()  # checks lock/dataset identity, NOT live-camera visibility

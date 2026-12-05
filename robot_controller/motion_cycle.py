@@ -9,7 +9,9 @@ from robot_controller import ur3e_driver as motion
 from robot_controller import pose_math
 import cv2
 
-HOME_DEG = [0, -90, 0, -90, 0, 0]  # observed in user's Home RTDE log
+from project_config import DEFAULT_HOME_DEG
+
+HOME_DEG = list(DEFAULT_HOME_DEG)  # compatibility alias
 
 @dataclass
 class Leg:

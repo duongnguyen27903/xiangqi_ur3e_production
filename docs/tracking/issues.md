@@ -32,3 +32,6 @@ R16 (P0, candidate): registration_id gộp camera lock và hình học; mẫu g�
 
 ## HF01 và T03.04
 R16: đạt preview E17; không tự migrate strict profile. R17 (P0, candidate): game reservation phân tán ở bridge, stale WS/pending, kết thúc match chưa tự yêu cầu DISARM. T03.04 chuyển reservation về ResourceManager và dùng handshake có sẵn; E18 mock. R04/R05/R01 còn mở.
+
+
+T04.02–03 candidate trên `230e251`: xem `history/T04_02_03/README.md`. G03/R03/R07 chưa đóng toàn bộ; R01/T12 chặn. Excel STALE.

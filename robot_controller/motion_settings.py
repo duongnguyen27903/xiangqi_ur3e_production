@@ -1,5 +1,5 @@
-"""Existing motion defaults; configuration consolidation is deferred to T04."""
-import yaml
+"""Existing direct-motion defaults; YAML access shared by T04."""
+from project_config import robot_config
 
 SPEED = .01  # m/s, commissioning cap, not a safety-rated limit
 ACCEL = .03
@@ -10,7 +10,7 @@ DIRECT_SPEED_OPTIONS = (0.1, 0.25, 0.5, 1.0)
 
 def direct_config_status(root):
     """Direct P test does not consume board-envelope or production config."""
-    robot = yaml.safe_load((root/'config/ur3e_real.yaml').read_text(encoding='utf-8'))
+    robot = robot_config(root)
     return {'robot_ip':str(robot['robot']['ip']), 'expected_tcp_offset_m_rad':DEFAULT_TCP,
             'speed_m_s':DIRECT_SPEED_DEFAULT,'speed_options_m_s':list(DIRECT_SPEED_OPTIONS),'acceleration_m_s2':ACCEL,
             'board_envelope_used':False,'native_controller_limits_used':True,

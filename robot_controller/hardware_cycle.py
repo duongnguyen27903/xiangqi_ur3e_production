@@ -12,6 +12,7 @@ from robot_controller import motion_cycle as motion
 from robot_controller import ur3e_driver as arm
 from robot_controller import motion_settings
 from robot_controller import pose_math
+from project_config import home_q
 from robot_controller.cycle_preview import LEG_NAMES, digest
 from robot_controller.grasp_verification import classify
 from vision.fixed_camera import atomic_json
@@ -77,7 +78,7 @@ class HardwareCycle:
                         s['moving'] or s['emcy'] or s['error'] != 0):
                         raise RuntimeError('Gripper profile or ready state changed')
                 device_check(grip.inspect())
-                home = self.pp.board.home_q()
+                home = home_q(self.pp.reg.root)
                 ip = key['robot_ip']; tcp = pose_math.vec(key['expected_tcp_offset_m_rad'])
                 # Only a trusted in-process commissioned route provider; no preview JSON.
                 route = self.authority.prepare(src, dst, reg, taught)
@@ -100,7 +101,7 @@ class HardwareCycle:
                         raise RuntimeError('Robot/registration/taught configuration changed')
                     if digest([x.data() for x in legs]) != route_identity:
                         raise RuntimeError('Reviewed route changed')
-                    if not np.array_equal(self.pp.board.home_q(), home):
+                    if not np.array_equal(home_q(self.pp.reg.root), home):
                         raise RuntimeError('Home changed')
                 def guard(phase):
                     if self.resources is not None:

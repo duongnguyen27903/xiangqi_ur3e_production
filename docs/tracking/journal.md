@@ -40,3 +40,11 @@ Xem history/HF01/README.md và test_result.log.
 E17: người dùng gửi log HF01 `preview_ready` E4→E5→Home, 7 chặng, historical_geometry_preview_only, không có motion/gripper command. HF01 đạt chức năng xem trước với dữ liệu hiện tại; không nghiệm thu T03.03 toàn bộ, G03/T04 hoặc T12. R16 giải quyết trong phạm vi preview; strict profile và route authority vẫn là blocker thật.
 E18: 53/53 Python T03 cô lập (35 cũ + 18 mới), 8/8 Node trên 3 method finishGame/disarmHardware/handleRobotDisarmed trích từ GitHub. 4 module Python đầy đủ khớp blob nền, sửa bằng anchor; 6 callback app trích nguồn HEAD chạy test cũ. Test không gọi thiết bị; phụ thuộc được stub/fake, Node không chạy server thật. Terminal GitHub DNS không clone được, connector đọc được; chưa full regression, full JS/UI/app integration, Windows hoặc robot. Workbook T02 STALE. Không tự commit/push.
 Xem history/T03_04/.
+
+
+T04.02–03 candidate trên `230e251`: xem `history/T04_02_03/README.md`. G03/R03/R07 chưa đóng toàn bộ; R01/T12 chặn. Excel STALE.
+
+## Sửa lỗi đóng gói T04.02+03 (checksum)
+- Người dùng gặp STOP trước ghi file: base_blob motion_settings.py thiếu hai ký tự `ce`. HEAD main vẫn `230e251d6705fb0305354ec055d88cebc21a55b8`.
+- Đối chiếu 25/25 base_blob với cây GitHub; chỉ một SHA sai, đã sửa đúng. Cập nhật manifest và changed_files.json; không thay đổi patch source, updater, số đo hoặc điều kiện an toàn.
+- Kiểm thử cô lập trên nội dung motion_settings.py truy xuất từ GitHub, xác minh Git blob SHA, tái hiện STOP cũ; preflight/apply/rollback với entry đúng, CRLF và từ chối chỉnh sửa local đều đạt. Kiểm tra checksum các payload đóng gói. Chưa chạy full preflight trên toàn tree hoặc Windows/phần cứng. Không commit/push, không đổi mốc nghiệm thu.

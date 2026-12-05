@@ -1,0 +1,56 @@
+test_bad_mapping (test_t04_config.ConfigTests.test_bad_mapping) ... ok
+test_board_current (test_t04_config.ConfigTests.test_board_current) ... ok
+test_board_fallback (test_t04_config.ConfigTests.test_board_fallback) ... ok
+test_board_invalid_height (test_t04_config.ConfigTests.test_board_invalid_height) ... ok
+test_board_invalid_z (test_t04_config.ConfigTests.test_board_invalid_z) ... ok
+test_camera_intrinsics (test_t04_config.ConfigTests.test_camera_intrinsics) ... ok
+test_camera_invalid_json (test_t04_config.ConfigTests.test_camera_invalid_json) ... ok
+test_camera_missing_intrinsics (test_t04_config.ConfigTests.test_camera_missing_intrinsics) ... ok
+test_camera_no_intrinsics (test_t04_config.ConfigTests.test_camera_no_intrinsics) ... ok
+test_current_home (test_t04_config.ConfigTests.test_current_home) ... ok
+test_custom_home (test_t04_config.ConfigTests.test_custom_home) ... ok
+test_home_bad_shape (test_t04_config.ConfigTests.test_home_bad_shape) ... ok
+test_home_inf (test_t04_config.ConfigTests.test_home_inf) ... ok
+test_home_nan (test_t04_config.ConfigTests.test_home_nan) ... ok
+test_home_no_alias (test_t04_config.ConfigTests.test_home_no_alias) ... ok
+test_home_reads_fresh (test_t04_config.ConfigTests.test_home_reads_fresh) ... ok
+test_missing_home_file (test_t04_config.ConfigTests.test_missing_home_file) ... ok
+test_missing_home_key (test_t04_config.ConfigTests.test_missing_home_key) ... ok
+test_no_write (test_t04_config.ConfigTests.test_no_write) ... ok
+test_null_home (test_t04_config.ConfigTests.test_null_home) ... ok
+test_planning_current (test_t04_config.ConfigTests.test_planning_current) ... ok
+test_planning_defaults (test_t04_config.ConfigTests.test_planning_defaults) ... ok
+test_planning_empty (test_t04_config.ConfigTests.test_planning_empty) ... ok
+test_planning_inf (test_t04_config.ConfigTests.test_planning_inf) ... ok
+test_planning_missing (test_t04_config.ConfigTests.test_planning_missing) ... ok
+test_planning_nan (test_t04_config.ConfigTests.test_planning_nan) ... ok
+test_required_null_mapping (test_t04_config.ConfigTests.test_required_null_mapping) ... ok
+test_robot_config (test_t04_config.ConfigTests.test_robot_config) ... ok
+test_separate_a0_home (test_t04_config.ConfigTests.test_separate_a0_home) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.054s
+
+OK
+test_anchor_mismatch (test_updater.UpdateTests.test_anchor_mismatch) ... ok
+test_apply_and_rollback (test_updater.UpdateTests.test_apply_and_rollback) ... ok
+test_crlf (test_updater.UpdateTests.test_crlf) ... ok
+test_invalid_ast (test_updater.UpdateTests.test_invalid_ast) ... ok
+test_new_file_conflict (test_updater.UpdateTests.test_new_file_conflict) ... ok
+test_payload_modified (test_updater.UpdateTests.test_payload_modified) ... ok
+test_prepare (test_updater.UpdateTests.test_prepare) ... ok
+test_rollback_prepared (test_updater.UpdateTests.test_rollback_prepared) ... ok
+test_rollback_protects_changed_file (test_updater.UpdateTests.test_rollback_protects_changed_file) ... ok
+test_wrong_base (test_updater.UpdateTests.test_wrong_base) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.042s
+
+OK
+Applied 2 files. Backup: /tmp/tmpk7hp9riu/proj_T04_backup_ssjbwkuo
+Rolled back 2 files. Backup retained: /tmp/tmpk7hp9riu/proj_T04_backup_ssjbwkuo
+Applied 2 files. Backup: /tmp/tmpl9o3au71/proj_T04_backup_52og284y
+Rolled back 1 files. Backup retained: /tmp/tmpl9o3au71/proj_T04_backup_52og284y
+Applied 2 files. Backup: /tmp/tmpnp5zc44g/proj_T04_backup_fs_1nwc9
+
+Checksum correction: 25/25 existing base blobs match GitHub tree; reproduced old STOP; exact motion_settings.py preflight, apply, rollback, CRLF, modified file rejection passed. No full-tree or device test.

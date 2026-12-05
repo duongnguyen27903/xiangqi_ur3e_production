@@ -4,6 +4,7 @@ import numpy as np
 from robot_controller.adaptive_motion import NativePlanner
 from robot_controller import ur3e_driver as motion
 from robot_controller import pose_math
+from project_config import home_q
 from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot
 from vision.fixed_camera import atomic_json
 from vision.project_datum import project_datum, reference_z_mm
@@ -35,7 +36,7 @@ class PrecisionPreview:
                 log.update(start_m_rad=pos.tolist(),target_m_rad=target.tolist(),start_q_rad=q.tolist())
                 with self.driver.control(ip) as ctl:
                     self.driver.check_tcp(ctl,expected)
-                    planner=NativePlanner(ctl,pos,q,self.board.home_q(),pos[2],model,lambda *_:[])
+                    planner=NativePlanner(ctl,pos,q,home_q(self.reg.root),pos[2],model,lambda *_:[])
                     # Read-only native sampling; separate diagnostic, not a review token.
                     end,qs=planner.linear_samples(pos,target,q)
                     diag=model.diagnose(qs)

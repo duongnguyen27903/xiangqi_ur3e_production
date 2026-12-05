@@ -1,0 +1,21 @@
+# T04.02 + T04.03 — Candidate
+Nền chính thức: main `230e251d6705fb0305354ec055d88cebc21a55b8` (T03.04 đã có trên GitHub nhưng chưa nghiệm thu toàn T03). Mốc đã nghiệm thu T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`; T03.02 báo chạy bình thường, E17 preview đạt. Không tự tạo nhánh remote hoặc commit/push. Candidate cập nhật local, cần nghiệm thu.
+
+## Thay đổi thực tế
+- Thêm `project_config.py`: đọc YAML mapping, nguồn Home joint rad, board settings và planning settings (mm), cấu hình robot/camera và intrinsics. Không ghi dữ liệu, không gọi thiết bị hoặc UI. Nguồn cấu hình giữ nguyên. Các mặc định lịch sử được giữ, lỗi YAML sai cấu trúc và planning settings không hữu hạn bị từ chối. Các trường camera/robot khác vẫn được kiểm ở caller cũ; schema đầy đủ chưa hoàn thành.
+- `BoardTest.home_q` và `AdaptiveBoardTest.settings` giữ adapter tương thích; `BaseRegistration.board_settings` gọi cùng module. Không đổi phép tính grid, danh tính registration, contact reference, datum. `BoardTest.transit_z` giữ guard và phép tính cũ.
+- `PickPlace.preview`, `HardwareCycle.run` (2 điểm lấy Home, giữ kiểm endpoint và kiểm thay đổi), `Reachability.run`, `PrecisionPreview.plan`, `app.preview_plan/preview_coverage`: đọc Home trực tiếp từ root, không gọi BoardTest lấy Home. `PickPlace.preview` đọc planning settings trực tiếp; planning_context còn dùng BoardTest, chuyển sau theo T06. Giữ constructor cũ, không tuyên bố đã loại mọi dependency BoardTest.
+- `motion_cycle.HOME_DEG` và offline `HOME` lấy cùng fallback, vẫn giữ kiểu tương thích. Offline CLI lịch sử giữ default. A0 candidate Home giữ nguyên khác phạm vi.
+- `app`, `hover_config`, `motion_settings`, `registration_hover`, `supervised_game`, `ur3e_rtde_adapter` chia sẻ bộ đọc cấu hình; robot_client CLI override giữ nguyên. Direct TCP mặc định, a0 defaults, robot config safety flags, ownership, route authority và các kiểm tra thiết bị không đổi. Không sửa YAML/JSON/CSV cấu hình hoặc số đo.
+- T04.01 audit được gom vào `history/T04_01/`. R03 giảm phần Home/settings; R07, R16 strict profile, R11, G03/G02 chưa đóng. T04.04 store/ID migration và T04.05 còn mở. T12/R01 vẫn chặn.
+
+## Kiểm chứng và giới hạn
+- Tree GitHub không truncated; đọc file nguồn/định vị anchor bằng connector tại commit cố định. Terminal DNS không clone được; chưa áp dụng patch vào cây thật trong container, không có xác minh AST toàn candidate trên máy này. Updater buộc blob SHA-1 từng file gốc khớp GitHub (cho phép CRLF/LF tương đương), đúng số lượng anchor, payload SHA-256 và AST từng Python file sau sửa trước khi ghi bất kỳ source nào. Sao lưu ngoài thư mục project, rollback từ chối ghi đè file đã thay đổi. Chỉ chạy khi app/server đã dừng, không phải cơ chế dừng robot.
+- 29/29 test độc lập module mới, 10/10 test updater trên fixture tạm, không gọi thiết bị; kiểm Home hiện có, Home custom, fallback, sai vector, load lại, contact/height, transit/margin, camera intrinsics, không ghi file, A0 Home tách riêng, lỗi blob/anchor/AST/payload, rollback. Không full app, Windows, camera, robot hoặc full suite. Các test giả lập BoardTest cũ có thể cần đổi fixture do caller đổi nguồn Home.
+- Chưa truy xuất được T03.04/HF01 Development Assets. T03.02 ZIP khớp SHA-256 đã ghi, không dùng làm mã nguồn, không coi là bộ test mới nhất. Gói `T04_02_03_Development_Supplement.zip` chỉ là test bổ sung; giữ riêng cùng các ZIP cũ, không thay thế archive T03.04. Excel T02 STALE.
+- Không thêm vào startup/setup; không chạy hardware tests. T04 không cấp quyền chuyển động và chưa được đánh dấu ổn định.
+
+## Sửa lỗi đóng gói T04.02+03 (checksum)
+- Người dùng gặp STOP trước ghi file: base_blob motion_settings.py thiếu hai ký tự `ce`. HEAD main vẫn `230e251d6705fb0305354ec055d88cebc21a55b8`.
+- Đối chiếu 25/25 base_blob với cây GitHub; chỉ một SHA sai, đã sửa đúng. Cập nhật manifest và changed_files.json; không thay đổi patch source, updater, số đo hoặc điều kiện an toàn.
+- Kiểm thử cô lập trên nội dung motion_settings.py truy xuất từ GitHub, xác minh Git blob SHA, tái hiện STOP cũ; preflight/apply/rollback với entry đúng, CRLF và từ chối chỉnh sửa local đều đạt. Kiểm tra checksum các payload đóng gói. Chưa chạy full preflight trên toàn tree hoặc Windows/phần cứng. Không commit/push, không đổi mốc nghiệm thu.

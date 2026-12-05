@@ -23,3 +23,8 @@
 
 ## Candidate T03.04
 - `T03_04_Development_Assets_review.zip`, SHA-256 `66e42727967bb968f399bb50fc16f3400ff57c626e6a2c719ffa434866bc0918`; giữ 51 file trong manifest HF01, bổ sung hai test file (Python + JS) và cập nhật README. E18 53 Python + 8 JS cô lập; không full suite. Không đưa test vào production.
+
+
+T04.02–03 candidate trên `230e251`: xem `history/T04_02_03/README.md`. G03/R03/R07 chưa đóng toàn bộ; R01/T12 chặn. Excel STALE.
+
+T04 test bổ sung: `T04_02_03_Development_Supplement.zip`, SHA-256 `a555a932e4411bdfb11e0406d972bf018a45de53f2c9cf82806a3852f578bb8d`. 29 config tests + 10 updater tests cô lập; không thay thế bộ T03.04/HF01 chưa truy xuất được. Không full regression. Không đưa ZIP vào production.

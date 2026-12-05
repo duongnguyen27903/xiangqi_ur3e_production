@@ -19,6 +19,7 @@ from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from
 from calibration_identity import (digest, profile_mismatches, verify_profile_scopes,
                                   historical_preview, profile_scopes)
 from robot_controller.piece_spec import PIECE_DIAMETER_MM
+from project_config import home_q, planning_settings
 
 
 class PickPlace:
@@ -165,7 +166,7 @@ class PickPlace:
         if use_yolo_xy:
             if snapshot is None:raise ValueError('Cần ảnh YOLO mới để hiệu chỉnh XY.')
             a[:2]=next(p.xy for p in pieces if p.cell==src)
-        home=self.board.home_q(); preferred,margin=self.board.settings()
+        home=home_q(self.reg.root); preferred,margin=planning_settings(self.reg.root)
         def seeds(cell,h):
             return [np.array(s['q_rad']) for s in data['samples'].values()]+[x.q for x in nodes.get((cell,h),[])]+[np.array(s['q_rad']) for s in survey.get('seeds',[])]
         log={'cell':src,'destination':dst,'stage':'preview','dry_run':True,'motion_authorized':False,

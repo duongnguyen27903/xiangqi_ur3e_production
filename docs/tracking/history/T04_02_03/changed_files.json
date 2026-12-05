@@ -1,0 +1,191 @@
+{
+  "base": "230e251d6705fb0305354ec055d88cebc21a55b8",
+  "files": [
+    {
+      "path": "robot_controller/board_test.py",
+      "base_blob": "003dded5552b61b8f1fac6b328baeae12704144b",
+      "anchor_edits": 3,
+      "new_file": false
+    },
+    {
+      "path": "robot_controller/adaptive_board_test.py",
+      "base_blob": "bacd39979a8c87f8d6d1a7f25b99b9ca4f4856e7",
+      "anchor_edits": 2,
+      "new_file": false
+    },
+    {
+      "path": "vision/base_registration.py",
+      "base_blob": "45d6d033a1c11f8feb45086a31758134cf864d5d",
+      "anchor_edits": 2,
+      "new_file": false
+    },
+    {
+      "path": "robot_controller/pick_place.py",
+      "base_blob": "18397f68eecd92bbb5896f6ca8ccc20d52de2164",
+      "anchor_edits": 2,
+      "new_file": false
+    },
+    {
+      "path": "robot_controller/hardware_cycle.py",
+      "base_blob": "4381453f16ed0d9154aca928a705e28baae6fa9a",
+      "anchor_edits": 2,
+      "new_file": false
+    },
+    {
+      "path": "robot_controller/reachability.py",
+      "base_blob": "c760ab819a7f50e8ecfdd125e7dc096bd16b0c93",
+      "anchor_edits": 2,
+      "new_file": false
+    },
+    {
+      "path": "robot_controller/precision_preview.py",
+      "base_blob": "c21a168bb7f863175692408d77e34585d8b33489",
+      "anchor_edits": 2,
+      "new_file": false
+    },
+    {
+      "path": "robot_controller/motion_cycle.py",
+      "base_blob": "4ffa5e926e76566d9df18826087b446e384bad1d",
+      "anchor_edits": 1,
+      "new_file": false
+    },
+    {
+      "path": "robot_controller/offline_planner.py",
+      "base_blob": "302831be310872e6521dfd201a2882db672cc151",
+      "anchor_edits": 1,
+      "new_file": false
+    },
+    {
+      "path": "app.py",
+      "base_blob": "6e5a8d14988e3a7fb4f5fd4cad311265355d03dc",
+      "anchor_edits": 5,
+      "new_file": false
+    },
+    {
+      "path": "robot_controller/hover_config.py",
+      "base_blob": "f8ebd449ce56a88a930498e0a5916bebf0cc9f28",
+      "anchor_edits": 2,
+      "new_file": false
+    },
+    {
+      "path": "robot_controller/motion_settings.py",
+      "base_blob": "0a5a2b5aab0d2536494f8abfd1741a62cebb4565",
+      "anchor_edits": 2,
+      "new_file": false
+    },
+    {
+      "path": "robot_controller/registration_hover.py",
+      "base_blob": "55384f039743dafade817a40b0350ec4b6764bd6",
+      "anchor_edits": 4,
+      "new_file": false
+    },
+    {
+      "path": "robot_controller/supervised_game.py",
+      "base_blob": "549aa8366af49c92fdbbc200a562d6fb34e22392",
+      "anchor_edits": 2,
+      "new_file": false
+    },
+    {
+      "path": "robot_controller/ur3e_rtde_adapter.py",
+      "base_blob": "0babcd35f863b01059cac28bf1d47d1df339f854",
+      "anchor_edits": 2,
+      "new_file": false
+    },
+    {
+      "path": "PROJECT_STATE.md",
+      "base_blob": "1924121f6ea721f9b7161feb4abda60230e5511c",
+      "anchor_edits": 1,
+      "new_file": false
+    },
+    {
+      "path": "ROADMAP.md",
+      "base_blob": "4191536eee9adcf8cdc1ce31250c8a291c6e4acb",
+      "anchor_edits": 1,
+      "new_file": false
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "base_blob": "f046ee5bfa5ceda033a6f74abfda35324c8770f3",
+      "anchor_edits": 0,
+      "new_file": false
+    },
+    {
+      "path": "SYSTEM_DESCRIPTION.md",
+      "base_blob": "8ea125cdeecba929ac56d18b455972e6a10a5680",
+      "anchor_edits": 0,
+      "new_file": false
+    },
+    {
+      "path": "CHANGELOG.md",
+      "base_blob": "86bdb04baa2868c39ae897a9b58574eca3db67c0",
+      "anchor_edits": 0,
+      "new_file": false
+    },
+    {
+      "path": "docs/tracking/acceptance.md",
+      "base_blob": "8e35bf5cb1f6b205170f8cfe06e374db2ae8a270",
+      "anchor_edits": 0,
+      "new_file": false
+    },
+    {
+      "path": "docs/tracking/issues.md",
+      "base_blob": "3a09ef3771b2d9b6540be43941004634c71acc5c",
+      "anchor_edits": 0,
+      "new_file": false
+    },
+    {
+      "path": "docs/tracking/decisions.md",
+      "base_blob": "4611f17feaf8210e080ba48591f9e63e1dd0f8f0",
+      "anchor_edits": 0,
+      "new_file": false
+    },
+    {
+      "path": "docs/tracking/journal.md",
+      "base_blob": "34db567842a688bb7e38f68d323c2f518b647974",
+      "anchor_edits": 0,
+      "new_file": false
+    },
+    {
+      "path": "docs/tracking/development_assets.md",
+      "base_blob": "917ad7eb5badac6092442b9ed256e1b760fd9fbf",
+      "anchor_edits": 0,
+      "new_file": false
+    },
+    {
+      "path": "project_config.py",
+      "base_blob": null,
+      "anchor_edits": 0,
+      "new_file": true
+    },
+    {
+      "path": "docs/tracking/history/T04_01/README.md",
+      "base_blob": null,
+      "anchor_edits": 0,
+      "new_file": true
+    },
+    {
+      "path": "docs/tracking/history/T04_01/data_map.csv",
+      "base_blob": null,
+      "anchor_edits": 0,
+      "new_file": true
+    },
+    {
+      "path": "docs/tracking/history/T04_02_03/README.md",
+      "base_blob": null,
+      "anchor_edits": 0,
+      "new_file": true
+    },
+    {
+      "path": "docs/tracking/history/T04_02_03/test_result.log",
+      "base_blob": null,
+      "anchor_edits": 0,
+      "new_file": true
+    },
+    {
+      "path": "docs/tracking/history/T04_02_03/changed_files.json",
+      "base_blob": null,
+      "anchor_edits": 0,
+      "new_file": true
+    }
+  ]
+}

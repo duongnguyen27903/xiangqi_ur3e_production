@@ -12,7 +12,9 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 from scipy.optimize import least_squares
 
-HOME = np.deg2rad([0,-90,0,-90,0,0])
+from project_config import DEFAULT_HOME_DEG
+
+HOME = np.deg2rad(DEFAULT_HOME_DEG)  # historical offline default, not a motion target
 CELLS = tuple(f'{c}{n}' for c in 'ABCDEFGHIJ' for n in range(9))
 DH = ((0,.15185,math.pi/2),(-.24355,0,0),(-.2132,0,0),(0,.13105,math.pi/2),(0,.08535,-math.pi/2),(0,.0921,0))
 NOTICE = ('OFFLINE ONLY: nominal UR3e geometry, estimated capsule sizes, unknown real gripper/obstacles; '

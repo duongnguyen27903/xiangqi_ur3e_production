@@ -1,0 +1,20 @@
+﻿Domain,Source,Readers_observed,Writer_or_provenance,Units_or_schema,Disposition
+robot config,config/ur3e_real.yaml,motion_settings.direct_config_status; UR3eRTDEAdapter.__init__; app.capture_pose; RegistrationHover.inputs; SupervisedGameBridge,Cấu hình file / editor; robot_client CLI tạo runtime YAML,IP/connection/control/safety/motion,Giữ khác biệt direct/adapter; không sửa cờ
+Home joint,config/board_test.yaml:home_q_deg,BoardTest.home_q; AdaptiveBoardTest; PickPlace; HardwareCycle; Reachability; PrecisionPreview; app offline preview,Cấu hình file,deg -> rad; 6 joint,Tách loader; giữ kiểm endpoint/Home đổi; fallback HOME_DEG cần đánh giá
+Home A0,calibration_v7/a0_commissioning/candidate_home.json,RegistrationHover.route,RegistrationHover.teach_home,pose m/rad; q rad; key,Giữ scope riêng; file chưa thấy trong Git tree
+Board nominal settings,"config/board_test.yaml:contact_z_mm,piece_height_mm",BaseRegistration.board_settings; BoardTest.transit_z/target; adaptive planner,Cấu hình file,mm,Giữ 5.75/10.0; fallback khác hiện tại
+Transit and review margin,"config/board_test.yaml:transit_z_add_mm,proxy_review_margin_mm",AdaptiveBoardTest.settings; BoardTest.transit_z; PickPlace.preview,Cấu hình file,mm; transit conversion m,Giữ giá trị 25/1.0; không coi margin là safety rating
+Direct TCP,robot_controller/motion_settings.py:DEFAULT_TCP,motion_settings.direct_config_status; hover_config,Source code,m/rad,Khác scope A0; không thay số
+A0 config,config/a0_commissioning.yaml,RegistrationHover.config_status/inputs; hover_config.resolve_config,Cấu hình file,mm; m/rad,Null giữ nguyên; không tự điền
+Camera config,config/camera1_fixed.yaml + intrinsics_file,app.py; hover_config.registered,Cấu hình file; nguồn intrinsics cần rà caller tạo,"pixel, thresholds; profile hash",Chung loader; giữ invalidation
+Camera session,calibration_v7/board_session.json,FixedCamera; BaseRegistration.identity; app,FixedCamera.save/save_corners; app profile invalidation,corners/image_wh/profile_id/lock_id,Phiên và freshness khác geometry
+Raw robot measurement,config/pendant_corners_20261203.json,BaseRegistration.dataset/flat_table; pendant_preview,Nguồn đo người dùng,poses mm/rad; measured_joint_deg,Bảo toàn dữ liệu gốc
+Board binding,calibration_v7/base_registration/binding.json,BaseRegistration.load; PickPlace.load_preview,BaseRegistration.bind/invalidate,a0/image_lock/dataset_sha256,Kiểm ID/hash; không tự rebind
+Derived board table,calibration_v7/base_registration/board_reference_90.json/.csv,PickPlace.load_preview backup; export consumers cần rà thêm,BaseRegistration.export/invalidate,90 TCP m/rad; geometry/registration/scopes,"Dẫn xuất, không là authority"
+Project datum,config/project_datum.json,vision.project_datum; BaseRegistration.load; PickPlace.preview,Nguồn khai báo người dùng,mm; reference_and_reporting_only,Không hợp nhất với nominal contact Z theo giá trị
+Measured contact,raw pendant poses; derived measured_contact_reference,BaseRegistration.load; contact_reference; PickPlace,fit_contact_reference (derived),mm,Không đổi thuật toán T04
+Taught grasp,calibration_v7/pick_place/taught.json,PickPlace.load/load_preview; HardwareCycle; cycle preview/preflight,PickPlace.teach,registration_id/IP/TCP/device/samples,Strict và historical preview tách; không auto migrate
+UI presets,config/grasp_profile_defaults.json; config/gripper_ui_presets.json,app.py,Cấu hình file,mm/mm_s/percent,Không coi là mẫu gắp đã dạy
+Reachability report,calibration_v7/reachability/reachability.json/.csv,Reachability.load; adaptive_motion.survey_for; OfflinePlanner,Reachability.save/run,registration_id; seed q_rad,"Cache IK/báo cáo, không là authority"
+Review/report,calibration_v7/board_test/*; calibration_v7/pick_place/last_*,BoardTest; cycle_preview.audit; cycle_preflight.review; UI,BoardTest.verify; AdaptiveBoardTest.plan; cycle_preflight; preview writers,ID/digest/status,Không đọc làm cấu hình hoặc authority
+Identity,calibration_identity.py,BaseRegistration; FixedCamera; app; hover_config; PickPlace; cycle_preview,"Pure functions, không sở hữu file dữ liệu",legacy + scoped hashes,"Giữ một nguồn thuật toán, không đổi scope tùy tiện"

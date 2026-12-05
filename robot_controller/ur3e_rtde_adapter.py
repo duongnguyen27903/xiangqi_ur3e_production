@@ -13,7 +13,7 @@ import threading
 from pathlib import Path
 from typing import Sequence
 
-import yaml
+from project_config import read_yaml_mapping
 
 from robot_controller.board_geometry import BoardGeometry, validate_pose_in_workspace
 
@@ -23,7 +23,7 @@ class UR3eRTDEAdapter:
         self.config_path = Path(config_path).resolve()
         if not self.config_path.is_file():
             raise FileNotFoundError(f"Robot config not found: {self.config_path}")
-        self.cfg = yaml.safe_load(self.config_path.read_text(encoding="utf-8")) or {}
+        self.cfg = read_yaml_mapping(self.config_path, empty_ok=True)
         self.ip = str(self.cfg.get("robot", {}).get("ip", "192.168.1.10"))
         self.rtde_c = None
         self.rtde_r = None

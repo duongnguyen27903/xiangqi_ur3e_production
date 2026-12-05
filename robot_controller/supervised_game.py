@@ -10,7 +10,7 @@ import time
 from urllib.parse import urlparse
 
 import websocket
-import yaml
+from project_config import robot_config
 from robot_controller.game_cycle import decode_move
 from robot_controller.resource_manager import ResourceManager
 
@@ -105,7 +105,7 @@ class SupervisedGameBridge:
         if self.cycle.authority is None:
             reasons.append('Thiếu commissioned route authority cho robot mang quân.')
         try:
-            safety = yaml.safe_load((pp.reg.root/'config/ur3e_real.yaml').read_text(encoding='utf-8'))['safety']
+            safety = robot_config(pp.reg.root)['safety']
             if any(safety.get(k) is not True for k in ('enable_motion','tcp_payload_verified','collision_review_verified')):
                 reasons.append('Chưa nghiệm thu và cấp quyền motion/TCP-payload/collision trong cấu hình robot.')
             reg, key = pp.context()

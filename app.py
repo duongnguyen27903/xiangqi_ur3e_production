@@ -20,7 +20,7 @@ from pathlib import Path
 import gradio as gr
 import cv2
 import numpy as np
-import yaml
+from project_config import camera_config, camera_intrinsics, robot_config, home_q
 from vision.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json, rc, matrix
 import websocket
 from dotenv import load_dotenv
@@ -71,14 +71,12 @@ detector = ChessboardDetector(
     full_classifier_model_path=str(CLASSIFIER_MODEL),
 )
 print("Detector ready.")
-FIXED_CONFIG = yaml.safe_load((ROOT / "config/camera1_fixed.yaml").read_text(encoding="utf-8"))
+FIXED_CONFIG = camera_config(ROOT)
 fixed = FixedCamera(ROOT / "calibration_v7/board_session.json", FIXED_CONFIG["min_corner_score"], FIXED_CONFIG["max_corner_drift_px"], FIXED_CONFIG["stable_frames"])
 device_resources = ResourceManager()
 work_lock = device_resources.work_lock
 yolo = None
-intrinsics = None
-if FIXED_CONFIG.get("intrinsics_file"):
-    intrinsics = json.loads((ROOT / FIXED_CONFIG["intrinsics_file"]).read_text(encoding="utf-8"))
+intrinsics = camera_intrinsics(ROOT, FIXED_CONFIG)
 # Bind a saved lock to the image preprocessing configuration, including calibration contents.
 from calibration_identity import camera_profile_id
 profile_id = camera_profile_id(intrinsics)
@@ -470,7 +468,7 @@ def capture_pose(cell, confirmed):
             fixed.saved_lock()  # RTDE sampling does not require live image visibility.
             if not confirmed: raise ValueError("Confirm tool datum and active TCP first")
             from rtde_receive import RTDEReceiveInterface
-            cfg=yaml.safe_load((ROOT/"config/ur3e_real.yaml").read_text(encoding="utf-8"))
+            cfg=robot_config(ROOT)
             client=RTDEReceiveInterface(str(cfg["robot"]["ip"]))
             try:
                 if not client.isConnected(): raise RuntimeError("Robot is not connected")
@@ -873,7 +871,7 @@ def offline_data():
 def preview_plan(source, dest, work_h, extra):
     try:
         data, origin = offline_data()
-        p = OfflinePlanner(data, home=board_test.home_q())
+        p = OfflinePlanner(data, home=home_q(ROOT))
         report = p.plan(source, None if dest == "Chỉ thử một điểm" else dest, int(work_h), bool(extra))
         report['data_source'] = origin
         return report, draw_route(report,data,0), report, 0
@@ -895,7 +893,7 @@ def preview_frame(report,percent):
 def preview_coverage(work_h,progress=gr.Progress()):
     try:
         data,origin=offline_data()
-        p=OfflinePlanner(data,home=board_test.home_q())
+        p=OfflinePlanner(data,home=home_q(ROOT))
         result=p.route_coverage(int(work_h),lambda n,total:progress(n/total,desc=f"Mô phỏng {n}/{total} giao điểm"))
         result['data_source']=origin
         path=ROOT/'calibration_v7/planner/preview_coverage.json'

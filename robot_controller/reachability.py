@@ -9,6 +9,7 @@ import numpy as np
 from vision.fixed_camera import CELLS, atomic_json
 from robot_controller import ur3e_driver as motion
 from robot_controller import pose_math
+from project_config import home_q
 
 HEIGHTS = (20, 30, 50, 75, 100, 150)
 # Actual joint configuration recorded at J8 in the user's 1.20 RTDE log.
@@ -92,7 +93,7 @@ class ReachabilitySurvey:
                 with self.driver.control(ip) as ctl:
                     d['stage']='check_tcp';self.driver.check_tcp(ctl,expected)
                     seeds=[('actual',q0)]
-                    home=self.board_test.home_q()
+                    home=home_q(self.reg.root)
                     if not np.allclose(home,q0,atol=.01,rtol=0):seeds.append(('home_reference',home))
                     if not any(np.allclose(J8_LOG_Q,q,atol=.01,rtol=0) for _,q in seeds):
                         seeds.append(('J8_user_log_reference',J8_LOG_Q.copy()))

@@ -3,7 +3,7 @@ import json
 import math
 import time
 import numpy as np
-import yaml
+from project_config import home_q, board_config
 from vision.fixed_camera import atomic_json, CELLS
 from robot_controller import ur3e_driver as motion
 from robot_controller import pose_math
@@ -26,15 +26,10 @@ class BoardTest:
         return pose,data['registration_id']
 
     def home_q(self):
-        path=self.reg.root/'config/board_test.yaml'
-        cfg=yaml.safe_load(path.read_text(encoding='utf-8')) if path.exists() else {}
-        q=cfg.get('home_q_deg')
-        if q is None: q=cycle.HOME_DEG
-        return np.deg2rad(pose_math.vec(q))
+        return home_q(self.reg.root)
 
     def transit_z(self):
-        path=self.reg.root/'config/board_test.yaml'
-        cfg=yaml.safe_load(path.read_text(encoding='utf-8')) if path.exists() else {}
+        cfg=board_config(self.reg.root, missing_ok=True)
         clearance=float(cfg.get('transit_z_add_mm',100))
         if not math.isfinite(clearance) or clearance<=self.reg.board_settings()['piece_height_mm']:
             raise ValueError('Invalid transit clearance')

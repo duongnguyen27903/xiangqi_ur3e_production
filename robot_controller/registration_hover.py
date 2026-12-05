@@ -4,7 +4,7 @@ import math
 import time
 from pathlib import Path
 import numpy as np
-import yaml
+from project_config import read_yaml_mapping, robot_config
 from calibration_identity import digest as fingerprint
 from vision.pendant_preview import candidate_table
 from vision.fixed_camera import atomic_json
@@ -47,7 +47,7 @@ class RegistrationHover:
         path = self.root/'config/a0_commissioning.yaml'
         result = {'config_file':str(path), 'motion_sent':False, 'robot_connection_opened':False}
         try:
-            cfg = yaml.safe_load(path.read_text(encoding='utf-8'))
+            cfg = read_yaml_mapping(path)
             cfg,sources = hover_config.resolve_config(cfg, {'measured_poses_mm_rad':self.reg.dataset()['poses']})
             issues = hover_config.configuration_issues(cfg)
             result['sources'] = sources
@@ -62,9 +62,9 @@ class RegistrationHover:
 
     def inputs(self, p, clearance):
         data,target,identity = candidate(self.reg,p,clearance)
-        cfg = yaml.safe_load((self.root/'config/a0_commissioning.yaml').read_text(encoding='utf-8'))
+        cfg = read_yaml_mapping(self.root/'config/a0_commissioning.yaml')
         cfg,_ = hover_config.resolve_config(cfg,data)
-        robot = yaml.safe_load((self.root/'config/ur3e_real.yaml').read_text(encoding='utf-8'))
+        robot = robot_config(self.root)
         if robot['control']['mode']!='remote_control': raise ValueError('Require PolyScope 5 Remote Control')
         bounds=hover_config.checked_bounds(cfg,data,float(clearance))
         expected=pose_math.vec(cfg['expected_tcp_offset_m_rad'])

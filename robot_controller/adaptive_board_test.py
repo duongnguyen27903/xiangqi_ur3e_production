@@ -4,7 +4,7 @@ Do not treat model screening as collision certification or authorize auto play.
 import math
 import uuid
 import numpy as np
-import yaml
+from project_config import planning_settings
 from robot_controller.board_test import BoardTest
 from robot_controller import motion_cycle as cycle
 from robot_controller import ur3e_driver as motion
@@ -24,8 +24,7 @@ class AdaptiveBoardTest(BoardTest):
         super().__init__(registration,hover);self.pending=None
     def clear(self):self.pending=None;self.last=None
     def settings(self):
-        cfg=yaml.safe_load((self.reg.root/'config/board_test.yaml').read_text(encoding='utf-8')) or {}
-        return float(cfg.get('transit_z_add_mm',100)),float(cfg.get('proxy_review_margin_mm',5))
+        return planning_settings(self.reg.root)
     def preview(self,cell,clearance):
         d=super().preview(cell,clearance);d['note']='Requested hover only; actual selected height is in native plan. No motion.';return d
     def identity(self):

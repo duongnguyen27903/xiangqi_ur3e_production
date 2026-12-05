@@ -26,3 +26,6 @@ E14: 35/35 test T03 đạt trên candidate (23 cũ + 12 mới); baseline có 10 
 G03/HF01: E15 xác định nguyên nhân, E16 30/30 test cô lập. Kiểm thử thực tế cần read_grasp + lập tuyến xem trước; profile strict cũ vẫn bị chặn khi ID khác, chỉ dùng thật sau xác minh/tạo hồ sơ hiện hành. Chưa nghiệm thu G03 toàn bộ, T03/T04/T12 vẫn mở/chặn.
 
 G03/HF01: E17 preview đạt, chưa nghiệm thu G03/T04. G04/T03.04: E18 kiểm quyền game/manual qua manager, cancel khi active, stale socket và match end ACK. Chưa full integration/cross-process/camera độc lập; T12 chặn.
+
+
+T04.02–03 candidate trên `230e251`: xem `history/T04_02_03/README.md`. G03/R03/R07 chưa đóng toàn bộ; R01/T12 chặn. Excel STALE.

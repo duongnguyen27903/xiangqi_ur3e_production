@@ -5,7 +5,7 @@ from calibration_identity import (digest as fingerprint, registration_id,
 import json
 import numpy as np
 import cv2
-import yaml
+from project_config import board_settings
 from pathlib import Path
 from vision.fixed_camera import atomic_json, CELLS, CORNERS, transform, matrix, rc
 from vision.contact_reference import fit_contact_reference, contact_z_mm
@@ -37,11 +37,7 @@ class BaseRegistration:
         return json.loads(self.dataset_path.read_text(encoding='utf-8'))
 
     def board_settings(self):
-        path=self.root/'config/board_test.yaml'
-        cfg=yaml.safe_load(path.read_text(encoding='utf-8')) if path.exists() else {}
-        z=float(cfg.get('contact_z_mm',6.75)); h=float(cfg.get('piece_height_mm',10.0))
-        if not np.isfinite([z,h]).all() or h<=0: raise ValueError('Invalid contact Z / piece height')
-        return {'contact_z_mm':z,'piece_height_mm':h}
+        return board_settings(self.root)
 
     def flat_table(self, data, a0):
         result=candidate_table(data,a0,'plane')
