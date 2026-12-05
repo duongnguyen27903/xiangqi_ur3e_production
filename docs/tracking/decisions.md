@@ -8,7 +8,7 @@ Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để bi�
 | D02 | Áp dụng T02 | Kiểm thử phụ thuộc lõi, không ngược lại | T02 | Giữ shim tạm, xóa sau khi caller đã chuyển |
 | D03 | Đề xuất | Một nguồn cấu hình; dữ liệu đo không tự đổi | T04 | ID/hash/đơn vị phải rõ |
 | D04 | Bắt buộc | Giữ fail-closed và nghiệm thu độc lập; không lấy preview làm authority | T07; T12 | Không bypass interlock, không tự chứng nhận an toàn |
-| D05 | Bước 1 hoạt động ổn; bước 2 review | Một tác vụ ghi thiết bị; camera dùng khóa riêng | T03; T08 | Không gỡ khóa trước khi có kiểm chứng thay thế |
+| D05 | Bước 1–2 hoạt động bình thường; bước 3 review | Một tác vụ ghi thiết bị; camera dùng khóa riêng | T03; T08 | Không gỡ khóa trước khi có kiểm chứng thay thế |
 | D06 | Đề xuất | Archive trước, xóa sau khi kiểm caller | T13 | Giữ lịch sử hiệu chuẩn và đường rollback |
 | D07 | Đề xuất | Mỗi phiên sửa một ticket; workbook là trạng thái chính | T01 | ID không tái sử dụng; log theo phiên bản |
 | D08 | Áp dụng T02 | Giữ layout robot_controller/ ở bước đầu; di chuyển chức năng trước, thư mục sau | T02; T13 | 6 module mới; giữ A0 CLI; không đổi tham số và quy tắc motion; chưa hợp nhất planner |
@@ -20,3 +20,8 @@ D11 (bắt buộc theo yêu cầu người dùng): bàn giao ZIP cập nhật lo
 D05 bước 1: chia sẻ một RLock; vẫn giữ camera trên work_lock. B02/B05 chưa gỡ, T08 tiếp tục. Không thay thế interlock.
 
 D05 bước 2: giữ trạng thái lỗi không xác định trong phiên hiện tại; chỉ acknowledge khi command_pending và phản hồi hợp lệ. Không tự retry, không thay interlock. D11 bổ sung: _update/ là staging tạm, không đưa lên GitHub; giữ update.bat duy nhất. Nếu _update/ đã được track, dọn có chủ đích khi đồng bộ, không tự xóa dữ liệu người dùng.
+
+## D10 — làm rõ căn cứ điều kiện chặn (T03.03)
+Theo yêu cầu người dùng 05/12/2026, không tự đặt điều kiện thủ tục hoặc trình bày điều kiện dự án như yêu cầu hãng. Phân loại từng guard: (1) yêu cầu thiết bị/nhà sản xuất, ghi model, firmware, tài liệu và mục; (2) yêu cầu đánh giá rủi ro ứng dụng do người tích hợp xác minh; (3) bất biến phần mềm (quyền sở hữu, tính nhất quán, không lệnh đồng thời), ghi caller và test; (4) thủ tục UI, bỏ/gộp khi chứng minh không ảnh hưởng 1–3. Chưa rõ căn cứ: đánh dấu chưa xác minh, không gỡ bảo vệ có thể ảnh hưởng chuyển động khi chưa có đánh giá. Không thêm điều kiện nghiệm thu vô căn cứ. Universal Robots yêu cầu trách nhiệm đánh giá rủi ro hệ tích hợp: https://www.universal-robots.com/manuals/EN/HTML/SW10_10/Content/prod-usr-man/complianceUR3e/H_g5_sections/safety_g5/integrat_valid.htm ; https://www.universal-robots.com/articles/ur/safety/safety-faq/ . Chưa xác minh phiên bản PolyScope/SUSGRIP tại lab. Không dùng tài liệu chung để suy diễn ngưỡng cụ thể.
+
+D05 bước 3: dùng quyền game hiện có cho mọi callback mở RTDEControl đã rà soát, không tạo cờ mới. Không gỡ B02/B05.

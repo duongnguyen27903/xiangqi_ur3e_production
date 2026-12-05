@@ -14,3 +14,6 @@
 
 ## Candidate T03 bước 2
 - `T03_02_Development_Assets_review.zip`, SHA-256 `3995cdb365b577297abd663e9aa4ce4a24d6304edfac205f42d6767859608ab6`; giữ bộ test T03.01, thêm 10 test. E12: 23/23 fake-driver tests; chưa full suite. Không đưa bộ này vào GitHub hoặc runtime.
+
+## Candidate T03 bước 3
+- `T03_03_Development_Assets_review.zip`, SHA-256 `6e8bd91bcfb55287531b6e15766fa93489204d4b39c02f2906470d9bcb667dd3`; giữ bộ test T03.02, bổ sung kiểm thử quyền game/manual. E14 xem báo cáo; chưa full suite. Không đưa bộ này vào GitHub hoặc runtime.

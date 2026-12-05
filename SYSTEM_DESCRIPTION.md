@@ -3,8 +3,8 @@
 ## 0. Phạm vi và phiên bản
 
 - Nguồn chuẩn: [xiangqi_ur3e_production](https://github.com/duongnguyen27903/xiangqi_ur3e_production).
-- Nền quan sát: `main`, `66b6a373dafc6247b1a390ce7bb6113866b199cc` (start t03, 05/12/2026). GitHub đã có T03.01. Commit T02 đối chiếu: `27206b46c60dab9e6e8c384290ec768c32951b1a`. Bản sửa T03.02 dựa trên HEAD này, không dùng ZIP V7.
-- Mốc nghiệm thu: V8.1-T02-accepted; T03.01 đã được người dùng báo các thành phần vẫn hoạt động ổn (E11), chưa nghiệm thu toàn bộ T03. T03.02 là candidate chưa nghiệm thu; xem mục 12.
+- Nền quan sát: `main`, `d80d341c792e64f118d9597febeae04964d43e16` (update: t03_2, 05/12/2026). GitHub đã có T03.02; T03.03 dựa trên commit này, không dùng ZIP V7. Commit T02 đối chiếu: `27206b46c60dab9e6e8c384290ec768c32951b1a`.
+- Mốc nghiệm thu: V8.1-T02-accepted; T03.01 và T03.02 được người dùng báo hoạt động bình thường (E11/E13). T03.03 candidate; chưa nghiệm thu toàn T03; xem mục 13.
 - Mục đích tài liệu: mô tả hiện trạng từ góc nhìn hệ thống, dữ liệu và luồng gọi. Đường dẫn đích tương lai xem ARCHITECTURE.md; lộ trình xem ROADMAP.md; bằng chứng và trạng thái xem PROJECT_STATE.md và docs/tracking/.
 - Căn cứ: các tài liệu trên GitHub tại commit nền, README.md, README_GAME_V7_33.md, source app.py, gripper_session.py, hardware_cycle.py, pick_place.py, supervised_game.py, script setup/startup, inventory runtime T02. Inventory là snapshot lịch sử; chưa kiểm tra toàn bộ tree hoặc mọi symbol/caller động tại HEAD. Không xác nhận giá trị hiệu chuẩn đang có chỉ từ README lịch sử.
 
@@ -108,10 +108,16 @@ T01/T02 đạt phạm vi: người dùng xác nhận khởi động, nhận di�
 
 Mỗi nhiệm vụ đọc tài liệu này và GitHub source tại commit xác định, sau đó cập nhật cùng thay đổi code: phiên bản/commit nền, kiến trúc hiện trạng, nhóm module và đường dẫn, caller/callee, luồng dữ liệu, trạng thái/ownership, giao thức, cấu hình, quy trình chạy, điều kiện chặn, test và giới hạn. Nếu chức năng không đổi, ghi rõ đã rà soát và không đổi; không viết kiến trúc dự kiến như đã triển khai. Thay đổi lớn cần cập nhật sơ đồ và liên kết ID C/R/G/E tương ứng; tên file cũ phải được sửa khi di chuyển. Đối chiếu PROJECT_STATE, ROADMAP, ARCHITECTURE, CHANGELOG và tracker, không xóa lịch sử nghiệm thu. Nếu chưa kiểm chứng toàn bộ tree/caller hoặc chưa đồng bộ Excel, ghi rõ. Chỉ cập nhật trạng thái accepted khi có nghiệm thu; không tự commit/push, không theo dõi nền giữa các phiên chat.
 
-## 12. Delta T03.02 (candidate trên nền 66b6a37)
+## 12. Delta T03.02 (đã có trên main, E13)
 
 C03: `GripperState` thêm `command_pending`, không thêm module. ResourceManager chỉ bắt đầu lệnh khi phiên hardware đã đăng ký và không uncertain; chỉ acknowledge khi có lệnh pending, và mark_uncertain kết thúc pending nhưng vẫn giữ chặn. `GripperSession` kết nối/đọc vẫn read-only; move giữ xác nhận/kiểm tra stationary/firmware/Normal/Ready, kiểm lại phản hồi và tạo report trước acknowledge. Nếu cleanup kết nối, disconnect hoặc close thất bại, hoặc không xác minh được phản hồi sau lệnh, giữ uncertain và không tự gửi lại lệnh. Close không xác minh phiên thật không cấp lại quyền arm trong cùng tiến trình. Ngắt có xác nhận theo workflow hiện hành mới trả quyền. Trạng thái là in-process (không xuyên restart), không phải safety-rated interlock hay kiểm chứng đang giữ quân. Khi không thể kiểm tra thiết bị, giữ chặn; không tự reset/khởi động lại để bỏ chặn.
 
 C02 driver SUSGRIP, C01 UR3eDriver, C07 executor, C08 authority và C09 camera không đổi. `app.py`, `HardwareCycle`, `SupervisedGameBridge` giữ caller/lock và các điều kiện manual/game hiện có; R04/R05/B02/B05 chưa đóng. PickPlace.preview, PrecisionPreview.plan và Reachability.run đều mở RTDEControl để truy vấn, vì vậy chưa coi preview là RTDEReceive thuần túy; không gỡ guard khi chưa có chứng minh thay thế. Camera vẫn chia sẻ work_lock. Không đổi giao thức, cấu hình vật lý, mapping, setup/startup hoặc UI.
 
 E11: người dùng báo T03.01 hoạt động ổn. E12: 13 test bước 1 chạy lại trên nền, 23/23 trên candidate bằng fake driver + stub import; chưa full suite/Windows/thiết bị, chưa đạt toàn bộ G04, T12 chặn. Báo cáo chi tiết `docs/tracking/history/T03_02/README.md`. Workbook T02 là snapshot STALE. Gói cập nhật dùng lại update.bat, _update/ tạm; GitHub chỉ nhận source/docs sau kiểm tra, không đưa _update/ hay bộ test riêng.
+
+## 13. Delta T03.03 (candidate trên nền d80d341c792e64f118d9597febeae04964d43e16)
+
+T03.02 đã có trên main; E13 người dùng báo phần mềm vẫn chạy bình thường. T03.03: sáu callback native preview/khảo sát trong app.py kiểm tra game reserved dưới work_lock; SupervisedGameBridge từ chối ARM khi work_lock bận thay vì chờ trên luồng nhận WebSocket, kiểm tra socket hiện hành trước/sau blockers. Không đổi driver, chuyển động, xác nhận vật lý, authority, camera hay thông số. Không thêm checkbox. Khóa vẫn trong một process. Các thao tác dữ liệu thuần túy vẫn giữ luồng hiện có; không thay xác nhận vì chưa đủ căn cứ vật lý. E14 xem history/T03_03/. Kiến trúc C01–C14, luồng camera, game, hiệu chuẩn và startup không đổi ngoài hai file trên. T03 chưa hoàn tất; T12 chặn; Excel STALE.
+
+E14: 35/35 test T03 đạt trên candidate (23 cũ + 12 mới); baseline có 10 failure assertions gồm 4 test ARM và 6 subtest callback. Bridge full module khớp blob; app chỉ kiểm thử 6 function trích từ GitHub, không phải full app. Không kết nối thiết bị.

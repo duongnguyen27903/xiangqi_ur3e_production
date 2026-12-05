@@ -18,3 +18,7 @@ Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để bi�
 G04: E10 kiểm thử 13/13 trên mock riêng hai module. Chưa kiểm chứng toàn bộ caller, camera độc lập và tích hợp; G04 vẫn chưa đạt. T12 vẫn chặn.
 
 G04 update (E11/E12): T03.01 được người dùng báo hoạt động ổn, không đồng nghĩa G04 toàn bộ đạt. T03.02 23/23 fake-driver test, bao gồm tranh chấp lock và đường lỗi; chưa kiểm thử integration/full suite/camera độc lập/cross-process. G04 vẫn chưa đạt toàn bộ, T12 chặn.
+
+G04: E13 xác nhận vận hành T03.02; E14 kiểm thử logic quyền game/manual. Chưa đạt đầy đủ; camera độc lập T08, chưa full suite/cross-process. T12 chặn.
+
+E14: 35/35 test T03 đạt trên candidate (23 cũ + 12 mới); baseline có 10 failure assertions gồm 4 test ARM và 6 subtest callback. Bridge full module khớp blob; app chỉ kiểm thử 6 function trích từ GitHub, không phải full app. Không kết nối thiết bị.

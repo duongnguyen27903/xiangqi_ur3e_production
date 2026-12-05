@@ -1,0 +1,194 @@
+=== Candidate T03 tests ===
+test_ack_without_pending_cannot_clear_uncertainty (test_t03_02_fault_paths.FaultPaths.test_ack_without_pending_cannot_clear_uncertainty) ... ok
+test_command_acknowledged_after_valid_report (test_t03_02_fault_paths.FaultPaths.test_command_acknowledged_after_valid_report) ... ok
+test_failed_connect_cleanup_retains_uncertainty (test_t03_02_fault_paths.FaultPaths.test_failed_connect_cleanup_retains_uncertainty) ... ok
+test_failed_disconnect_prevents_new_write (test_t03_02_fault_paths.FaultPaths.test_failed_disconnect_prevents_new_write) ... ok
+test_failed_unverified_close_prevents_new_write (test_t03_02_fault_paths.FaultPaths.test_failed_unverified_close_prevents_new_write) ... ok
+test_lost_normal_mode_after_command_blocks_retry (test_t03_02_fault_paths.FaultPaths.test_lost_normal_mode_after_command_blocks_retry) ... ok
+test_pending_command_only_in_hardware_session (test_t03_02_fault_paths.FaultPaths.test_pending_command_only_in_hardware_session) ... ok
+test_report_failure_retains_uncertainty (test_t03_02_fault_paths.FaultPaths.test_report_failure_retains_uncertainty) ... ok
+test_simulated_close_does_not_block_arm (test_t03_02_fault_paths.FaultPaths.test_simulated_close_does_not_block_arm) ... ok
+test_unverified_hardware_close_blocks_even_without_command (test_t03_02_fault_paths.FaultPaths.test_unverified_hardware_close_blocks_even_without_command) ... ok
+test_arm_blockers_preserved (test_t03_03_ownership.TestGameOwnership.test_arm_blockers_preserved) ... ok
+test_arm_idle_and_disarm (test_t03_03_ownership.TestGameOwnership.test_arm_idle_and_disarm) ... ok
+test_busy_arm_returns_without_waiting (test_t03_03_ownership.TestGameOwnership.test_busy_arm_returns_without_waiting) ... ok
+test_lock_released_after_blocker_exception (test_t03_03_ownership.TestGameOwnership.test_lock_released_after_blocker_exception) ... ok
+test_network_request_never_executes (test_t03_03_ownership.TestGameOwnership.test_network_request_never_executes) ... ok
+test_pending_arm_does_not_clear_pending (test_t03_03_ownership.TestGameOwnership.test_pending_arm_does_not_clear_pending) ... ok
+test_reconnect_during_blockers (test_t03_03_ownership.TestGameOwnership.test_reconnect_during_blockers) ... ok
+test_stale_socket_does_not_arm_or_send (test_t03_03_ownership.TestGameOwnership.test_stale_socket_does_not_arm_or_send) ... ok
+test_idle_preserves_native_queries (test_t03_03_ownership.TestManualCallbacks.test_idle_preserves_native_queries) ... ok
+test_precision_gripper_guard_preserved (test_t03_03_ownership.TestManualCallbacks.test_precision_gripper_guard_preserved) ... ok
+test_publishing_still_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_publishing_still_blocks_all_six) ... ok
+test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) ... ok
+test_application_lock_excludes_active_gripper_write (test_t03_resource_manager.ResourceManagerTests.test_application_lock_excludes_active_gripper_write) ... ok
+test_close_preserves_uncertainty_and_disallows_simulation (test_t03_resource_manager.ResourceManagerTests.test_close_preserves_uncertainty_and_disallows_simulation) ... ok
+test_confirmation_publish_and_stationary_gates (test_t03_resource_manager.ResourceManagerTests.test_confirmation_publish_and_stationary_gates) ... ok
+test_connect_inspection_failure_leaves_state_unconnected (test_t03_resource_manager.ResourceManagerTests.test_connect_inspection_failure_leaves_state_unconnected) ... ok
+test_direct_gripper_action_waits_for_application_lock (test_t03_resource_manager.ResourceManagerTests.test_direct_gripper_action_waits_for_application_lock) ... ok
+test_disconnect_failure_does_not_release (test_t03_resource_manager.ResourceManagerTests.test_disconnect_failure_does_not_release) ... ok
+test_duplicate_session_rejected (test_t03_resource_manager.ResourceManagerTests.test_duplicate_session_rejected) ... ok
+test_hardware_connect_is_read_only_and_blocks_arm (test_t03_resource_manager.ResourceManagerTests.test_hardware_connect_is_read_only_and_blocks_arm) ... ok
+test_shared_reentrant_lock (test_t03_resource_manager.ResourceManagerTests.test_shared_reentrant_lock) ... ok
+test_simulation_does_not_block_arm (test_t03_resource_manager.ResourceManagerTests.test_simulation_does_not_block_arm) ... ok
+test_standalone_constructor_compatible (test_t03_resource_manager.ResourceManagerTests.test_standalone_constructor_compatible) ... ok
+test_timeout_sticky_no_retry (test_t03_resource_manager.ResourceManagerTests.test_timeout_sticky_no_retry) ... ok
+test_wrong_owner_cannot_mutate (test_t03_resource_manager.ResourceManagerTests.test_wrong_owner_cannot_mutate) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 0.111s
+
+OK
+=== Baseline T03 tests ===
+test_ack_without_pending_cannot_clear_uncertainty (test_t03_02_fault_paths.FaultPaths.test_ack_without_pending_cannot_clear_uncertainty) ... ok
+test_command_acknowledged_after_valid_report (test_t03_02_fault_paths.FaultPaths.test_command_acknowledged_after_valid_report) ... ok
+test_failed_connect_cleanup_retains_uncertainty (test_t03_02_fault_paths.FaultPaths.test_failed_connect_cleanup_retains_uncertainty) ... ok
+test_failed_disconnect_prevents_new_write (test_t03_02_fault_paths.FaultPaths.test_failed_disconnect_prevents_new_write) ... ok
+test_failed_unverified_close_prevents_new_write (test_t03_02_fault_paths.FaultPaths.test_failed_unverified_close_prevents_new_write) ... ok
+test_lost_normal_mode_after_command_blocks_retry (test_t03_02_fault_paths.FaultPaths.test_lost_normal_mode_after_command_blocks_retry) ... ok
+test_pending_command_only_in_hardware_session (test_t03_02_fault_paths.FaultPaths.test_pending_command_only_in_hardware_session) ... ok
+test_report_failure_retains_uncertainty (test_t03_02_fault_paths.FaultPaths.test_report_failure_retains_uncertainty) ... ok
+test_simulated_close_does_not_block_arm (test_t03_02_fault_paths.FaultPaths.test_simulated_close_does_not_block_arm) ... ok
+test_unverified_hardware_close_blocks_even_without_command (test_t03_02_fault_paths.FaultPaths.test_unverified_hardware_close_blocks_even_without_command) ... ok
+test_arm_blockers_preserved (test_t03_03_ownership.TestGameOwnership.test_arm_blockers_preserved) ... ok
+test_arm_idle_and_disarm (test_t03_03_ownership.TestGameOwnership.test_arm_idle_and_disarm) ... ok
+test_busy_arm_returns_without_waiting (test_t03_03_ownership.TestGameOwnership.test_busy_arm_returns_without_waiting) ... FAIL
+test_lock_released_after_blocker_exception (test_t03_03_ownership.TestGameOwnership.test_lock_released_after_blocker_exception) ... ok
+test_network_request_never_executes (test_t03_03_ownership.TestGameOwnership.test_network_request_never_executes) ... ok
+test_pending_arm_does_not_clear_pending (test_t03_03_ownership.TestGameOwnership.test_pending_arm_does_not_clear_pending) ... FAIL
+test_reconnect_during_blockers (test_t03_03_ownership.TestGameOwnership.test_reconnect_during_blockers) ... FAIL
+test_stale_socket_does_not_arm_or_send (test_t03_03_ownership.TestGameOwnership.test_stale_socket_does_not_arm_or_send) ... FAIL
+test_idle_preserves_native_queries (test_t03_03_ownership.TestManualCallbacks.test_idle_preserves_native_queries) ... ok
+test_precision_gripper_guard_preserved (test_t03_03_ownership.TestManualCallbacks.test_precision_gripper_guard_preserved) ... ok
+test_publishing_still_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_publishing_still_blocks_all_six) ... ok
+test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) ... 
+  test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) (name='corner_plan') ... FAIL
+  test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) (name='grid_run') ... FAIL
+  test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) (name='grid_cycle') ... FAIL
+  test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) (name='reach_scan') ... FAIL
+  test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) (name='preview_grasp') ... FAIL
+  test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) (name='preview_precision') ... FAIL
+test_application_lock_excludes_active_gripper_write (test_t03_resource_manager.ResourceManagerTests.test_application_lock_excludes_active_gripper_write) ... ok
+test_close_preserves_uncertainty_and_disallows_simulation (test_t03_resource_manager.ResourceManagerTests.test_close_preserves_uncertainty_and_disallows_simulation) ... ok
+test_confirmation_publish_and_stationary_gates (test_t03_resource_manager.ResourceManagerTests.test_confirmation_publish_and_stationary_gates) ... ok
+test_connect_inspection_failure_leaves_state_unconnected (test_t03_resource_manager.ResourceManagerTests.test_connect_inspection_failure_leaves_state_unconnected) ... ok
+test_direct_gripper_action_waits_for_application_lock (test_t03_resource_manager.ResourceManagerTests.test_direct_gripper_action_waits_for_application_lock) ... ok
+test_disconnect_failure_does_not_release (test_t03_resource_manager.ResourceManagerTests.test_disconnect_failure_does_not_release) ... ok
+test_duplicate_session_rejected (test_t03_resource_manager.ResourceManagerTests.test_duplicate_session_rejected) ... ok
+test_hardware_connect_is_read_only_and_blocks_arm (test_t03_resource_manager.ResourceManagerTests.test_hardware_connect_is_read_only_and_blocks_arm) ... ok
+test_shared_reentrant_lock (test_t03_resource_manager.ResourceManagerTests.test_shared_reentrant_lock) ... ok
+test_simulation_does_not_block_arm (test_t03_resource_manager.ResourceManagerTests.test_simulation_does_not_block_arm) ... ok
+test_standalone_constructor_compatible (test_t03_resource_manager.ResourceManagerTests.test_standalone_constructor_compatible) ... ok
+test_timeout_sticky_no_retry (test_t03_resource_manager.ResourceManagerTests.test_timeout_sticky_no_retry) ... ok
+test_wrong_owner_cannot_mutate (test_t03_resource_manager.ResourceManagerTests.test_wrong_owner_cannot_mutate) ... ok
+
+======================================================================
+FAIL: test_busy_arm_returns_without_waiting (test_t03_03_ownership.TestGameOwnership.test_busy_arm_returns_without_waiting)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t03_03/assets/tests/test_t03_03_ownership.py", line 37, in test_busy_arm_returns_without_waiting
+    self.assertTrue(done.wait(1),'ARM waited for work_lock')
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : ARM waited for work_lock
+
+======================================================================
+FAIL: test_pending_arm_does_not_clear_pending (test_t03_03_ownership.TestGameOwnership.test_pending_arm_does_not_clear_pending)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t03_03/assets/tests/test_t03_03_ownership.py", line 46, in test_pending_arm_does_not_clear_pending
+    self.bridge.pending={'taskId':'t'};self.bridge.cancel.set();self.msg('ARM_ROBOT_CONTROLLER');self.assertEqual(self.bridge.pending,{'taskId':'t'});self.assertTrue(self.bridge.cancel.is_set());self.assertFalse(self.bridge.armed)
+                                                                                                                                                      ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_reconnect_during_blockers (test_t03_03_ownership.TestGameOwnership.test_reconnect_during_blockers)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t03_03/assets/tests/test_t03_03_ownership.py", line 44, in test_reconnect_during_blockers
+    self.msg('ARM_ROBOT_CONTROLLER');self.assertFalse(self.bridge.armed);self.assertEqual([m['type'] for m in replacement.messages],['HELLO'])
+                                                                         ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['HELLO', 'ROBOT_ARM_FAILED'] != ['HELLO']
+
+First list contains 1 additional elements.
+First extra element 1:
+'ROBOT_ARM_FAILED'
+
+- ['HELLO', 'ROBOT_ARM_FAILED']
++ ['HELLO']
+
+======================================================================
+FAIL: test_stale_socket_does_not_arm_or_send (test_t03_03_ownership.TestGameOwnership.test_stale_socket_does_not_arm_or_send)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t03_03/assets/tests/test_t03_03_ownership.py", line 41, in test_stale_socket_does_not_arm_or_send
+    other=Socket();self.msg('ARM_ROBOT_CONTROLLER',ws=other);self.assertFalse(self.bridge.armed);self.assertEqual(self.ws.messages,[]);self.bridge.blockers.assert_not_called()
+                                                                                                 ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'type': 'ROBOT_ARM_FAILED', 'message': 'Bridge busy/disconnected'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'type': 'ROBOT_ARM_FAILED', 'message': 'Bridge busy/disconnected'}
+
+- [{'message': 'Bridge busy/disconnected', 'type': 'ROBOT_ARM_FAILED'}]
++ []
+
+======================================================================
+FAIL: test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) (name='corner_plan')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t03_03/assets/tests/test_t03_03_ownership.py", line 73, in check
+    self.assertEqual(target.call_count,expect)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) (name='grid_run')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t03_03/assets/tests/test_t03_03_ownership.py", line 73, in check
+    self.assertEqual(target.call_count,expect)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) (name='grid_cycle')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t03_03/assets/tests/test_t03_03_ownership.py", line 73, in check
+    self.assertEqual(target.call_count,expect)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) (name='reach_scan')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t03_03/assets/tests/test_t03_03_ownership.py", line 73, in check
+    self.assertEqual(target.call_count,expect)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) (name='preview_grasp')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t03_03/assets/tests/test_t03_03_ownership.py", line 73, in check
+    self.assertEqual(target.call_count,expect)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_reserved_blocks_all_six (test_t03_03_ownership.TestManualCallbacks.test_reserved_blocks_all_six) (name='preview_precision')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t03_03/assets/tests/test_t03_03_ownership.py", line 73, in check
+    self.assertEqual(target.call_count,expect)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+----------------------------------------------------------------------
+Ran 35 tests in 1.122s
+
+FAILED (failures=10)
+=== Updater ===
+PASS: one-file transaction, rollback, mismatch refusal. No full checkout.

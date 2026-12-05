@@ -22,3 +22,11 @@ Người dùng báo “các thành phần vẫn hoạt động ổn”; GitHub m
 
 ## E12 — T03.02 (2026-12-05)
 Nền 66b6a37. AST 2 module; 13/13 test T03.01 trên nền, 23/23 test trên candidate bằng fake driver/stub import. Đối chiếu blob nguồn và manifest ZIP dev. Rà soát app/HardwareCycle/game/preview từ GitHub, không chạy integration. Terminal không clone được toàn tree; chưa full suite/Windows/thiết bị. Xem history/T03_02/.
+
+## E13 — T03.02
+Người dùng báo phần mềm vẫn chạy bình thường; main d80d341c792e64f118d9597febeae04964d43e16.
+
+## E14 — T03.03
+Xem history/T03_03/README.md và test_result.log; kiểm thử cô lập, không có thiết bị.
+
+E14: 35/35 test T03 đạt trên candidate (23 cũ + 12 mới); baseline có 10 failure assertions gồm 4 test ARM và 6 subtest callback. Bridge full module khớp blob; app chỉ kiểm thử 6 function trích từ GitHub, không phải full app. Không kết nối thiết bị.

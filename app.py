@@ -667,7 +667,7 @@ def corner_output(result):
 def corner_plan(p,z,speed,joint_speed,publishing):
     with work_lock:
         board_test.clear();corner_test.clear();hover.last_reached=None
-        result={'error':'Tắt gửi trạng thái vào game trước khi lập tuyến.'} if publishing else corner_test.plan(p,z,speed,joint_speed=joint_speed)
+        result={'error':'Tắt gửi trạng thái vào game và DISARM trước khi lập tuyến.'} if publishing or game_bridge.reserved() else corner_test.plan(p,z,speed,joint_speed=joint_speed)
         return corner_output(result)
 
 
@@ -770,7 +770,7 @@ def grid_run(cell,z,speed,joint_speed,publishing,home=False):
         hover.last_reached=None
         corner_test.clear()
         board_test.clear()
-        if publishing: result={'error':'Tắt gửi trạng thái vào game trước khi lập tuyến.'}
+        if publishing or game_bridge.reserved(): result={'error':'Tắt gửi trạng thái vào game và DISARM trước khi lập tuyến.'}
         else: result=board_test.plan(cell,z,speed,home=home,joint_speed=joint_speed)
         return grid_plan_output(result)
 
@@ -783,7 +783,7 @@ def grid_cycle(cell,dest,z,speed,joint_speed,publishing):
         hover.last_reached=None
         corner_test.clear()
         board_test.clear()
-        if publishing: result={'error':'Tắt gửi trạng thái vào game trước khi lập tuyến.'}
+        if publishing or game_bridge.reserved(): result={'error':'Tắt gửi trạng thái vào game và DISARM trước khi lập tuyến.'}
         else: result=board_test.plan(cell,z,speed,destination=dest,joint_speed=joint_speed)
         return grid_plan_output(result)
 
@@ -847,7 +847,7 @@ def reach_view(height,cell):
 
 def reach_scan(height,cell,publishing,progress=gr.Progress()):
     with work_lock:
-        if publishing: return "",{}, {'error':'Tắt gửi trạng thái vào game trước khi khảo sát.'},[]
+        if publishing or game_bridge.reserved(): return "",{}, {'error':'Tắt gửi trạng thái vào game và DISARM trước khi khảo sát.'},[]
         try:
             data=reachability.run(lambda n,total:progress(n/total,desc=f"Đang truy vấn {n}/{total} pose (không chuyển động)"))
             table,detail=reachability.render(data,height,cell)
@@ -1042,7 +1042,7 @@ def preview_grasp(src,dst,ok,publishing,use_snapshot=False,diameter=PIECE_DIAMET
     with work_lock:
         board_test.clear();corner_test.clear()
         try:
-            if publishing:raise ValueError('Tắt gửi game trước khi lập tuyến.')
+            if publishing or game_bridge.reserved():raise ValueError('Tắt gửi game và DISARM trước khi lập tuyến.')
             snapshot=inspect_yolo(src,dst)[1] if use_snapshot else None
             data=pick_place.preview(src,dst,ok,snapshot,diameter,correct_xy)
             review=review_cycle(pick_place,data) if data.get('stage')=='preview_ready' else None
@@ -1067,7 +1067,7 @@ def preview_grasp(src,dst,ok,publishing,use_snapshot=False,diameter=PIECE_DIAMET
 def preview_precision(cell,z,opening,diameter,use_snapshot,publishing):
     with work_lock:
         board_test.clear();corner_test.clear()
-        if publishing:return "Tắt gửi game trước khi xem trước.",{}
+        if publishing or game_bridge.reserved():return "Tắt gửi game và DISARM trước khi xem trước.",{}
         if gripper.blocks_arm():return "Ngắt phiên tay gắp độc lập sau khi xác nhận rỗng.",{}
         other='E5' if cell!='E5' else 'E4'
         snapshot=inspect_yolo(cell,other)[1] if use_snapshot else None

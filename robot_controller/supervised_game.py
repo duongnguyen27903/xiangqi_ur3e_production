@@ -151,15 +151,28 @@ class SupervisedGameBridge:
             elif kind == 'BOARD_STATE':
                 with self.lock: self.state = data
             elif kind == 'ARM_ROBOT_CONTROLLER':
-                # ARM is a game-session permission only, not opening RTDEControl.
-                with self.cycle.work_lock:
+                # ARM reserves a game session, not RTDEControl. Never queue ARM
+                # behind a long manual operation on the WebSocket receive thread.
+                if not self.cycle.work_lock.acquire(blocking=False):
+                    with self.lock:
+                        if self.ws is ws:
+                            self.send({'type':'ROBOT_ARM_FAILED','message':'Thiết bị đang bận; thử ARM lại khi tác vụ kết thúc.'})
+                    return
+                try:
+                    with self.lock:
+                        if self.ws is not ws:
+                            return
                     reasons = self.blockers()
                     with self.lock:
-                        if reasons or self.active or self.ws is not ws:
-                            self.send({'type':'ROBOT_ARM_FAILED','message':'; '.join(reasons) or 'Bridge busy/disconnected'})
+                        if self.ws is not ws:
+                            return
+                        if reasons or self.active or self.pending is not None:
+                            self.send({'type':'ROBOT_ARM_FAILED','message':'; '.join(reasons) or 'Bridge busy'})
                         else:
                             self.cancel.clear(); self.armed = True
                             self.send({'type':'ROBOT_ARMED','armed':True})
+                finally:
+                    self.cycle.work_lock.release()
             elif kind in ('DISARM_ROBOT_CONTROLLER','STOP_ROBOT_MOTION'):
                 with self.lock:
                     self.cancel.set(); self.armed = False; self.pending = None

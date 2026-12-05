@@ -23,3 +23,6 @@ T03 bước 1: R04/R05 vẫn mở. Tập trung quyền sở hữu khóa; chưa t
 ## T03.02 (review)
 - R04/R05: vẫn mở; không gỡ blocks_arm/publishing/reserved; PickPlace.preview, PrecisionPreview.plan, Reachability.run đều dùng RTDEControl. Không suy diễn preview không motion thành an toàn khi mở control đồng thời.
 - R14 (P0, candidate): trạng thái phiên có thể bị giải phóng trong cùng tiến trình qua close không xác minh, lỗi cleanup hoặc phản hồi chưa đủ; T03.02 giữ uncertain và kiểm command_pending. E12 mock 23/23; chưa nghiệm thu thực tế. Không coi giữ cờ phần mềm là interlock hoặc trạng thái xuyên restart.
+
+## T03.03
+R15 (candidate): native preview/khảo sát thiếu kiểm reserved; ARM chờ work_lock trên luồng nhận WebSocket. E14 kiểm thử nhánh logic; chưa tích hợp. R04/R05 còn mở.

@@ -20,3 +20,5 @@ Quy trình bàn giao: ZIP cập nhật giải nén tại root, dùng lại updat
 Workbook `V8_Project_Tracker_T02_accepted.xlsx` hiện là snapshot T02 accepted, STALE đối với T03. Markdown ghi nhận bước 1 hoạt động ổn theo E11, bước 2 candidate; chưa đồng bộ workbook.
 
 T03.02: đọc SYSTEM_DESCRIPTION.md, PROJECT_STATE.md và history/T03_02/. _update/ là staging tạm, không thuộc GitHub Production; .gitignore bổ sung quy tắc. File đã track không tự biến mất khi thêm ignore, dọn riêng khi đồng bộ nếu cần. Giữ backup ngoài root. Bộ test riêng xem development_assets.md.
+
+T03.03: T03.02 được báo vận hành bình thường; T03.03 candidate. Workbook T02 STALE. D10 phân loại nguồn guard; D11 giữ ZIP staging và update.bat duy nhất.

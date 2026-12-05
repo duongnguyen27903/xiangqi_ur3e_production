@@ -23,3 +23,8 @@ D10 là phụ lục tracking, chưa đồng bộ vào workbook. Không thay đ�
 
 ## Rà soát T03.02 (66b6a37)
 B02: `PickPlace.preview`, `PrecisionPreview.plan` và `Reachability.run` mở RTDEControl, không chỉ RTDEReceive. Chưa đủ căn cứ để gỡ điều kiện chặn phiên thật hoặc chuẩn hóa mọi trường hợp; giữ guard, tiếp tục T03/T06/T07. B05: quyền game/manual vẫn dùng reserved, publishing và work_lock; camera dùng cùng khóa. Không bỏ xác nhận. T03.02 chỉ xử lý lỗi phiên và acknowledgement, không mở rộng quyền chuyển động. E12 kiểm thử mock, không phải chứng nhận an toàn.
+
+## D10 — làm rõ căn cứ điều kiện chặn (T03.03)
+Theo yêu cầu người dùng 05/12/2026, không tự đặt điều kiện thủ tục hoặc trình bày điều kiện dự án như yêu cầu hãng. Phân loại từng guard: (1) yêu cầu thiết bị/nhà sản xuất, ghi model, firmware, tài liệu và mục; (2) yêu cầu đánh giá rủi ro ứng dụng do người tích hợp xác minh; (3) bất biến phần mềm (quyền sở hữu, tính nhất quán, không lệnh đồng thời), ghi caller và test; (4) thủ tục UI, bỏ/gộp khi chứng minh không ảnh hưởng 1–3. Chưa rõ căn cứ: đánh dấu chưa xác minh, không gỡ bảo vệ có thể ảnh hưởng chuyển động khi chưa có đánh giá. Không thêm điều kiện nghiệm thu vô căn cứ. Universal Robots yêu cầu trách nhiệm đánh giá rủi ro hệ tích hợp: https://www.universal-robots.com/manuals/EN/HTML/SW10_10/Content/prod-usr-man/complianceUR3e/H_g5_sections/safety_g5/integrat_valid.htm ; https://www.universal-robots.com/articles/ur/safety/safety-faq/ . Chưa xác minh phiên bản PolyScope/SUSGRIP tại lab. Không dùng tài liệu chung để suy diễn ngưỡng cụ thể.
+
+B05: native planning mở RTDEControl; kiểm game reservation là bất biến software, không phải yêu cầu firmware. Không loại bỏ xác nhận vật lý hoặc authority. B02 chưa giải quyết.
