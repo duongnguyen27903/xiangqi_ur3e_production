@@ -1,104 +1,26 @@
 from pathlib import Path
-import ast, hashlib, json, os, shutil, subprocess, sys, tempfile, time
+import hashlib, json, os, shutil, subprocess, sys, tempfile
 
-BASE='c0db1168cfca4cc80408ac518d00e08deea17351'
+BASE='ba291735c61245dbf085c785028a13cd2ef2a6ee'
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent
-BACKUP=ROOT/'.git'/'t07_08_09_backup'
-BLOBS={
-'app.py':'986fb842b003e04df93456ef9d78c1a5bb96966a',
-'robot_controller/hardware_cycle.py':'78934607120c077c3c07bd9fe765991b8511a7cf',
-'robot_controller/supervised_game.py':'269b9e5a0f8ab0a2341cd49776ff6e6f84475b7e',
-'robot_controller/piece_spec.py':'b90a17689071cbb570effb25b74d2bfeaca17980',
-'robot_controller/precision_model.py':'2cabefb5fea4215aa8c3b3ea5a254480dc52d170',
-'ROADMAP.md':'1745a85ac1a6660531618d11c215568bc94494ca',
-'PROJECT_STATE.md':'7e1ec5490159329f228c6921e49fde92fa636bfd',
-'ARCHITECTURE.md':'cbc8ddc4b96fa3026c2830d6b2319f393f88db28',
-'SYSTEM_DESCRIPTION.md':'0a1554333a45079f09d2763813f16724b6c3adfd',
-'CHANGELOG.md':'aae988689e3cdf4102ada2b6ee9677fdd09a464d',
-'docs/tracking/decisions.md':'c3c602671727ad9ac39ac1244fc41b3b0455fdff',
-'docs/tracking/issues.md':'299386b4c28bbf84b378609bbb2ae05bbc1a65c4',
-'docs/tracking/acceptance.md':'f89e3c886dcbd51c941d587b626577eee3ecefe0',
-'docs/tracking/development_assets.md':'6641a7a78c504d9f70b98d44b309821ab800c9a4',
-'docs/tracking/journal.md':'512b56981c3972da82b164f58dd0509bdec957cd',
-}
-READ_ONLY={
-'AGENTS.md':'a4d8a94e54d959dab2ba54656764d143f3f41a68',
-'robot_controller/route_plan.py':'26dbd1e30b4e328976510893e9cf3869cb7db588',
-'robot_controller/resource_manager.py':'124358783847ac49a3522a562a32eb21a4573aa2',
-'robot_controller/gripper_session.py':'13a66429b27553e6825314c971635e9b45e19c7b',
-'robot_controller/pick_place.py':'ce52e4d7076a781bded72e005e0640978925e93a',
-'robot_controller/motion_cycle.py':'881d8e3bcbab3cbcc51db20a90e95862d69f5083',
-'vision/fixed_camera.py':'a59d13073d301751d158ee7698cbbe983f020686',
-'vision/base_registration.py':'fa4f0639c7c0faaada132f7a0b53497bcd0f98af',
-'calibration_store.py':'52bd5ad4b030486d6aa9aee66257725e692b99f7',
-'robot_controller/proxy_geometry.py':'947d7d412452b38323e1d71ca27498ad628b7848',
-'config/board_test.yaml':'333bdcdc4baa1515f9bf0b346051199333bed8c0',
-'config/project_datum.json':'8ddd025c73eacb3e48b396edd6b6ea35631dbe67',
-}
-NEW={'robot_controller/safety_service.py':'safety_service.py','vision/service.py':'vision_service.py'}
-REPORT='''\n\n## T07–T09 — partial candidate (05/12/2026)\nBase GitHub main `c0db1168cfca4cc80408ac518d00e08deea17351` (T05+T06); last full accepted T02.\n- T07: `robot_controller/safety_service.py` owns admission, device profile and reviewed-route structural/endpoints contract. Existing route provider remains required; no provider supplied, no promotion of preview. No guard removed.\n- T08: `vision/service.py` stores raw camera frames independently of robot work_lock, copy-on-read and monotonic freshness. Busy path returns raw-only preview and suppresses game publishing; registered inference/calibration remain serialized. Not full independent registered recognition; G04/R04 remain open.\n- T09: `hardware_cycle.py` owns `PickPlaceService` (legacy alias `HardwareCycle`); service API has no UI/game/test imports. Storage uses calibration_store.write_mapping. Game bridge optional local invalidation callback replaces obsolete `pp.board.clear()` (T06 no longer injects BoardTest). No automatic retry/Home added. Existing runtime still blocked if independent reviewed route provider absent.\n- Operator update: piece diameter 36 mm (was 37), height 10 mm, TCP 175 mm at fingertips, reference plane 5.75 mm. Diagnostic finger box tip aligned to TCP; existing capsule proxy retained, not a validated envelope or physical motion permission. No configuration, calibration files, or actual motion parameters rewritten. T12/R01 remain blocked.\n- Verification: package has local Git blob checks, anchored transforms, Python compile before writes, backups and rollback. No clone/full regression/Windows/real devices. Additional isolated tests supplied separately; not startup dependencies. Excel STALE. No commit/push.\n'''
+BACKUP=ROOT/'.git'/'t07_09_hf02_backup'
+BLOBS={'robot_controller/precision_model.py': '2f7ab5f06611e909f9814647559f144f26ffa1e1', 'robot_controller/pick_place.py': 'ce52e4d7076a781bded72e005e0640978925e93a', 'ROADMAP.md': '5256f4ebfea0487e5a917cbd4f247af7dbe6f14f', 'PROJECT_STATE.md': '150fb571a8dc3eee80b13824fad9f137f377acdd', 'ARCHITECTURE.md': '375ed9f8a1ba9d1bfbddb654ec00ac23a88a56c7', 'SYSTEM_DESCRIPTION.md': '063e8cf002a5352999cc9ea4f9ae8d6f20c65dde', 'CHANGELOG.md': '068957748d47e2942fb8657300ace24a8d36117a', 'docs/tracking/decisions.md': '36289ff1bafb8a88e7147488764af9a8e1f79f1d', 'docs/tracking/issues.md': '7b02a208350f08bc1e4bfa530459f1af26340aa6', 'docs/tracking/acceptance.md': 'ef8ca636cb610ae70227f7459354471db45aa20d', 'docs/tracking/development_assets.md': '616f7e3798a61f399b141f7b42210761ce4baf68', 'docs/tracking/journal.md': '048085c9838357c0a7dcac4a3a60ca9cf1c68b8b'}
+READ_ONLY={'AGENTS.md': 'a4d8a94e54d959dab2ba54656764d143f3f41a68', 'robot_controller/nominal_kinematics.py': '3fb07d63f0e6312821401e6621b43731cb54b90d', 'robot_controller/proxy_geometry.py': '947d7d412452b38323e1d71ca27498ad628b7848', 'robot_controller/piece_spec.py': 'f704ba913b45bd214185458f18dcecf5f65047bc', 'robot_controller/precision_preview.py': '5e6aa3eb1657db9f991aabbc17b294485c414cf0', 'robot_controller/cycle_preview.py': '0766734a4b8fb0facd61ac570d367e05ad1b91d9', 'robot_controller/safety_service.py': '5ef9e1991046754d1197acbd31be3e28faa19818', 'robot_controller/hardware_cycle.py': '773f6cecad062e061be048a9b903490356413c0e', 'robot_controller/route_plan.py': '26dbd1e30b4e328976510893e9cf3869cb7db588', 'vision/contact_reference.py': '8e434488dc3b8e75d0ada90f23ce9b6051d42fb7', 'config/board_test.yaml': '333bdcdc4baa1515f9bf0b346051199333bed8c0', 'config/project_datum.json': '8ddd025c73eacb3e48b396edd6b6ea35631dbe67'}
+NEW={"docs/tracking/history/T07_09_HF02/test_result.log":"test_result.log"}
+CHANGES={'robot_controller/precision_model.py': [("           'validated':False}", "           'held_piece_model':'circular cylinder; nominal bottom at TCP; tool-local center -height/2',\n           'held_transform_basis':'operator-declared geometry; not a measured grasp transform',\n           'validated':False}"), ('def box_gap(a,b):', 'def nominal_held_center(height):\n    """Tool-local center of upright cylinder, TCP at bottom, tool +Z down.\n\n    Operator-declared geometry, not a measured grasp transform.\n    Translation in metres. No execution permission.\n    """\n    h=float(height)\n    if not math.isfinite(h) or not 0<h<=.1:\n        raise ValueError(\'Invalid held piece height\')\n    return np.array([0.,0.,-h/2])\n\n\ndef cylinder_bounds(T, center, radius, height):\n    """Exact axis-aligned envelope of a rigid circular cylinder along local Z.\n\n    Pairwise AABB gaps remain conservative diagnostics, not exact collision tests.\n    """\n    T=np.asarray(T,float); center=np.asarray(center,float)\n    r,h=float(radius),float(height)\n    if (T.shape!=(4,4) or center.shape!=(3,) or not np.isfinite(T).all()\n            or not np.isfinite(center).all() or not math.isfinite(r)\n            or not math.isfinite(h) or r<=0 or h<=0):\n        raise ValueError(\'Invalid cylinder geometry\')\n    R=T[:3,:3]\n    if not np.allclose(R.T@R,np.eye(3),atol=1e-8,rtol=0) or not np.isclose(np.linalg.det(R),1.,atol=1e-8,rtol=0):\n        raise ValueError(\'Cylinder transform must be a proper rotation\')\n    c=R@center+T[:3,3]\n    half=r*np.hypot(R[:,0],R[:,1])+h/2*np.abs(R[:,2])\n    return c-half,c+half\n\n\ndef box_gap(a,b):'), ("            T=frames(q)[-1]; size=[2*held.radius,2*held.radius,held.height]\n            # Approximate piece centre at TCP; actual held offset still unknown.\n            carried=box_bounds(T,[0,0,0] if held_center_local is None else held_center_local,size);gaps.append((float(carried[0][2]-self.floor),'held/table'))", "            T=frames(q)[-1]\n            center=nominal_held_center(held.height) if held_center_local is None else held_center_local\n            carried=cylinder_bounds(T,center,held.radius,held.height)\n            gaps.append((float(carried[0][2]-self.floor),'held/table'))")], 'robot_controller/pick_place.py': [('scene_from_snapshot, Piece, supported_piece_center_hypothesis', 'scene_from_snapshot, Piece, supported_piece_center_hypothesis, nominal_held_center'), ("        if 'preview_compatibility' in data:\n            log['preview_compatibility'] = data['preview_compatibility']", "        # Report both references; do not silently replace the measured plane,\n        # rewrite the taught poses, or grant contact permission.\n        measured=reg.get('measured_contact_reference')\n        comparison={}\n        for role,p in (('pick',a),('place',b)):\n            z_mm=float(p[2]*1000)\n            measured_z=None if measured is None else contact_z_mm(measured,p[:2]*1000)\n            comparison[role]={'target_tcp_z_mm':z_mm,'nominal_plane_z_mm':float(board['contact_z_mm']),\n                              'delta_nominal_mm':z_mm-float(board['contact_z_mm']),\n                              'measured_plane_z_mm':measured_z,\n                              'delta_measured_mm':None if measured_z is None else z_mm-measured_z}\n        log['contact_plane_comparison']={'endpoints':comparison,'physical_surface_validated':False,\n                                         'motion_authorized':False}\n        if 'preview_compatibility' in data:\n            log['preview_compatibility'] = data['preview_compatibility']"), ("                            log['held_center_hypothesis']={'center_tcp_mm':(hypothesis*1000).tolist(),'basis':'Nominal support plane, assumed upright piece and source XY; not measured','validated':False}", "                            log['held_geometry_nominal']={'shape':'cylinder','radius_mm':held.radius*1000,\n                                'height_mm':held.height*1000,'center_tcp_mm':(nominal_held_center(held.height)*1000).tolist(),\n                                'basis':'Operator-declared TCP at bottom of upright piece; not measured grasp transform',\n                                'validated':False,'motion_authorized':False}\n                            log['held_center_hypothesis']={'center_tcp_mm':(hypothesis*1000).tolist(),'basis':'Nominal support plane, assumed upright piece and source XY; not measured','validated':False}"), ("                                r['geometry_note']='Diagnostic only; jaw sweep, intentional contact, exact held offset and accessories not validated.'", "                                r['geometry_phase']={'carrying':carrying,'released':released,\n                                    'low_z_transition':name in ('lower_pick','lift_with_piece','lower_place','lift_empty'),\n                                    'contact_endpoint':{'lower_pick':'source_end','lift_with_piece':'source_start',\n                                        'lower_place':'destination_end','lift_empty':'destination_start'}.get(name),\n                                    'legacy_proxy_plane_scope':'transit screening; low-Z values diagnostic only',\n                                    'contact_exemption_applied':False}\n                                r['geometry_note']='Diagnostic cylinder and existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and accessories not validated.'")]}
+REPORT='\n\n## T07–T09 HF02 — held cylinder geometry (05/12/2026, candidate)\n- Base: GitHub main `ba291735c61245dbf085c785028a13cd2ef2a6ee`; last fully accepted T02. User log E22: E4→E5→Home preview_ready, 7 J/L legs, diameter 36 mm; no motion/gripper commands. This confirms preview only, not full T07–T09.\n- Operator declared 175 mm flange-to-fingertip TCP, upright cylinder diameter 36 mm, height 10 mm, nominal piece center at local [0,0,-5] mm (tool +Z down). `precision_model.py` replaces the incorrect default center at TCP with -height/2 and uses the exact enclosing AABB of a rotated cylinder. Pair distances remain conservative AABB diagnostics. Existing arm/tool capsule proxy and detailed jaw/body box estimates remain; no claim of validated geometry. `pick_place.py` records nominal geometry, alternative support-plane hypothesis, phase metadata, and the difference between taught Z and measured P1–P4 plane at source/destination. No automatic contact allowance, no margin reduction, no clipping negative gaps, no alteration of planner search or execution guards.\n- E22: legacy proxy plane at 15.75 mm explains roughly -10 mm on four low-Z legs. Old centered held model reported -5.149/-5.205 mm; alternate hypothesis -0.167/-0.223 mm. Model discrepancy is not proof of safe physical clearance. P1–P4 and declared 5.75 mm disagree; strict profile remains historical; no occupancy snapshot in E22.\n- Physical motion remains blocked by missing independent reviewed route provider, unvalidated geometry/scene and strict profile. No actual motion target, speed, Home, calibration or data file changed. G04/G05/G06/T12 and R01 remain open. No auto retry/Home.\n- Local update checks base HEAD and Git blobs; compile before changes, rollback. Offline tests in separate supplement; see history/T07_09_HF02/test_result.log after application. Terminal DNS prevents clone; no full regression/Windows/robot. Full matching Development Assets not available (only supplements and older assets); Excel STALE. No commit/push.\n'
 
 def replace(text, old, new):
     if text.count(old)!=1: raise ValueError('Anchor not unique: '+old[:100])
     return text.replace(old,new,1)
 
-def span(text,start,end,new):
-    start='\n'+start; end='\n'+end
-    if text.count(start)!=1 or text.count(end)!=1: raise ValueError('Span anchor missing: '+start)
-    a=text.index(start)+1; b=text.index(end,a+len(start)-1)+1; return text[:a]+new+text[b:]
-
 def transform(path,s):
-    if path=='robot_controller/hardware_cycle.py':
-        s=replace(s,'from vision.fixed_camera import atomic_json','from calibration_store import write_mapping as atomic_json\nfrom robot_controller.safety_service import SafetyService')
-        s=replace(s,'class HardwareCycle:','class PickPlaceService:')
-        s=span(s,'                if self.resources is not None:\n                    self.resources.require_cycle_access(game_owner)','                reg, key = self.pp.context()', '                SafetyService.admit(self.resources, game_owner, cancelled, confirmed, publishing, self.authority)\n')
-        s=span(s,'                def device_check(info):','                device_check(grip.inspect())','                def device_check(info):\n                    SafetyService.device_check(info, device)\n')
-        s=span(s,'                legs = RoutePlan.of(route.legs).execution_legs()','                route_identity = digest([x.data() for x in legs])','                legs = SafetyService.execution_legs(route, pick, place, home)\n')
-        return s+'\n\n# Compatibility for existing callers and development tests.\nHardwareCycle = PickPlaceService\n'
-    if path=='robot_controller/piece_spec.py':
-        return replace(s,'PIECE_DIAMETER_MM = 37.0','PIECE_DIAMETER_MM = 36.0')
-    if path=='robot_controller/precision_model.py':
-        s=replace(s,'tip 170 mm from flange. The custom attachment and real finger geometry are unknown.','tip 175 mm from flange (operator declaration). Custom attachment and actual envelope remain unvalidated.')
-        return replace(s,'[sign*(self.opening/2+.006),0,-.0325]','[sign*(self.opening/2+.006),0,-.0275]')
-    if path=='robot_controller/supervised_game.py':
-        s=replace(s,'def __init__(self, url, cycle, consensus, reset_vision, *, resources=None):','def __init__(self, url, cycle, consensus, reset_vision, *, resources=None, invalidate_manual=None):')
-        s=replace(s,'self.consensus, self.reset_vision = consensus, reset_vision','self.consensus, self.reset_vision = consensus, reset_vision\n        self.invalidate_manual = invalidate_manual')
-        return replace(s,'                self.cycle.pp.board.clear()','                if self.invalidate_manual is not None:\n                    self.invalidate_manual()\n                elif getattr(self.cycle.pp, "board", None) is not None:\n                    self.cycle.pp.board.clear()')
-    if path=='app.py':
-        s=replace(s,'from robot_controller.hardware_cycle import HardwareCycle','from robot_controller.hardware_cycle import PickPlaceService\nfrom vision.service import VisionService')
-        s=replace(s,'work_lock = device_resources.work_lock','work_lock = device_resources.work_lock\nvision_service = VisionService()')
-        s=replace(s,'hardware_cycle=HardwareCycle(pick_place,work_lock,resources=device_resources)','hardware_cycle=PickPlaceService(pick_place,work_lock,resources=device_resources)')
-        s=replace(s,'game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, full_consensus, reset_game_vision, resources=device_resources)','def invalidate_manual_plans():\n    board_test.clear(); corner_test.clear(); hover.last_reached=None\n\ngame_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, full_consensus, reset_game_vision, resources=device_resources, invalidate_manual=invalidate_manual_plans)')
-        s=span(s,'def detect_frame(frame, publish_game=False):','def _detect_frame(frame, publish_game, received_ms=None):','''def detect_frame(frame, publish_game=False):
-    observation = vision_service.observe(frame)
-    # Never queue pre-motion frames behind a long robot operation. The raw
-    # camera continues independently; no registered evidence while busy.
-    if not work_lock.acquire(blocking=False):
-        return frame, None, [], "<p>Ảnh trực tiếp; thiết bị đang bận, không xác minh bàn.</p>", vision_service.status(), publisher.status_text()
-    try:
-        received_ms = observation.received_ms if observation is not None else int(time.time()*1000)
-        if observation is not None and time.monotonic()-observation.received_monotonic > 2:
-            reset_game_vision()
-            return frame, None, [], "<p>Ảnh cũ; bỏ qua.</p>", vision_service.status(), publisher.status_text()
-        return _detect_frame(frame, publish_game, received_ms)
-    finally:
-        work_lock.release()
-
-
-''')
-        # Recognition must not publish a stale observation after slow inference.
-        s=replace(s,'        if publish_game:\n            strict = full_consensus.observe(board, received_ms)','        publish_game = bool(publish_game and 0 <= int(time.time()*1000)-received_ms <= 5000)\n        if publish_game:\n            strict = full_consensus.observe(board, received_ms)')
-        s=replace(s,'                full_consensus.yolo_timestamp=received_ms if ok else 0','                ok = bool(ok and 0 <= int(time.time()*1000)-received_ms <= 5000)\n                if not ok and int(time.time()*1000)-received_ms > 5000:\n                    reset_game_vision()\n                    return overlay,rectified_img,[],"<p>Ảnh đã cũ sau nhận dạng; không gửi game.</p>",vision_service.status(),publisher.status_text()\n                full_consensus.yolo_timestamp=received_ms if ok else 0')
-        s=replace(s,'    return camera_health(fixed)','    if not work_lock.acquire(blocking=False):\n        return vision_service.status()\n    try:\n        return camera_health(fixed)\n    finally:\n        work_lock.release()')
+    if path in CHANGES:
+        for a,b in CHANGES[path]: s=replace(s,a,b)
         return s
-    if path=='ROADMAP.md':
-        for t in ('T07','T08','T09'):
-            lines=s.splitlines(keepends=True); matches=[i for i,l in enumerate(lines) if l.startswith('| '+t+' |')]; assert len(matches)==1
-            i=matches[0];lines[i]=lines[i].replace('| Chưa làm |','| Partial candidate (chưa nghiệm thu) |',1);s=''.join(lines)
     if path=='PROJECT_STATE.md':
-        s=replace(s,'HEAD GitHub quan sát `f34c764704753cbfd4ce2757c507b34136f74756` (T04.04–05 trên main)','HEAD GitHub nền `c0db1168cfca4cc80408ac518d00e08deea17351` (T05+T06 trên main)')
-        s=replace(s,'T07–T11, T13–T14: chưa làm.','T07–T09: partial candidate; T10–T11, T13–T14: chưa làm.')
+        s=replace(s,'HEAD GitHub nền `c0db1168cfca4cc80408ac518d00e08deea17351` (T05+T06 trên main)', 'HEAD GitHub nền `ba291735c61245dbf085c785028a13cd2ef2a6ee` (T07–T09 partial trên main)')
     return s.rstrip()+REPORT
 
 def blob(raw):
@@ -136,7 +58,9 @@ def make_plan():
         new[path]=value.encode('utf-8')
     for path,source in NEW.items():
         if (ROOT/path).exists(): raise ValueError('New path already exists: '+path)
-        raw=(HERE/source).read_bytes();compile(raw,path,'exec');old[path]=None;new[path]=raw
+        raw=(HERE/source).read_bytes()
+        if path.endswith('.py'): compile(raw,path,'exec')
+        old[path]=None;new[path]=raw
     return old,new
 
 def rollback():
@@ -174,7 +98,7 @@ def main():
             if old[path] is None: (ROOT/path).unlink()
             else: atomic(ROOT/path,old[path])
         shutil.rmtree(BACKUP);raise
-    print('UPDATE OK; CANDIDATE ONLY; hardware authority remains required. No tests or device commands executed.')
+    print('UPDATE OK; diagnostic geometry only. Hardware authority remains required. No tests or device commands executed.')
     print('Rollback: update.bat --rollback')
 
 if __name__=='__main__':

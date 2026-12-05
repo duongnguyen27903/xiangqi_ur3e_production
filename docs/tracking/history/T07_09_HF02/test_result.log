@@ -1,0 +1,16 @@
+test_bad_dimensions (__main__.HeldGeometryTests.test_bad_dimensions) ... ok
+test_bad_transform (__main__.HeldGeometryTests.test_bad_transform) ... ok
+test_cylinder_rotated_bound_contains_surface (__main__.HeldGeometryTests.test_cylinder_rotated_bound_contains_surface) ... ok
+test_cylinder_yaw_invariant (__main__.HeldGeometryTests.test_cylinder_yaw_invariant) ... ok
+test_default_used_and_negative_gap_not_clipped (__main__.HeldGeometryTests.test_default_used_and_negative_gap_not_clipped) ... ok
+test_explicit_hypothesis_still_accepted (__main__.HeldGeometryTests.test_explicit_hypothesis_still_accepted) ... ok
+test_no_snapshot_not_empty_verified (__main__.HeldGeometryTests.test_no_snapshot_not_empty_verified) ... ok
+test_nominal_center (__main__.HeldGeometryTests.test_nominal_center) ... ok
+test_nominal_robot_geometry_stays_diagnostic (__main__.HeldGeometryTests.test_nominal_robot_geometry_stays_diagnostic) ... ok
+test_transit_height (__main__.HeldGeometryTests.test_transit_height) ... ok
+test_upright_bottom_and_top (__main__.HeldGeometryTests.test_upright_bottom_and_top) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.008s
+
+OK

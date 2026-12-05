@@ -16,6 +16,8 @@ PROFILE = {'reference':'Apicoo SusGrip Smart Gripper manual, March 2025, section
            'finger_cross_section_mm':[12,24],
            'dimension_status':'body and finger envelope assumptions for legacy reference; finger cross section, flange offset and jaw axes not measured',
            'unmodelled':['yellow bracket','silver accessory','cables','exact finger linkage','factory calibration and swept volume'],
+           'held_piece_model':'circular cylinder; nominal bottom at TCP; tool-local center -height/2',
+           'held_transform_basis':'operator-declared geometry; not a measured grasp transform',
            'validated':False}
 
 @dataclass(frozen=True)
@@ -51,6 +53,37 @@ def box_bounds(T,center,size):
     center=np.asarray(center,float); half=np.asarray(size,float)/2
     c=T[:3,:3]@center+T[:3,3]; h=np.abs(T[:3,:3])@half
     return c-h,c+h
+
+
+def nominal_held_center(height):
+    """Tool-local center of upright cylinder, TCP at bottom, tool +Z down.
+
+    Operator-declared geometry, not a measured grasp transform.
+    Translation in metres. No execution permission.
+    """
+    h=float(height)
+    if not math.isfinite(h) or not 0<h<=.1:
+        raise ValueError('Invalid held piece height')
+    return np.array([0.,0.,-h/2])
+
+
+def cylinder_bounds(T, center, radius, height):
+    """Exact axis-aligned envelope of a rigid circular cylinder along local Z.
+
+    Pairwise AABB gaps remain conservative diagnostics, not exact collision tests.
+    """
+    T=np.asarray(T,float); center=np.asarray(center,float)
+    r,h=float(radius),float(height)
+    if (T.shape!=(4,4) or center.shape!=(3,) or not np.isfinite(T).all()
+            or not np.isfinite(center).all() or not math.isfinite(r)
+            or not math.isfinite(h) or r<=0 or h<=0):
+        raise ValueError('Invalid cylinder geometry')
+    R=T[:3,:3]
+    if not np.allclose(R.T@R,np.eye(3),atol=1e-8,rtol=0) or not np.isclose(np.linalg.det(R),1.,atol=1e-8,rtol=0):
+        raise ValueError('Cylinder transform must be a proper rotation')
+    c=R@center+T[:3,3]
+    half=r*np.hypot(R[:,0],R[:,1])+h/2*np.abs(R[:,2])
+    return c-half,c+half
 
 
 def box_gap(a,b):
@@ -93,9 +126,10 @@ class PrecisionModel:
             gaps.append((float(box[0][2]-self.floor),n+'/table'))
             for m,a,b,r in caps[:5]:gaps.append((capsule_box_lower(a,b,r,box),m+'/'+n))
         if held is not None:
-            T=frames(q)[-1]; size=[2*held.radius,2*held.radius,held.height]
-            # Approximate piece centre at TCP; actual held offset still unknown.
-            carried=box_bounds(T,[0,0,0] if held_center_local is None else held_center_local,size);gaps.append((float(carried[0][2]-self.floor),'held/table'))
+            T=frames(q)[-1]
+            center=nominal_held_center(held.height) if held_center_local is None else held_center_local
+            carried=cylinder_bounds(T,center,held.radius,held.height)
+            gaps.append((float(carried[0][2]-self.floor),'held/table'))
             for m,a,b,r in caps[:5]:gaps.append((capsule_box_lower(a,b,r,carried),m+'/held'))
         for p in self.pieces:
             if held is not None and p.cell==held.cell:continue
