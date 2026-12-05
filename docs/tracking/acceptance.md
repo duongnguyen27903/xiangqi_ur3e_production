@@ -16,3 +16,5 @@ Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để bi�
 | G10 | Release V8 | T14 | Chưa kiểm | G01–G09 đạt; release log |
 
 G04: E10 kiểm thử 13/13 trên mock riêng hai module. Chưa kiểm chứng toàn bộ caller, camera độc lập và tích hợp; G04 vẫn chưa đạt. T12 vẫn chặn.
+
+G04 update (E11/E12): T03.01 được người dùng báo hoạt động ổn, không đồng nghĩa G04 toàn bộ đạt. T03.02 23/23 fake-driver test, bao gồm tranh chấp lock và đường lỗi; chưa kiểm thử integration/full suite/camera độc lập/cross-process. G04 vẫn chưa đạt toàn bộ, T12 chặn.

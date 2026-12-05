@@ -20,3 +20,6 @@ Nguyên tắc triển khai: giữ chức năng an toàn của thiết bị, các
 Nguồn nhà sản xuất: https://www.universal-robots.com/insights/faq/ ; https://www.universal-robots.com/manuals/EN/HTML/SW5_20/Content/prod-joint_replace/e-series/intended_use.htm ; https://www.universal-robots.com/manuals/EN/HTML/SW5_25_1/Content/prod-usr-man/complianceUR12e/H_g5_sections/safety_g5/risk_assessment.htm (hướng dẫn chung về trách nhiệm tích hợp; chưa đối chiếu đầy đủ phiên bản firmware thực tế của UR3e/SUSGRIP).
 
 D10 là phụ lục tracking, chưa đồng bộ vào workbook. Không thay đổi code điều khiển chuyển động theo D10 trong bản T02. Gói runtime chưa vận hành được gắp–đặt thật vì thiếu route authority. Chưa nghiệm thu phần cứng.
+
+## Rà soát T03.02 (66b6a37)
+B02: `PickPlace.preview`, `PrecisionPreview.plan` và `Reachability.run` mở RTDEControl, không chỉ RTDEReceive. Chưa đủ căn cứ để gỡ điều kiện chặn phiên thật hoặc chuẩn hóa mọi trường hợp; giữ guard, tiếp tục T03/T06/T07. B05: quyền game/manual vẫn dùng reserved, publishing và work_lock; camera dùng cùng khóa. Không bỏ xác nhận. T03.02 chỉ xử lý lỗi phiên và acknowledgement, không mở rộng quyền chuyển động. E12 kiểm thử mock, không phải chứng nhận an toàn.

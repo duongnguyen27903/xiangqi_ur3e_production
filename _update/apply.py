@@ -9,11 +9,42 @@ import hashlib
 from pathlib import Path
 import subprocess
 
-BASE = 'f7d664c3e05416d3c671acf6eda7d930f81634d9'
-BRANCH = 'no automatic branch; local review'
+BASE = '66b6a373dafc6247b1a390ce7bb6113866b199cc'
 HERE = Path(__file__).resolve().parent
-EXPECTED_BLOBS = {'AGENTS.md': 'cdb7590806378fc11645dfebfa939f9e2cfbf64e', 'ROADMAP.md': 'e22338dbad1025d348fed7bef078bf8174689af3', 'PROJECT_STATE.md': 'a302f80a2364e7f5f7cc9d32121f65abc8a571a5', 'ARCHITECTURE.md': '576f4d49d4ed3301b507ee5e36491577715609aa', 'docs/tracking/decisions.md': '4ade7e4caccc1088b62d8f2a6d99bcdc71c86db2', 'docs/tracking/development_assets.md': '49d33038ded7c96ee204caf71495170875c5ab5d', 'docs/tracking/README.md': 'bb263014fa4096e8e58391e0c6674a9a7bccf379', 'docs/tracking/acceptance.md': 'b5a05b5a4da9301b1dd14818b308ee0d196345d4', 'docs/tracking/issues.md': 'b6d17a78054b2c457ac3238e7a8b268012e257f6', 'docs/tracking/journal.md': '6e58f579ee299bb5df4bf60d32e61d54c6da4212', 'CHANGELOG.md': '0c2a0a4a627d30a991c0fe5470ff528398425e3a', 'README.md': '5e4529e85287927173aa812b39d36dc54ddad16e', 'app.py': 'ce3d6b05c10759574865cb5a6f6a99e858eae750', 'robot_controller/gripper_session.py': 'e82d390fbf657c2c5d1fad42433c0b934dd273a4'}
+EXPECTED_BLOBS = {
+    'AGENTS.md': 'a84712b3954d66cfc827fad6fbbc582e031112a9',
+    'ROADMAP.md': '84c2a6db5990aad1359357547744c78326d89b70',
+    'PROJECT_STATE.md': 'aeb41fefb9b0f7f080b1a7dc4383cc90fee21b58',
+    'ARCHITECTURE.md': '33287b9f1a2da955caa0f6d38ecb0aa5e71a3c49',
+    'SYSTEM_DESCRIPTION.md': 'f8060e7b3609e2ba69f91682900a8c35d306e812',
+    'docs/tracking/decisions.md': '162b783696b30f122c17fc6dcba71a8bafd95aa0',
+    'docs/tracking/development_assets.md': '698b1b4e6ae72354ac1b2de68900777f4d4da3b2',
+    'docs/tracking/README.md': 'aece97bde16eb714ec4b1757701e9577fc3e6c6b',
+    'docs/tracking/acceptance.md': 'e9b0d4c4b6350d7a66e31934a31b8251a454b50b',
+    'docs/tracking/issues.md': '71c235625bff53bf0372a17d737e33fc56986239',
+    'docs/tracking/journal.md': 'af6ae337de2920f389a7d12976e2dfaa92275d4d',
+    'docs/tracking/D10_motion_gate_policy.md': 'a03848613a4539e3bcb70ba2c504729b42ead608',
+    'CHANGELOG.md': 'b6a4e1ea8c8c5f22e075f54d33f1f608764d5e92',
+    '.gitignore': '3903ef875c53302be9431412878f258a38f9b74a',
+    'robot_controller/gripper_session.py': 'e1dfe611d1fb982f67cfc3b06baefe805bb4e737',
+    'robot_controller/resource_manager.py': '1eb32c832fd231ce9170226e9ff2a7e7632771b9',
+}
+CHECK_ONLY_BLOBS = {
+    'app.py': '31a84e5c57c742326841cdf7e02698c99d7e915a',
+    'robot_controller/hardware_cycle.py': 'e33a2d22670b9323f09bd0b5e2d74bab3143cf83',
+    'robot_controller/supervised_game.py': '5e72a56237d7280a9411500c8ecdec8191f5cdec',
+    'robot_controller/pick_place.py': '80fe331a411e57cb80f9c77ea0992798e89bdb11',
+    'robot_controller/precision_preview.py': 'c21a168bb7f863175692408d77e34585d8b33489',
+    'robot_controller/reachability.py': 'c760ab819a7f50e8ecfdd125e7dc096bd16b0c93',
+    'robot_controller/ur3e_driver.py': 'a8d432ca350230c95be678232e8049c3bb0ec3b0',
+    'susgrip_control/controller.py': 'e217b8e6a8f08374978ca657f2402d1cd7e06f27',
+    'susgrip_control/rtu.py': 'c60c0aaad45ea3e6a9fcf6aa1647441e08426e8c',
+    'susgrip_control/__init__.py': 'b8d333773015fdf043b88cb6d404e4912d4e2ae4',
+}
 
+EDITS = {'PROJECT_STATE.md': [('Nhánh quan sát: `main`; commit mới nhất tìm thấy: `27206b46c60dab9e6e8c384290ec768c32951b1a` (`init t02`).', 'Nhánh quan sát: `main`; HEAD GitHub `66b6a373dafc6247b1a390ce7bb6113866b199cc` (`start t03`); commit T02 đã đối chiếu `27206b46c60dab9e6e8c384290ec768c32951b1a` (`init t02`).'), ('T03: Đang làm, bước 1 chờ kiểm thử tích hợp và nghiệm thu.', 'T03: Đang làm; bước 1 đã có trên main và người dùng báo các thành phần vẫn hoạt động ổn; bước 2 candidate chờ kiểm thử tích hợp/nghiệm thu.'), ('T03.01 dựa trên V7 cũ không dùng làm nền.', 'Bản thử T03 trên V7 cũ đã loại bỏ; T03.01 hiện hành trên main đúng nền T02.'), ('## T03 bước 1 — candidate', '## T03 bước 1 — lịch sử bàn giao và nghiệm thu chức năng')], 'ROADMAP.md': [('Mốc: T02 được nghiệm thu ngày 05/12/2026; T03 sẵn sàng.', 'Mốc: T02 được nghiệm thu ngày 05/12/2026; T03.01 được người dùng xác nhận hoạt động ổn, T03.02 đang review.'), ('Đang làm (bước 1)', 'Đang làm (bước 2 review)'), ('E10 (mock riêng; chưa đạt)', 'E10; E11 (bước 1); E12 (mock bước 2; chưa đạt toàn T03)')], 'SYSTEM_DESCRIPTION.md': [('- Nền quan sát: `main`, `f7d664c3e05416d3c671acf6eda7d930f81634d9` (05/12/2026). Commit T02 đã đối chiếu: `27206b46c60dab9e6e8c384290ec768c32951b1a`. HEAD thêm tài liệu và thay đổi hai báo cáo board_test, không đổi Python vận hành.', '- Nền quan sát: `main`, `66b6a373dafc6247b1a390ce7bb6113866b199cc` (start t03, 05/12/2026). GitHub đã có T03.01. Commit T02 đối chiếu: `27206b46c60dab9e6e8c384290ec768c32951b1a`. Bản sửa T03.02 dựa trên HEAD này, không dùng ZIP V7.'), ('- Mốc nghiệm thu: V8.1-T02-accepted. T03 bước 1 là candidate (bản đề xuất chưa nghiệm thu), chỉ có hiệu lực trên nhánh đã áp bản vá; xem mục 10. Không coi candidate là trạng thái main.', '- Mốc nghiệm thu: V8.1-T02-accepted; T03.01 đã được người dùng báo các thành phần vẫn hoạt động ổn (E11), chưa nghiệm thu toàn bộ T03. T03.02 là candidate chưa nghiệm thu; xem mục 12.'), ('## 10. Delta T03 bước 1 (chỉ candidate)', '## 10. Delta T03 bước 1 (đã có trên main)'), ('T03 đang làm; không coi main đã có thay đổi này nếu bản vá chưa được áp.', 'T03.01 đã có trên main tại 66b6a37; người dùng xác nhận các thành phần vẫn hoạt động ổn. T03 toàn bộ vẫn đang làm.')], 'ARCHITECTURE.md': [('| L06 | Startup | run_all/setup_once → kiểm fixtures → app và server | run_all.bat:11–12; setup_once.bat:12–13 | Fixtures là điều kiện khởi động | T11 |', '| L06 | Startup | setup_once cài môi trường/config; run_all kiểm tài nguyên → app và server | setup_once.bat; run_all.bat | Không đòi fixture hoặc chạy test từ T02; tách UI/entrypoint còn ở T11 | T02; T11 |'), ('## T03 bước 1 (candidate)', '## T03 bước 1 (đã có trên main; E11)')], 'docs/tracking/README.md': [('Markdown ghi nhận bước 1 candidate; chưa đồng bộ workbook.', 'Markdown ghi nhận bước 1 hoạt động ổn theo E11, bước 2 candidate; chưa đồng bộ workbook.')], 'docs/tracking/decisions.md': [('| D05 | Bước 1 candidate |', '| D05 | Bước 1 hoạt động ổn; bước 2 review |')]}
+
+APPENDS = {'PROJECT_STATE.md': '## T03.02 — candidate\n\n- E11: người dùng báo “các thành phần vẫn hoạt động ổn” trên T03.01. Giữ mốc chức năng T02; chưa nghiệm thu toàn T03 hay motion thật.\n- Nền `66b6a373dafc6247b1a390ce7bb6113866b199cc`, main. Hai file vận hành sửa: `robot_controller/resource_manager.py`, `robot_controller/gripper_session.py`. Theo dõi command_pending; lỗi kết nối/ngắt/close hoặc phản hồi không hợp lệ giữ uncertain, không tự retry; không thay driver, cấu hình, dữ liệu đo hay caller.\n- E12: AST hai module đạt; 13/13 test bước 1 chạy lại trên nền, 23/23 trên candidate (fake driver, stub import SUSGRIP). ZIP dev trước đã đối chiếu SHA-256/manifest. Không clone được toàn tree qua terminal; chưa full suite, Windows, WebSocket/Gradio integration hoặc phần cứng. Xem history/T03_02/.\n- B02/B05 giữ nguyên guard. R04/R05 vẫn mở; G04 chưa đạt toàn bộ. T12 vẫn chặn. Trạng thái uncertain chỉ trong tiến trình, không xuyên restart; không khởi động lại nhằm bỏ chặn. Excel T02 STALE, chưa đồng bộ.\n- Gói này không tự tạo nhánh, commit/push; không đưa _update/ lên GitHub. Chỉ chốt candidate sau nghiệm thu.', 'SYSTEM_DESCRIPTION.md': '## 12. Delta T03.02 (candidate trên nền 66b6a37)\n\nC03: `GripperState` thêm `command_pending`, không thêm module. ResourceManager chỉ bắt đầu lệnh khi phiên hardware đã đăng ký và không uncertain; chỉ acknowledge khi có lệnh pending, và mark_uncertain kết thúc pending nhưng vẫn giữ chặn. `GripperSession` kết nối/đọc vẫn read-only; move giữ xác nhận/kiểm tra stationary/firmware/Normal/Ready, kiểm lại phản hồi và tạo report trước acknowledge. Nếu cleanup kết nối, disconnect hoặc close thất bại, hoặc không xác minh được phản hồi sau lệnh, giữ uncertain và không tự gửi lại lệnh. Close không xác minh phiên thật không cấp lại quyền arm trong cùng tiến trình. Ngắt có xác nhận theo workflow hiện hành mới trả quyền. Trạng thái là in-process (không xuyên restart), không phải safety-rated interlock hay kiểm chứng đang giữ quân. Khi không thể kiểm tra thiết bị, giữ chặn; không tự reset/khởi động lại để bỏ chặn.\n\nC02 driver SUSGRIP, C01 UR3eDriver, C07 executor, C08 authority và C09 camera không đổi. `app.py`, `HardwareCycle`, `SupervisedGameBridge` giữ caller/lock và các điều kiện manual/game hiện có; R04/R05/B02/B05 chưa đóng. PickPlace.preview, PrecisionPreview.plan và Reachability.run đều mở RTDEControl để truy vấn, vì vậy chưa coi preview là RTDEReceive thuần túy; không gỡ guard khi chưa có chứng minh thay thế. Camera vẫn chia sẻ work_lock. Không đổi giao thức, cấu hình vật lý, mapping, setup/startup hoặc UI.\n\nE11: người dùng báo T03.01 hoạt động ổn. E12: 13 test bước 1 chạy lại trên nền, 23/23 trên candidate bằng fake driver + stub import; chưa full suite/Windows/thiết bị, chưa đạt toàn bộ G04, T12 chặn. Báo cáo chi tiết `docs/tracking/history/T03_02/README.md`. Workbook T02 là snapshot STALE. Gói cập nhật dùng lại update.bat, _update/ tạm; GitHub chỉ nhận source/docs sau kiểm tra, không đưa _update/ hay bộ test riêng.', 'ARCHITECTURE.md': '## T03 bước 2 (candidate)\nC03 ResourceManager thêm trạng thái command_pending, chỉ acknowledge lệnh đang chờ, giữ uncertain khi lỗi hoặc unverified close. C02 GripperSession giữ driver hiện hành, kiểm phản hồi trước acknowledge và không tự retry khi lỗi. L01–L05 caller và khóa app/game/HardwareCycle không đổi; B02/B05 giữ nguyên, camera vẫn work_lock; không có ownership đa process hay safety-rated interlock. E11/E12 xem PROJECT_STATE và history/T03_02. T03 chưa đạt toàn bộ.', 'CHANGELOG.md': '## 2026-12-05 — T03.02 (review)\n- E11: T03.01 đã có trên GitHub main (66b6a37), người dùng báo các thành phần vẫn hoạt động ổn.\n- C02/C03: thêm command_pending, không xóa uncertain bằng acknowledge không hợp lệ; giữ chặn khi cleanup/close/disconnect lỗi hoặc phản hồi sau lệnh không hợp lệ. Chỉ sửa hai module vận hành, không thay guard, thuật toán, driver, số đo hay giao diện.\n- E12: 13/13 test nền, 23/23 mock candidate, AST đạt; chưa full suite, Windows hoặc phần cứng; chưa nghiệm thu, chưa commit/push. Tài liệu sống và tracking cập nhật cùng code; Excel STALE.', 'docs/tracking/issues.md': '## T03.02 (review)\n- R04/R05: vẫn mở; không gỡ blocks_arm/publishing/reserved; PickPlace.preview, PrecisionPreview.plan, Reachability.run đều dùng RTDEControl. Không suy diễn preview không motion thành an toàn khi mở control đồng thời.\n- R14 (P0, candidate): trạng thái phiên có thể bị giải phóng trong cùng tiến trình qua close không xác minh, lỗi cleanup hoặc phản hồi chưa đủ; T03.02 giữ uncertain và kiểm command_pending. E12 mock 23/23; chưa nghiệm thu thực tế. Không coi giữ cờ phần mềm là interlock hoặc trạng thái xuyên restart.', 'docs/tracking/acceptance.md': 'G04 update (E11/E12): T03.01 được người dùng báo hoạt động ổn, không đồng nghĩa G04 toàn bộ đạt. T03.02 23/23 fake-driver test, bao gồm tranh chấp lock và đường lỗi; chưa kiểm thử integration/full suite/camera độc lập/cross-process. G04 vẫn chưa đạt toàn bộ, T12 chặn.', 'docs/tracking/journal.md': '## E11 — T03.01 (2026-12-05)\nNgười dùng báo “các thành phần vẫn hoạt động ổn”; GitHub main `66b6a373dafc6247b1a390ce7bb6113866b199cc` có T03.01. Phạm vi là báo cáo chức năng, không suy diễn nghiệm thu robot mang quân.\n\n## E12 — T03.02 (2026-12-05)\nNền 66b6a37. AST 2 module; 13/13 test T03.01 trên nền, 23/23 test trên candidate bằng fake driver/stub import. Đối chiếu blob nguồn và manifest ZIP dev. Rà soát app/HardwareCycle/game/preview từ GitHub, không chạy integration. Terminal không clone được toàn tree; chưa full suite/Windows/thiết bị. Xem history/T03_02/.', 'docs/tracking/decisions.md': 'D05 bước 2: giữ trạng thái lỗi không xác định trong phiên hiện tại; chỉ acknowledge khi command_pending và phản hồi hợp lệ. Không tự retry, không thay interlock. D11 bổ sung: _update/ là staging tạm, không đưa lên GitHub; giữ update.bat duy nhất. Nếu _update/ đã được track, dọn có chủ đích khi đồng bộ, không tự xóa dữ liệu người dùng.', 'docs/tracking/D10_motion_gate_policy.md': '## Rà soát T03.02 (66b6a37)\nB02: `PickPlace.preview`, `PrecisionPreview.plan` và `Reachability.run` mở RTDEControl, không chỉ RTDEReceive. Chưa đủ căn cứ để gỡ điều kiện chặn phiên thật hoặc chuẩn hóa mọi trường hợp; giữ guard, tiếp tục T03/T06/T07. B05: quyền game/manual vẫn dùng reserved, publishing và work_lock; camera dùng cùng khóa. Không bỏ xác nhận. T03.02 chỉ xử lý lỗi phiên và acknowledgement, không mở rộng quyền chuyển động. E12 kiểm thử mock, không phải chứng nhận an toàn.', 'docs/tracking/README.md': 'T03.02: đọc SYSTEM_DESCRIPTION.md, PROJECT_STATE.md và history/T03_02/. _update/ là staging tạm, không thuộc GitHub Production; .gitignore bổ sung quy tắc. File đã track không tự biến mất khi thêm ignore, dọn riêng khi đồng bộ nếu cần. Giữ backup ngoài root. Bộ test riêng xem development_assets.md.', 'AGENTS.md': '## Staging cập nhật (D11)\n- `_update/` chỉ là staging tạm, không đưa lên GitHub Production hoặc inventory mã vận hành. Dùng duy nhất `update.bat`, không tạo BAT theo phiên bản. Nếu _update/ đã track từ bản cũ, ghi nhận và dọn có chủ đích khi đồng bộ; không tự xóa dữ liệu/code người dùng. Kiểm tra blob của mọi file đổi và caller liên quan trước khi cập nhật; nếu khác nền thì dừng, không reset hoặc ghi đè.', '.gitignore': '# Temporary local update staging (D11)\n_update/'}
 
 def once(text, old, new):
     if text.count(old) != 1:
@@ -21,95 +52,52 @@ def once(text, old, new):
     return text.replace(old, new, 1)
 
 
-def git(root, *args):
-    return subprocess.check_output(['git', '-C', str(root), *args])
-
-
 def blob_sha(data):
     return hashlib.sha1(('blob %d\0' % len(data)).encode() + data).hexdigest()
 
 
+def checked(root, path, expected):
+    target = safe_path(root, path)
+    if not target.is_file():
+        raise RuntimeError('Missing baseline file: ' + path)
+    raw = target.read_bytes()
+    data = raw if blob_sha(raw) == expected else raw.replace(b'\r\n', b'\n')
+    if blob_sha(data) != expected:
+        raise RuntimeError('Local file differs from verified GitHub baseline: ' + path)
+    return data
+
+
 def plan(root):
     if (root / '.git').exists():
-        head = git(root, 'rev-parse', 'HEAD').decode().strip()
-        if head != BASE:
-            raise RuntimeError(f'Wrong HEAD: {head}; expected {BASE}. Do not reset.')
-        if Path(git(root,'rev-parse','--show-toplevel').decode().strip()).resolve() != root:
+        def git(*args):
+            return subprocess.check_output(['git', '-C', str(root), *args]).decode().strip()
+        if Path(git('rev-parse', '--show-toplevel')).resolve() != root:
             raise RuntimeError('Not the repository root')
-    else:
-        print('No Git metadata: verifying all touched existing files against GitHub blob hashes; not the whole tree.')
+        print('Local HEAD: ' + git('rev-parse', 'HEAD'))
+    print('Expected GitHub base: ' + BASE + '; verifying affected and integration blobs, not the whole tree.')
+    for path, expected in CHECK_ONLY_BLOBS.items():
+        checked(root, path, expected)
     planned = {}
-
-    def tracked(path):
-        actual = safe_path(root, path)
-        if not actual.is_file():
-            raise RuntimeError('Missing baseline file: ' + path)
-        raw = actual.read_bytes()
-        b = raw if blob_sha(raw) == EXPECTED_BLOBS[path] else raw.replace(b'\r\n', b'\n')
-        if blob_sha(b) != EXPECTED_BLOBS[path]:
-            raise RuntimeError('Local file differs from verified GitHub baseline: ' + path)
-        return b.decode('utf-8')
-
-    def save(path, text):
-        planned[path] = text.encode('utf-8')
-
-    def append(path, text):
-        save(path, tracked(path).rstrip() + '\n\n' + text.strip() + '\n')
-
-    def add(path, content):
-        if safe_path(root, path).exists():
-            raise RuntimeError('New path already exists: ' + path)
-        planned[path] = content
-
-    app = tracked('app.py')
-    app = once(app, 'from robot_controller.gripper_session import GripperSession',
-               'from robot_controller.resource_manager import ResourceManager\nfrom robot_controller.gripper_session import GripperSession')
-    app = once(app, 'work_lock = threading.RLock()', 'device_resources = ResourceManager()\nwork_lock = device_resources.work_lock')
-    app = once(app, 'gripper=GripperSession(check_arm_stationary)', 'gripper=GripperSession(check_arm_stationary, resources=device_resources)')
-    save('app.py', app)
-    path = 'robot_controller/gripper_session.py'
-    tracked(path)
-    planned[path] = (HERE / 'overlay' / path).read_bytes()
-    path = 'robot_controller/resource_manager.py'
-    add(path, (HERE / 'overlay' / path).read_bytes())
-
-    state = tracked('PROJECT_STATE.md')
-    state = once(state, 'T03: Sẵn sàng, chưa triển khai.', 'T03: Đang làm, bước 1 chờ kiểm thử tích hợp và nghiệm thu.')
-    state = once(state, 'Chưa sửa code T03.', 'Đã có candidate bước 1: C03 tập trung khóa và trạng thái phiên; B02/B05 vẫn giữ nguyên.')
-    save('PROJECT_STATE.md', state.rstrip() + '\n\n## T03 bước 1 — candidate\n\n- Nền phát triển: `' + BASE + '` (main, add guide). Mốc T02 accepted không đổi.\n- Cập nhật local trực tiếp, không tự tạo nhánh, commit/push. Sao lưu file bị thay đổi ngoài thư mục project.\n- `app.py`, `robot_controller/gripper_session.py`, `robot_controller/resource_manager.py`: cùng RLock, một chủ phiên, trạng thái config/uncertain tập trung. Giữ blocks_arm, xác nhận, stationary và authority.\n- E10: 13/13 test mới dùng fake driver, chỉ chạy trên hai module candidate với stub import SUSGRIP; chưa full suite, Windows hay phần cứng. T03 chưa đạt; T12 vẫn chặn.\n- R04/R05 còn mở. Camera vẫn dùng work_lock; chưa gỡ chặn preview hoặc tách game.\n- Workbook T02 accepted là snapshot cũ (STALE đối với tiến độ T03); chưa đồng bộ Excel.\n')
-    roadmap = tracked('ROADMAP.md')
-    roadmap = once(roadmap, '| T03 | M1 | P0 | Sẵn sàng | T02 | C02; C03 | Tách quản lý thiết bị và khóa | Resource ownership + gripper session | Không có 2 tác vụ ghi đồng thời; giữ fail-closed khi uncertain |  |',
-                   '| T03 | M1 | P0 | Đang làm (bước 1) | T02 | C02; C03 | Tách quản lý thiết bị và khóa | Resource ownership + gripper session | Không có 2 tác vụ ghi đồng thời; giữ fail-closed khi uncertain | E10 (mock riêng; chưa đạt) |')
-    save('ROADMAP.md', roadmap)
-    append('ARCHITECTURE.md', '''## T03 bước 1 (candidate)
-C03 hiện thực tại `robot_controller/resource_manager.py`; `app.py` tạo một instance và truyền vào GripperSession. `work_lock` và `gripper.lock` trỏ cùng RLock. C02 vẫn dùng `susgrip_control` hiện tại, không thay đổi driver/register. Camera, game và HardwareCycle giữ caller cũ; khóa lồng nhau cùng thread được giữ. Đây không phải ownership giữa nhiều process hoặc route authority. C04–C14 chưa chuyển thư mục.''')
-    append('CHANGELOG.md', '''## 2026-12-05 — T03 bước 1 (review)
-- C03: thống nhất RLock app/gripper và chủ phiên; đưa config/uncertain sang ResourceManager. Giữ điều kiện blocks_arm, xác nhận, stationary, authority và thông số vật lý.
-- 13/13 test mới đạt trong môi trường mock cô lập; chưa full suite, chưa chạy Windows hoặc thiết bị thật. Chưa nghiệm thu, chưa commit/push. Workbook T02 chưa cập nhật.''')
-    decisions = tracked('docs/tracking/decisions.md')
-    decisions = once(decisions, '| D05 | Đề xuất |', '| D05 | Bước 1 candidate |')
-    save('docs/tracking/decisions.md', decisions.rstrip() + '\n\nD11 (bắt buộc theo yêu cầu người dùng): bàn giao ZIP cập nhật local với tên cố định update.bat và _update/; không tạo BAT theo ticket; tự kiểm tra nền và sao lưu ngoài root, hoàn tác trước khi thay gói mới; không tự commit/push.\n\nD05 bước 1: chia sẻ một RLock; vẫn giữ camera trên work_lock. B02/B05 chưa gỡ, T08 tiếp tục. Không thay thế interlock.\n')
-    append('docs/tracking/acceptance.md', 'G04: E10 kiểm thử 13/13 trên mock riêng hai module. Chưa kiểm chứng toàn bộ caller, camera độc lập và tích hợp; G04 vẫn chưa đạt. T12 vẫn chặn.')
-    append('docs/tracking/issues.md', 'T03 bước 1: R04/R05 vẫn mở. Tập trung quyền sở hữu khóa; chưa tách camera hoặc thay chính sách chặn phiên tay gắp. Không thay số đo hoặc route authority.')
-    append('docs/tracking/journal.md', '''## E10 — T03 bước 1 (2026-12-05)
-Nền `f7d664c3e05416d3c671acf6eda7d930f81634d9`; 13/13 test mới đạt trên hai module với fake driver và stub import SUSGRIP. Kiểm tra AST hai module. Đối chiếu blob GitHub cho gripper_session; 3 anchor app.py duy nhất trên HEAD. Chưa chạy full suite hay app; không có thiết bị thật. Xem `history/T03_01/`.''')
-    sha = (HERE / 'development_assets_sha256.txt').read_text().strip()
-    append('docs/tracking/development_assets.md', '## Candidate T03 bước 1\n- `T03_01_Development_Assets_review.zip`, SHA-256 `' + sha + '`; bộ T02 được giữ, thêm 13 test. Chưa đồng bộ Project tự động; chỉ thay bộ lưu riêng sau review. Không đưa test vào production.')
-    append('docs/tracking/README.md', 'Quy trình bàn giao: ZIP cập nhật giải nén tại root, dùng lại update.bat và _update/ cho mọi phiên bản; xác minh blob nền, sao lưu ngoài root, không tự commit/push, không chạy thiết bị. Tài liệu và code cập nhật cùng nhau.\n\nWorkbook `V8_Project_Tracker_T02_accepted.xlsx` hiện là snapshot T02 accepted, STALE đối với T03. Markdown ghi nhận bước 1 candidate; chưa đồng bộ workbook.')
-    add('docs/tracking/history/T03_01/test_result.log', (HERE / 'T03_01_test_result.log').read_bytes())
-    add('docs/tracking/history/T03_01/README.md', (HERE / 'T03_01_REPORT.md').read_bytes())
-
-    agents = tracked('AGENTS.md')
-    agents = once(agents, 'đọc AGENTS.md, ROADMAP.md, PROJECT_STATE.md, ARCHITECTURE.md, docs/tracking/decisions.md.', 'đọc AGENTS.md, ROADMAP.md, PROJECT_STATE.md, ARCHITECTURE.md, SYSTEM_DESCRIPTION.md, docs/tracking/decisions.md.')
-    agents = once(agents, 'Tạo nhánh riêng từ nền đã xác minh; không force push, không ghi đè thay đổi người dùng.', 'Ưu tiên gói cập nhật trực tiếp trên bản local đã dừng ứng dụng, kiểm tra commit hoặc blob nền, tự sao lưu và cho phép hoàn tác. Không bắt buộc tạo nhánh thủ công; nhánh riêng chỉ dùng khi cần hoặc khi người dùng yêu cầu. Dùng tên cố định update.bat và _update/; không tạo BAT theo ticket. Không force push, không ghi đè thay đổi người dùng.')
-    save('AGENTS.md', agents.rstrip() + '\n\n## Tài liệu sống bắt buộc\n\n- Mỗi nhiệm vụ phải đọc và cập nhật `SYSTEM_DESCRIPTION.md` cùng thay đổi mã: hiện trạng kiến trúc, chức năng, module và caller, luồng dữ liệu/điều khiển, quyền tài nguyên, giao thức, cấu hình và điều kiện chặn, cách chạy, kiểm thử và giới hạn. Ghi commit nền và delta; phân biệt hiện trạng, candidate và kiến trúc đích. Nếu không đổi, ghi rõ phạm vi đã rà soát; không tự xác nhận khi chưa có bằng chứng. Đồng bộ với ARCHITECTURE, PROJECT_STATE, ROADMAP, CHANGELOG và tracking. Không theo dõi nền hoặc tự commit/push.\n')
-    add('SYSTEM_DESCRIPTION.md', (HERE / 'SYSTEM_DESCRIPTION.md').read_bytes())
-    readme = tracked('README.md')
-    save('README.md', '> **Mô tả hệ thống hiện hành:** xem [SYSTEM_DESCRIPTION.md](SYSTEM_DESCRIPTION.md), [PROJECT_STATE.md](PROJECT_STATE.md) và [ARCHITECTURE.md](ARCHITECTURE.md). Các phần V7 bên dưới là lịch sử; trạng thái V8 xem tracking.\n\n' + readme)
-
-    for p,b in planned.items():
-        if p.endswith('.py'):
-            ast.parse(b.decode('utf-8'), filename=p)
+    for path, expected in EXPECTED_BLOBS.items():
+        original = checked(root, path, expected)
+        if path.endswith('.py'):
+            data = (HERE / 'overlay' / path).read_bytes()
+            ast.parse(data.decode('utf-8'), filename=path)
+        else:
+            s = original.decode('utf-8')
+            for old,new in EDITS.get(path, []):
+                s = once(s,old,new)
+            if path in APPENDS:
+                s = s.rstrip() + '\n\n' + APPENDS[path].strip() + '\n'
+            if path == 'docs/tracking/development_assets.md':
+                digest = (HERE / 'development_assets_sha256.txt').read_text().strip()
+                s = s.rstrip() + '\n\n## Candidate T03 bước 2\n- `T03_02_Development_Assets_review.zip`, SHA-256 `' + digest + '`; giữ bộ test T03.01, thêm 10 test. E12: 23/23 fake-driver tests; chưa full suite. Không đưa bộ này vào GitHub hoặc runtime.\n'
+            data = s.encode('utf-8')
+        planned[path] = data
+    for rel, source in [('docs/tracking/history/T03_02/README.md','report.md'),('docs/tracking/history/T03_02/test_result.log','test_result.log')]:
+        if safe_path(root,rel).exists():
+            raise RuntimeError('New path already exists: ' + rel)
+        planned[rel] = (HERE / source).read_bytes()
     return planned
 
 
@@ -196,7 +184,7 @@ def main():
     parser.add_argument('--rollback',action='store_true')
     args=parser.parse_args()
     root=HERE.parent.resolve()
-    backup=root.parent/(root.name+'__backup_T03_01')
+    backup=root.parent/(root.name+'__backup_T03_02')
     if args.rollback:
         rollback(root,backup); return
     if backup.exists():

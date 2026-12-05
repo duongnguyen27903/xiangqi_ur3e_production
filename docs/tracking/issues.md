@@ -19,3 +19,7 @@ Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để bi�
 | R13 | P2 | Mở | Gradio: 4 cảnh báo API deprecated; nhãn UI V7.27 | E09: app.py:1115, 1134, 1138, 1388; gradio>=4.44,<6 | Không chặn khởi động; nâng cấp API đồng bộ phiên bản | T11 |
 
 T03 bước 1: R04/R05 vẫn mở. Tập trung quyền sở hữu khóa; chưa tách camera hoặc thay chính sách chặn phiên tay gắp. Không thay số đo hoặc route authority.
+
+## T03.02 (review)
+- R04/R05: vẫn mở; không gỡ blocks_arm/publishing/reserved; PickPlace.preview, PrecisionPreview.plan, Reachability.run đều dùng RTDEControl. Không suy diễn preview không motion thành an toàn khi mở control đồng thời.
+- R14 (P0, candidate): trạng thái phiên có thể bị giải phóng trong cùng tiến trình qua close không xác minh, lỗi cleanup hoặc phản hồi chưa đủ; T03.02 giữ uncertain và kiểm command_pending. E12 mock 23/23; chưa nghiệm thu thực tế. Không coi giữ cờ phần mềm là interlock hoặc trạng thái xuyên restart.

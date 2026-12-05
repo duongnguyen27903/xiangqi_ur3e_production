@@ -8,7 +8,7 @@ Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để bi�
 | D02 | Áp dụng T02 | Kiểm thử phụ thuộc lõi, không ngược lại | T02 | Giữ shim tạm, xóa sau khi caller đã chuyển |
 | D03 | Đề xuất | Một nguồn cấu hình; dữ liệu đo không tự đổi | T04 | ID/hash/đơn vị phải rõ |
 | D04 | Bắt buộc | Giữ fail-closed và nghiệm thu độc lập; không lấy preview làm authority | T07; T12 | Không bypass interlock, không tự chứng nhận an toàn |
-| D05 | Bước 1 candidate | Một tác vụ ghi thiết bị; camera dùng khóa riêng | T03; T08 | Không gỡ khóa trước khi có kiểm chứng thay thế |
+| D05 | Bước 1 hoạt động ổn; bước 2 review | Một tác vụ ghi thiết bị; camera dùng khóa riêng | T03; T08 | Không gỡ khóa trước khi có kiểm chứng thay thế |
 | D06 | Đề xuất | Archive trước, xóa sau khi kiểm caller | T13 | Giữ lịch sử hiệu chuẩn và đường rollback |
 | D07 | Đề xuất | Mỗi phiên sửa một ticket; workbook là trạng thái chính | T01 | ID không tái sử dụng; log theo phiên bản |
 | D08 | Áp dụng T02 | Giữ layout robot_controller/ ở bước đầu; di chuyển chức năng trước, thư mục sau | T02; T13 | 6 module mới; giữ A0 CLI; không đổi tham số và quy tắc motion; chưa hợp nhất planner |
@@ -18,3 +18,5 @@ Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để bi�
 D11 (bắt buộc theo yêu cầu người dùng): bàn giao ZIP cập nhật local với tên cố định update.bat và _update/; không tạo BAT theo ticket; tự kiểm tra nền và sao lưu ngoài root, hoàn tác trước khi thay gói mới; không tự commit/push.
 
 D05 bước 1: chia sẻ một RLock; vẫn giữ camera trên work_lock. B02/B05 chưa gỡ, T08 tiếp tục. Không thay thế interlock.
+
+D05 bước 2: giữ trạng thái lỗi không xác định trong phiên hiện tại; chỉ acknowledge khi command_pending và phản hồi hợp lệ. Không tự retry, không thay interlock. D11 bổ sung: _update/ là staging tạm, không đưa lên GitHub; giữ update.bat duy nhất. Nếu _update/ đã được track, dọn có chủ đích khi đồng bộ, không tự xóa dữ liệu người dùng.

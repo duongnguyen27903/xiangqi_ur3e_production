@@ -32,7 +32,10 @@ UI/Game → PickPlaceService → planning, safety, geometry, vision, resource ma
 | L03 | Preview | PickPlace.preview → NativePlanner / ProxyModel / AlternativePlanner | pick_place.py:106+; imports:12–16 | Chỉ truy vấn, không phải quyền chạy | T06 |
 | L04 | Camera | detect_frame → work_lock → nhận dạng/cập nhật | app.py:310–312 | Chờ khóa trong hardware cycle | T08 |
 | L05 | Test/hiệu chuẩn | RegistrationHover → UR3eDriver / hover_config / hover_route / cartesian_motion; A0 CLI dùng chung lõi | robot_controller/registration_hover.py; test_a0_motion.py; ur3e_driver.py | Lõi tách khỏi A0; công cụ hiệu chuẩn vẫn giữ workflow riêng | T02; T04 |
-| L06 | Startup | run_all/setup_once → kiểm fixtures → app và server | run_all.bat:11–12; setup_once.bat:12–13 | Fixtures là điều kiện khởi động | T11 |
+| L06 | Startup | setup_once cài môi trường/config; run_all kiểm tài nguyên → app và server | setup_once.bat; run_all.bat | Không đòi fixture hoặc chạy test từ T02; tách UI/entrypoint còn ở T11 | T02; T11 |
 
-## T03 bước 1 (candidate)
+## T03 bước 1 (đã có trên main; E11)
 C03 hiện thực tại `robot_controller/resource_manager.py`; `app.py` tạo một instance và truyền vào GripperSession. `work_lock` và `gripper.lock` trỏ cùng RLock. C02 vẫn dùng `susgrip_control` hiện tại, không thay đổi driver/register. Camera, game và HardwareCycle giữ caller cũ; khóa lồng nhau cùng thread được giữ. Đây không phải ownership giữa nhiều process hoặc route authority. C04–C14 chưa chuyển thư mục.
+
+## T03 bước 2 (candidate)
+C03 ResourceManager thêm trạng thái command_pending, chỉ acknowledge lệnh đang chờ, giữ uncertain khi lỗi hoặc unverified close. C02 GripperSession giữ driver hiện hành, kiểm phản hồi trước acknowledge và không tự retry khi lỗi. L01–L05 caller và khóa app/game/HardwareCycle không đổi; B02/B05 giữ nguyên, camera vẫn work_lock; không có ownership đa process hay safety-rated interlock. E11/E12 xem PROJECT_STATE và history/T03_02. T03 chưa đạt toàn bộ.

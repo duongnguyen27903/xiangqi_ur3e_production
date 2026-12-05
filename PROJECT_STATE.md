@@ -1,11 +1,11 @@
 # PROJECT_STATE — 05/12/2026
 
 - Repository chính thức: https://github.com/duongnguyen27903/xiangqi_ur3e_production
-- Nhánh quan sát: `main`; commit mới nhất tìm thấy: `27206b46c60dab9e6e8c384290ec768c32951b1a` (`init t02`).
+- Nhánh quan sát: `main`; HEAD GitHub `66b6a373dafc6247b1a390ce7bb6113866b199cc` (`start t03`); commit T02 đã đối chiếu `27206b46c60dab9e6e8c384290ec768c32951b1a` (`init t02`).
 - Mốc chức năng đã được người dùng nghiệm thu: `V8.1-T02-accepted` (tên mốc nội bộ, chưa xác minh tag Git).
 - Mốc Git đối chiếu: commit trên. 12 file trọng tâm trùng với bản T02 phát triển/vận hành (2 script BAT trùng sau chuẩn hóa CRLF→LF). Xem [kiểm chứng](docs/tracking/T02_github_verification.csv). Chưa đối chiếu toàn bộ tree, file hiệu chuẩn hay lịch sử ngoài các commit đã truy xuất. Không coi cả commit đã được nghiệm thu phần cứng.
-- T01, T02: Đạt trong phạm vi. T03: Đang làm, bước 1 chờ kiểm thử tích hợp và nghiệm thu. T04–T11, T13–T14: chưa làm. T12: Chặn.
-- T03.01 dựa trên V7 cũ không dùng làm nền.
+- T01, T02: Đạt trong phạm vi. T03: Đang làm; bước 1 đã có trên main và người dùng báo các thành phần vẫn hoạt động ổn; bước 2 candidate chờ kiểm thử tích hợp/nghiệm thu. T04–T11, T13–T14: chưa làm. T12: Chặn.
+- Bản thử T03 trên V7 cũ đã loại bỏ; T03.01 hiện hành trên main đúng nền T02.
 - Tracking: ROADMAP.md, ARCHITECTURE.md, docs/tracking/ (Markdown là nguồn trạng thái đọc được bằng Git; Excel là bản trực quan cần đồng bộ).
 
 ## T02 — Bằng chứng nghiệm thu
@@ -30,7 +30,7 @@ Sau mỗi nhiệm vụ ghi nhánh, commit nền, file/symbol đổi, kết quả
 
 GitHub chỉ nhận tài liệu tracking và source vận hành; không nhận bộ test phát triển. `T02_Development_Assets.zip` được lưu riêng trong Sources của Project KLTN_production. Xem [mốc bộ test](docs/tracking/development_assets.md). Hai ZIP được tách lại từ gói bàn giao trước; chưa upload/commit, chưa chạy lại test, không sửa source, không thay đổi nghiệm thu T02.
 
-## T03 bước 1 — candidate
+## T03 bước 1 — lịch sử bàn giao và nghiệm thu chức năng
 
 - Nền phát triển: `f7d664c3e05416d3c671acf6eda7d930f81634d9` (main, add guide). Mốc T02 accepted không đổi.
 - Cập nhật local trực tiếp, không tự tạo nhánh, commit/push. Sao lưu file bị thay đổi ngoài thư mục project.
@@ -38,3 +38,11 @@ GitHub chỉ nhận tài liệu tracking và source vận hành; không nhận b
 - E10: 13/13 test mới dùng fake driver, chỉ chạy trên hai module candidate với stub import SUSGRIP; chưa full suite, Windows hay phần cứng. T03 chưa đạt; T12 vẫn chặn.
 - R04/R05 còn mở. Camera vẫn dùng work_lock; chưa gỡ chặn preview hoặc tách game.
 - Workbook T02 accepted là snapshot cũ (STALE đối với tiến độ T03); chưa đồng bộ Excel.
+
+## T03.02 — candidate
+
+- E11: người dùng báo “các thành phần vẫn hoạt động ổn” trên T03.01. Giữ mốc chức năng T02; chưa nghiệm thu toàn T03 hay motion thật.
+- Nền `66b6a373dafc6247b1a390ce7bb6113866b199cc`, main. Hai file vận hành sửa: `robot_controller/resource_manager.py`, `robot_controller/gripper_session.py`. Theo dõi command_pending; lỗi kết nối/ngắt/close hoặc phản hồi không hợp lệ giữ uncertain, không tự retry; không thay driver, cấu hình, dữ liệu đo hay caller.
+- E12: AST hai module đạt; 13/13 test bước 1 chạy lại trên nền, 23/23 trên candidate (fake driver, stub import SUSGRIP). ZIP dev trước đã đối chiếu SHA-256/manifest. Không clone được toàn tree qua terminal; chưa full suite, Windows, WebSocket/Gradio integration hoặc phần cứng. Xem history/T03_02/.
+- B02/B05 giữ nguyên guard. R04/R05 vẫn mở; G04 chưa đạt toàn bộ. T12 vẫn chặn. Trạng thái uncertain chỉ trong tiến trình, không xuyên restart; không khởi động lại nhằm bỏ chặn. Excel T02 STALE, chưa đồng bộ.
+- Gói này không tự tạo nhánh, commit/push; không đưa _update/ lên GitHub. Chỉ chốt candidate sau nghiệm thu.

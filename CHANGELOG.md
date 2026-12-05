@@ -10,3 +10,8 @@
 ## 2026-12-05 — T03 bước 1 (review)
 - C03: thống nhất RLock app/gripper và chủ phiên; đưa config/uncertain sang ResourceManager. Giữ điều kiện blocks_arm, xác nhận, stationary, authority và thông số vật lý.
 - 13/13 test mới đạt trong môi trường mock cô lập; chưa full suite, chưa chạy Windows hoặc thiết bị thật. Chưa nghiệm thu, chưa commit/push. Workbook T02 chưa cập nhật.
+
+## 2026-12-05 — T03.02 (review)
+- E11: T03.01 đã có trên GitHub main (66b6a37), người dùng báo các thành phần vẫn hoạt động ổn.
+- C02/C03: thêm command_pending, không xóa uncertain bằng acknowledge không hợp lệ; giữ chặn khi cleanup/close/disconnect lỗi hoặc phản hồi sau lệnh không hợp lệ. Chỉ sửa hai module vận hành, không thay guard, thuật toán, driver, số đo hay giao diện.
+- E12: 13/13 test nền, 23/23 mock candidate, AST đạt; chưa full suite, Windows hoặc phần cứng; chưa nghiệm thu, chưa commit/push. Tài liệu sống và tracking cập nhật cùng code; Excel STALE.

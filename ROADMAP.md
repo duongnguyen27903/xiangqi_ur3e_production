@@ -1,12 +1,12 @@
 # ROADMAP — V8 Core Refactor
 
-Mốc: T02 được nghiệm thu ngày 05/12/2026; T03 sẵn sàng. Bảng lấy nguyên nội dung từ sheet `Nhiem_vu` của tracker T02 accepted. 2/14 nhiệm vụ đạt (14,3% số nhiệm vụ, không phải độ sẵn sàng robot). Khi cập nhật, ghi trạng thái tại PROJECT_STATE.md và bảng này, đồng bộ Excel.
+Mốc: T02 được nghiệm thu ngày 05/12/2026; T03.01 được người dùng xác nhận hoạt động ổn, T03.02 đang review. Bảng lấy nguyên nội dung từ sheet `Nhiem_vu` của tracker T02 accepted. 2/14 nhiệm vụ đạt (14,3% số nhiệm vụ, không phải độ sẵn sàng robot). Khi cập nhật, ghi trạng thái tại PROJECT_STATE.md và bảng này, đồng bộ Excel.
 
 | ID | Mốc | Ưu tiên | Trạng thái | Phụ thuộc | Component | Nhiệm vụ | Đầu ra | Tiêu chí đạt | Bằng chứng |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | T01 | M0 | P0 | Đạt | — | Tất cả | Chốt baseline và tracker | Inventory + SHA256 + test log | 188 file, AST không lỗi; 23 test mock đạt | E01; E02 |
 | T02 | M1 | P0 | Đạt | T01 | C01; C07; C13 | Tách lõi khỏi test_a0_motion và RegistrationHover | 6 module lõi; driver injection; A0 CLI shim; patch; symbol map | Không import A0 từ runtime; không có regression mới; các chức năng đã thử hoạt động | E04–E09 |
-| T03 | M1 | P0 | Đang làm (bước 1) | T02 | C02; C03 | Tách quản lý thiết bị và khóa | Resource ownership + gripper session | Không có 2 tác vụ ghi đồng thời; giữ fail-closed khi uncertain | E10 (mock riêng; chưa đạt) |
+| T03 | M1 | P0 | Đang làm (bước 2 review) | T02 | C02; C03 | Tách quản lý thiết bị và khóa | Resource ownership + gripper session | Không có 2 tác vụ ghi đồng thời; giữ fail-closed khi uncertain | E10; E11 (bước 1); E12 (mock bước 2; chưa đạt toàn T03) |
 | T04 | M1 | P0 | Chưa làm | T02 | C04; C14 | Chuẩn hóa cấu hình, Home và dữ liệu hiệu chuẩn | Schema, store, kiểm tra ID và migration | Không đổi số đo; dữ liệu sai ID bị từ chối; không cần board_test để lấy Home |  |
 | T05 | M2 | P0 | Chưa làm | T04 | C05 | Tách mô hình hình học, pose và IK | Giao diện kinematics/geometry + test | Kết quả tính giữ tương đương baseline; đơn vị m/mm rõ ràng |  |
 | T06 | M2 | P0 | Chưa làm | T02; T05 | C06; C07 | Hợp nhất hợp đồng quỹ đạo | RoutePlan, Leg, planner adapters | Preview và executor thống nhất kiểu dữ liệu; không tự cấp quyền |  |

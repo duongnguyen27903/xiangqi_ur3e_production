@@ -10,3 +10,6 @@ __pycache__/
 # calibration_images/
 # config/ur3e_real.runtime.yaml
 v7_model_*.zip
+
+# Temporary local update staging (D11)
+_update/

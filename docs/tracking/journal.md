@@ -16,3 +16,9 @@ Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để bi�
 
 ## E10 — T03 bước 1 (2026-12-05)
 Nền `f7d664c3e05416d3c671acf6eda7d930f81634d9`; 13/13 test mới đạt trên hai module với fake driver và stub import SUSGRIP. Kiểm tra AST hai module. Đối chiếu blob GitHub cho gripper_session; 3 anchor app.py duy nhất trên HEAD. Chưa chạy full suite hay app; không có thiết bị thật. Xem `history/T03_01/`.
+
+## E11 — T03.01 (2026-12-05)
+Người dùng báo “các thành phần vẫn hoạt động ổn”; GitHub main `66b6a373dafc6247b1a390ce7bb6113866b199cc` có T03.01. Phạm vi là báo cáo chức năng, không suy diễn nghiệm thu robot mang quân.
+
+## E12 — T03.02 (2026-12-05)
+Nền 66b6a37. AST 2 module; 13/13 test T03.01 trên nền, 23/23 test trên candidate bằng fake driver/stub import. Đối chiếu blob nguồn và manifest ZIP dev. Rà soát app/HardwareCycle/game/preview từ GitHub, không chạy integration. Terminal không clone được toàn tree; chưa full suite/Windows/thiết bị. Xem history/T03_02/.

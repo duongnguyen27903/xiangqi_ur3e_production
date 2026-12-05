@@ -24,3 +24,6 @@ Repository: https://github.com/duongnguyen27903/xiangqi_ur3e_production. Trướ
 ## Tài liệu sống bắt buộc
 
 - Mỗi nhiệm vụ phải đọc và cập nhật `SYSTEM_DESCRIPTION.md` cùng thay đổi mã: hiện trạng kiến trúc, chức năng, module và caller, luồng dữ liệu/điều khiển, quyền tài nguyên, giao thức, cấu hình và điều kiện chặn, cách chạy, kiểm thử và giới hạn. Ghi commit nền và delta; phân biệt hiện trạng, candidate và kiến trúc đích. Nếu không đổi, ghi rõ phạm vi đã rà soát; không tự xác nhận khi chưa có bằng chứng. Đồng bộ với ARCHITECTURE, PROJECT_STATE, ROADMAP, CHANGELOG và tracking. Không theo dõi nền hoặc tự commit/push.
+
+## Staging cập nhật (D11)
+- `_update/` chỉ là staging tạm, không đưa lên GitHub Production hoặc inventory mã vận hành. Dùng duy nhất `update.bat`, không tạo BAT theo phiên bản. Nếu _update/ đã track từ bản cũ, ghi nhận và dọn có chủ đích khi đồng bộ; không tự xóa dữ liệu/code người dùng. Kiểm tra blob của mọi file đổi và caller liên quan trước khi cập nhật; nếu khác nền thì dừng, không reset hoặc ghi đè.

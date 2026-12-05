@@ -1,0 +1,61 @@
+test_application_lock_excludes_active_gripper_write (test_t03_resource_manager.ResourceManagerTests.test_application_lock_excludes_active_gripper_write) ... ok
+test_close_preserves_uncertainty_and_disallows_simulation (test_t03_resource_manager.ResourceManagerTests.test_close_preserves_uncertainty_and_disallows_simulation) ... ok
+test_confirmation_publish_and_stationary_gates (test_t03_resource_manager.ResourceManagerTests.test_confirmation_publish_and_stationary_gates) ... ok
+test_connect_inspection_failure_leaves_state_unconnected (test_t03_resource_manager.ResourceManagerTests.test_connect_inspection_failure_leaves_state_unconnected) ... ok
+test_direct_gripper_action_waits_for_application_lock (test_t03_resource_manager.ResourceManagerTests.test_direct_gripper_action_waits_for_application_lock) ... ok
+test_disconnect_failure_does_not_release (test_t03_resource_manager.ResourceManagerTests.test_disconnect_failure_does_not_release) ... ok
+test_duplicate_session_rejected (test_t03_resource_manager.ResourceManagerTests.test_duplicate_session_rejected) ... ok
+test_hardware_connect_is_read_only_and_blocks_arm (test_t03_resource_manager.ResourceManagerTests.test_hardware_connect_is_read_only_and_blocks_arm) ... ok
+test_shared_reentrant_lock (test_t03_resource_manager.ResourceManagerTests.test_shared_reentrant_lock) ... ok
+test_simulation_does_not_block_arm (test_t03_resource_manager.ResourceManagerTests.test_simulation_does_not_block_arm) ... ok
+test_standalone_constructor_compatible (test_t03_resource_manager.ResourceManagerTests.test_standalone_constructor_compatible) ... ok
+test_timeout_sticky_no_retry (test_t03_resource_manager.ResourceManagerTests.test_timeout_sticky_no_retry) ... ok
+test_wrong_owner_cannot_mutate (test_t03_resource_manager.ResourceManagerTests.test_wrong_owner_cannot_mutate) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.053s
+
+OK
+test_ack_without_pending_cannot_clear_uncertainty (test_t03_02_fault_paths.FaultPaths.test_ack_without_pending_cannot_clear_uncertainty) ... ok
+test_command_acknowledged_after_valid_report (test_t03_02_fault_paths.FaultPaths.test_command_acknowledged_after_valid_report) ... ok
+test_failed_connect_cleanup_retains_uncertainty (test_t03_02_fault_paths.FaultPaths.test_failed_connect_cleanup_retains_uncertainty) ... ok
+test_failed_disconnect_prevents_new_write (test_t03_02_fault_paths.FaultPaths.test_failed_disconnect_prevents_new_write) ... ok
+test_failed_unverified_close_prevents_new_write (test_t03_02_fault_paths.FaultPaths.test_failed_unverified_close_prevents_new_write) ... ok
+test_lost_normal_mode_after_command_blocks_retry (test_t03_02_fault_paths.FaultPaths.test_lost_normal_mode_after_command_blocks_retry) ... ok
+test_pending_command_only_in_hardware_session (test_t03_02_fault_paths.FaultPaths.test_pending_command_only_in_hardware_session) ... ok
+test_report_failure_retains_uncertainty (test_t03_02_fault_paths.FaultPaths.test_report_failure_retains_uncertainty) ... ok
+test_simulated_close_does_not_block_arm (test_t03_02_fault_paths.FaultPaths.test_simulated_close_does_not_block_arm) ... ok
+test_unverified_hardware_close_blocks_even_without_command (test_t03_02_fault_paths.FaultPaths.test_unverified_hardware_close_blocks_even_without_command) ... ok
+test_application_lock_excludes_active_gripper_write (test_t03_resource_manager.ResourceManagerTests.test_application_lock_excludes_active_gripper_write) ... ok
+test_close_preserves_uncertainty_and_disallows_simulation (test_t03_resource_manager.ResourceManagerTests.test_close_preserves_uncertainty_and_disallows_simulation) ... ok
+test_confirmation_publish_and_stationary_gates (test_t03_resource_manager.ResourceManagerTests.test_confirmation_publish_and_stationary_gates) ... ok
+test_connect_inspection_failure_leaves_state_unconnected (test_t03_resource_manager.ResourceManagerTests.test_connect_inspection_failure_leaves_state_unconnected) ... ok
+test_direct_gripper_action_waits_for_application_lock (test_t03_resource_manager.ResourceManagerTests.test_direct_gripper_action_waits_for_application_lock) ... ok
+test_disconnect_failure_does_not_release (test_t03_resource_manager.ResourceManagerTests.test_disconnect_failure_does_not_release) ... ok
+test_duplicate_session_rejected (test_t03_resource_manager.ResourceManagerTests.test_duplicate_session_rejected) ... ok
+test_hardware_connect_is_read_only_and_blocks_arm (test_t03_resource_manager.ResourceManagerTests.test_hardware_connect_is_read_only_and_blocks_arm) ... ok
+test_shared_reentrant_lock (test_t03_resource_manager.ResourceManagerTests.test_shared_reentrant_lock) ... ok
+test_simulation_does_not_block_arm (test_t03_resource_manager.ResourceManagerTests.test_simulation_does_not_block_arm) ... ok
+test_standalone_constructor_compatible (test_t03_resource_manager.ResourceManagerTests.test_standalone_constructor_compatible) ... ok
+test_timeout_sticky_no_retry (test_t03_resource_manager.ResourceManagerTests.test_timeout_sticky_no_retry) ... ok
+test_wrong_owner_cannot_mutate (test_t03_resource_manager.ResourceManagerTests.test_wrong_owner_cannot_mutate) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.053s
+
+OK
+
+--- Updater test (synthetic fixture, not full repository) ---
+Expected GitHub base: 66b6a373dafc6247b1a390ce7bb6113866b199cc; verifying affected and integration blobs, not the whole tree.
+PASS synthetic fixture plan; exact baseline bytes for 2 runtime modules; 15 remote anchors checked separately
+UPDATE OK. Backup: /tmp/tmp1vqrb0zj/backup
+PASS apply and preserve calibration
+Expected GitHub base: 66b6a373dafc6247b1a390ce7bb6113866b199cc; verifying affected and integration blobs, not the whole tree.
+PASS reject repeat application
+ROLLBACK OK. Backup retained: /tmp/tmp1vqrb0zj/backup
+PASS rollback exact bytes and new file removal
+Expected GitHub base: 66b6a373dafc6247b1a390ce7bb6113866b199cc; verifying affected and integration blobs, not the whole tree.
+PASS reject modified integration caller
+Expected GitHub base: 66b6a373dafc6247b1a390ce7bb6113866b199cc; verifying affected and integration blobs, not the whole tree.
+PASS reject modified runtime source
+No real equipment, complete GitHub checkout, or Windows BAT executed.

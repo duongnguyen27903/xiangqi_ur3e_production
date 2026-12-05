@@ -11,3 +11,6 @@
 
 ## Candidate T03 bước 1
 - `T03_01_Development_Assets_review.zip`, SHA-256 `0aec6658d17dbcbe312214ad3423dabcc4243f5f5be1dbe2ebfbf7e1e33da140`; bộ T02 được giữ, thêm 13 test. Chưa đồng bộ Project tự động; chỉ thay bộ lưu riêng sau review. Không đưa test vào production.
+
+## Candidate T03 bước 2
+- `T03_02_Development_Assets_review.zip`, SHA-256 `3995cdb365b577297abd663e9aa4ce4a24d6304edfac205f42d6767859608ab6`; giữ bộ test T03.01, thêm 10 test. E12: 23/23 fake-driver tests; chưa full suite. Không đưa bộ này vào GitHub hoặc runtime.

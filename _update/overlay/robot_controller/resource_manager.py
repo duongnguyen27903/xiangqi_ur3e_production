@@ -1,7 +1,7 @@
 """In-process device ownership; not a route authority or hardware interlock.
 
-T03 phase 1: share the existing application work lock with the gripper
-session. Keep the commissioned/manual hardware-session exclusion policy.
+T03 phase 2: share the application work lock with the gripper session;
+track command acknowledgement and retain uncertainty on unverified release.
 Camera lock separation and cross-process device ownership are not provided.
 """
 from dataclasses import dataclass, replace
@@ -13,6 +13,7 @@ from typing import Optional, Tuple
 class GripperState:
     config: Optional[Tuple[str, str, int, int]] = None
     uncertain: bool = False
+    command_pending: bool = False
 
     @property
     def blocks_arm(self):
@@ -56,15 +57,29 @@ class ResourceManager:
     def command_started(self, owner):
         with self.work_lock:
             self._require_owner(owner)
-            self._gripper_state = replace(self._gripper_state, uncertain=True)
+            state = self._gripper_state
+            if state.config is None or state.config[0] != 'hardware' or state.uncertain:
+                raise RuntimeError('No verified hardware session available for a new command')
+            self._gripper_state = replace(state, uncertain=True, command_pending=True)
 
     def command_acknowledged(self, owner):
         with self.work_lock:
             self._require_owner(owner)
-            self._gripper_state = replace(self._gripper_state, uncertain=False)
+            state = self._gripper_state
+            if not state.command_pending:
+                raise RuntimeError('No pending hardware command to acknowledge')
+            self._gripper_state = replace(state, uncertain=False, command_pending=False)
+
+    def mark_uncertain(self, owner):
+        """A failed hardware operation is not evidence of a safe release."""
+        with self.work_lock:
+            self._require_owner(owner)
+            self._gripper_state = replace(self._gripper_state, uncertain=True, command_pending=False)
 
     def disconnected(self, owner, *, verified):
         with self.work_lock:
             self._require_owner(owner)
             # Only the existing verified disconnect path clears uncertainty.
-            self._gripper_state = GripperState(uncertain=(self._gripper_state.uncertain and not verified))
+            state = self._gripper_state
+            hardware = state.config is not None and state.config[0] == 'hardware'
+            self._gripper_state = GripperState(uncertain=(not verified and (state.uncertain or hardware)))

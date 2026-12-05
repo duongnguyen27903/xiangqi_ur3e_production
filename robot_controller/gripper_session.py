@@ -40,7 +40,12 @@ class GripperSession:
                 info = g.inspect()
                 limits = g.position_limits(info['offset_mm'])
             except Exception:
-                g.disconnect()
+                try:
+                    g.disconnect()
+                except Exception:
+                    if mode == 'hardware':
+                        self.resources.mark_uncertain(self._owner)
+                    raise
                 raise
             self.resources.connected(self._owner, (mode, port, slave, baud))
             self.driver = g
@@ -77,12 +82,15 @@ class GripperSession:
                 g.move_to(target, speed_mm_s=speed, force_percent=force)
                 outcome, _ = g.wait_until_done()
                 info = g.inspect()
-                if not info['status']['ready']:
-                    raise RuntimeError('Tay gắp chưa đứng yên hoặc có lỗi sau lệnh.')
+                if not (info['verified'] and info['normal_mode'] and info['status']['ready']):
+                    raise RuntimeError('Không xác minh được phản hồi tay gắp sau lệnh.')
+                report = self._report(info, outcome=outcome)
                 if hardware: self.resources.command_acknowledged(self._owner)
-                return self._report(info, outcome=outcome)
+                report['arm_blocked'] = self.blocks_arm()
+                return report
             except Exception:
                 # Never retry or clear a fault. A failed acknowledgement is not proof of no movement.
+                if hardware: self.resources.mark_uncertain(self._owner)
                 raise
 
     def disconnect(self, confirmed_empty=False):
@@ -93,7 +101,12 @@ class GripperSession:
                 if not confirmed_empty or not info['status']['ready']:
                     raise RuntimeError('Chỉ trả quyền điều khiển cánh tay khi đã kiểm tra tay gắp rỗng, đứng yên và không lỗi.')
                 self.stationary()
-            g.disconnect()
+            try:
+                g.disconnect()
+            except Exception:
+                if self.config[0] == 'hardware':
+                    self.resources.mark_uncertain(self._owner)
+                raise
             self.resources.disconnected(self._owner, verified=True)
             self.driver = None
             return {'outcome':'disconnected', 'grasp_verified':False, 'arm_blocked':False}
@@ -102,6 +115,11 @@ class GripperSession:
         # Process exit is not a stop. No register writes.
         with self.lock:
             if self.driver is not None:
-                self.driver.disconnect()
+                try:
+                    self.driver.disconnect()
+                except Exception:
+                    if self.config[0] == 'hardware':
+                        self.resources.mark_uncertain(self._owner)
+                    raise
                 self.resources.disconnected(self._owner, verified=False)
                 self.driver = None
