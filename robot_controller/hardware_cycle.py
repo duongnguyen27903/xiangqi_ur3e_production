@@ -61,6 +61,10 @@ class PickPlaceService:
             if session['blocker']:
                 reasons.append(session['blocker'])
             return {'reasons': list(dict.fromkeys(reasons)), 'cycle_execution': 'not_integrated',
+                    'route_verification': {'native_contract_available': True,
+                                            'physical_review_integrated': False,
+                                            'missing_evidence': ['physical_collision_environment',
+                                                                 'grasp_retention_and_placement']},
                     'safety_flags': flags, 'calibration': profile, 'camera': camera,
                     'gripper_session': session}
 
@@ -129,22 +133,17 @@ class PickPlaceService:
                 raise RuntimeError('Existing planning guard: disconnect verified empty gripper before native planning')
             snapshot, occupancy = self._fresh_scene(src, dst, reg['registration_id'])
             candidate, report = self.pp.plan_candidate(src, dst, True, snapshot)
-            if (not isinstance(candidate, RouteCandidate) or candidate.source!=src or candidate.destination!=dst
-                    or candidate.registration_id!=reg['registration_id'] or candidate.taught_digest!=digest(taught)
-                    or candidate.snapshot_digest!=digest(snapshot) or self.pp.context()[1]!=key
-                    or digest(self.pp.load())!=digest(taught) or report.get('stage')!='preview_ready'
-                    or report.get('dry_run') is not True
+            if (self.pp.context()[1]!=key or digest(self.pp.load())!=digest(taught)
+                    or report.get('stage')!='preview_ready' or report.get('dry_run') is not True
                     or any(report.get(k) is not False for k in ('motion_authorized','motion_command_attempted','gripper_actuated','real_collision_validated'))):
                 raise RuntimeError('Native candidate/context mismatch')
-            legs=candidate.native_legs()
-            if (tuple(l.name for l in legs)!=LEG_NAMES or tuple(l.kind for l in legs)!=('J','L','L','L','L','L','J')
-                    or not np.allclose(legs[1].pose,pick,atol=1e-8,rtol=0)
-                    or not np.allclose(legs[4].pose,place,atol=1e-8,rtol=0)
-                    or legs[-1].pose is not None or not np.allclose(legs[-1].q,home_q(self.pp.reg.root),atol=1e-8,rtol=0)):
-                raise ValueError('Candidate endpoint or leg sequence mismatch')
+            SafetyService.candidate_legs(candidate,src,dst,reg,taught,pick,place,
+                                         home_q(self.pp.reg.root),snapshot=snapshot)
             # Keep exact input and native candidate in RAM. No JSON reload path.
             self._prepared = (candidate, snapshot, occupancy, deepcopy(key), time.monotonic())
             return {**report,'coordinator_stage':'native_candidate_prepared',
+                    'native_contract_validated':True,
+                    'physical_review_validated':False,
                     'motion_authorized':False}
 
     def _consume_prepared(self, src, dst, reg, key, taught):

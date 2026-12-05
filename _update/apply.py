@@ -1,399 +1,224 @@
+"""T10.05 partial refactor; no hardware I/O. Run from stopped project checkout."""
 from pathlib import Path
-import hashlib, json, os, shutil, subprocess, sys, tempfile, re
-BASE='3d6b6cf3795b22194010a0c802ec4f4997331c1e'
-HERE=Path(__file__).resolve().parent
-ROOT=HERE.parent
-BACKUP=ROOT/'.git'/'t09_coordinator_backup'
-BLOBS={'ARCHITECTURE.md': '46f6166ecaeaf76fe83344f4958a847fd1907442',
- 'CHANGELOG.md': '9b90bc89249b533ba76893a5ed9fc55a1cb638ac',
- 'PROJECT_STATE.md': 'bf8664dbe797cd8f4de1e62b243ef47145ca37c7',
- 'ROADMAP.md': 'e2860a2607bebeef22b874d9302dbe2aa6ea848f',
- 'SYSTEM_DESCRIPTION.md': 'c373a7f8d1b1d9a0704b293ae837d683d344c51c',
- 'app.py': '4e934a669c2a330b2432ea356ade35264d466f7e',
- 'docs/tracking/acceptance.md': 'fae2657d1d5273949c250cae21a370782c9b6cce',
- 'docs/tracking/decisions.md': 'f8357412dda6f928116099028feac8c41d9aa5b3',
- 'docs/tracking/development_assets.md': '216aea8ad1bb535d3a866c68c4ae51d6eb696b3d',
- 'docs/tracking/issues.md': '248cfb20fd6b6a5083f2bde07c3c5303a2271922',
- 'docs/tracking/journal.md': 'e3ce838aad0eba44538369a903961e0ac9662a25',
- 'robot_controller/hardware_cycle.py': '54b60b994fc970d6c260e8efa0af4591da9b4c6c',
- 'robot_controller/safety_service.py': '00b7ff00aaff31d1c6f08993de3e2a3073fda4dc',
- 'robot_controller/supervised_game.py': 'e22e4a3f7e57148512fa4be4c6328bfb8b4b1986'}
-READ_ONLY={'AGENTS.md': 'a4d8a94e54d959dab2ba54656764d143f3f41a68',
- 'calibration_identity.py': '40f30c0ddac2784ea9e27c47b3e651df2bf3b4af',
- 'docs/tracking/D10_motion_gate_policy.md': 'c5d689cc524dcaee34bc2e53b36b4207ffe5004a',
- 'docs/tracking/README.md': '66a3a8b1a17bfb3dfa960319b71f5e285e7aaf29',
- 'robot_controller/adaptive_motion.py': '0b1822bc242231244cb265d5c4979c66ba29ffb8',
- 'robot_controller/gripper_session.py': '13a66429b27553e6825314c971635e9b45e19c7b',
- 'robot_controller/motion_cycle.py': '85dbd2fa795cb6dc1a76da56d457da0d9e2152e1',
- 'robot_controller/pick_place.py': '7884a186d7d65716293d7e0d3612b9a6d04bda6d',
- 'robot_controller/precision_model.py': 'f51265be86a0123681bb90e02daed1bc3bdad2cd',
- 'robot_controller/resource_manager.py': '124358783847ac49a3522a562a32eb21a4573aa2',
- 'robot_controller/route_plan.py': '144e219dee422db3541325253462fff7352b6e57',
- 'robot_controller/work_height.py': 'b77fe8d4bd22377337da59a7245e3cd76c5e35b9',
- 'vision/base_registration.py': 'fa4f0639c7c0faaada132f7a0b53497bcd0f98af',
- 'vision/fixed_camera.py': 'a59d13073d301751d158ee7698cbbe983f020686'}
-NEW={'docs/tracking/history/T09_coordinator/test_result.log': 'test_result.log'}
-CHANGES={'app.py': [('import importlib.util\n', ''),
-            ('# A lab integrator may supply this trusted Python module after commissioning.\n'
-             '# Never load a route authority from preview JSON or a dashboard flag.\n'
-             'hardware_cycle=PickPlaceService(pick_place,work_lock,resources=device_resources)\n'
-             "if (ROOT / 'robot_controller/commissioned_authority.py').is_file():\n"
-             "    authority_path = ROOT / 'robot_controller/commissioned_authority.py'\n"
-             "    authority_spec = importlib.util.spec_from_file_location('_commissioned_authority', authority_path)\n"
-             '    if authority_spec is None or authority_spec.loader is None:\n'
-             "        raise ImportError(f'Cannot load commissioned authority: {authority_path}')\n"
-             '    authority_module = importlib.util.module_from_spec(authority_spec)\n'
-             '    authority_spec.loader.exec_module(authority_module)\n'
-             '    hardware_cycle.authority = authority_module.build_authority(pick_place)',
-             '# Explicit in-process composition; no optional Python file loaded from disk.\n'
-             '# A real reviewed-route implementation must be supplied at composition time.\n'
-             '# The live observation adapter is evaluated only when the service is called.\n'
-             'hardware_cycle=PickPlaceService(pick_place,work_lock,resources=device_resources,\n'
-             '                               snapshot_provider=lambda src,dst: inspect_yolo(src,dst)[1])'),
-            ('            _,frame,_,_=fixed.require_fresh(); fixed.locked()',
-             '            captured_monotonic,frame,_,_=fixed.require_fresh(); fixed.locked()'),
-            ("            result={'motion_authorized':False,'raw_detections':raw,'snapshot_only':True}",
-             '            '
-             "result={'motion_authorized':False,'raw_detections':raw,'snapshot_only':True,'captured_monotonic':captured_monotonic}"),
-            ('def run_hardware_cycle(src,dst,confirmed,publishing):',
-             'def prepare_hardware_cycle(src,dst,confirmed,publishing):\n'
-             '    with work_lock:\n'
-             '        try:\n'
-             '            report=hardware_cycle.prepare(src,dst,confirmed=confirmed,publishing=publishing)\n'
-             '            status=f"**Đã chuẩn bị tuyến {src} → {dst}** (RAM; không gửi lệnh). "\n'
-             "            if not report['independent_reviewer_configured']:\n"
-             "                status+='Chưa có bộ xác minh tuyến vật lý trong hệ thống; chưa được thực thi.'\n"
-             '            else:\n'
-             "                status+='Kết nối lại kẹp đã xác nhận rỗng; khi thực thi sẽ kiểm tra lại ảnh và tuyến.'\n"
-             '            return status,report\n'
-             '        except Exception as exc:\n'
-             "            return '**Chưa chuẩn bị được tuyến:** "
-             "'+str(exc),{'status':'blocked','motion_authorized':False,'error':str(exc)}\n"
-             '\n'
-             '\n'
-             'def run_hardware_cycle(src,dst,confirmed,publishing):'),
-            ('report=hardware_cycle.run(src,dst,confirmed=confirmed,publishing=publishing)',
-             'report=hardware_cycle.run(src,dst,confirmed=confirmed,publishing=publishing,use_prepared=True)'),
-            ('                        hardware_btn=gr.Button("Thực hiện gắp → đặt → '
-             'Home",variant="primary",interactive=hardware_cycle.authority is not None)',
-             '                        prepare_hw_btn=gr.Button("Chuẩn bị tuyến nguồn → đích (không chuyển động)")\n'
-             '                        hardware_btn=gr.Button("Thực hiện gắp → đặt → '
-             'Home",variant="primary",interactive=callable(getattr(hardware_cycle.authority,\'prepare_observed_candidate\',None)))'),
-            ('                        hardware_btn.click(run_hardware_cycle,',
-             '                        '
-             'prepare_hw_btn.click(prepare_hardware_cycle,[pp_src,pp_dst,pp_ok,publish_game],[hardware_status,hardware_log],api_name=False)\n'
-             '                        hardware_btn.click(run_hardware_cycle,'),
-            ('interactive=hardware_cycle.authority is not None).click(game_bridge.execute',
-             "interactive=callable(getattr(hardware_cycle.authority,'prepare',None))).click(game_bridge.execute"),
-            ('        if hardware_cycle.authority is None or not confirmed or publishing or game_bridge.reserved():',
-             "        if not callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)) or not "
-             'confirmed or publishing or game_bridge.reserved():'),
-            ("if hardware_cycle.authority is None else 'Cần DISARM",
-             "if not callable(getattr(hardware_cycle.authority,'prepare_observed_candidate',None)) else 'Cần DISARM"),
-            ('if hardware_cycle.authority is None else "Chưa chạy chu trình."',
-             'if not callable(getattr(hardware_cycle.authority,\'prepare_observed_candidate\',None)) else "Chưa chạy '
-             'chu trình."')],
- 'robot_controller/hardware_cycle.py': [('from datetime import datetime, timezone\n',
-                                         'from datetime import datetime, timezone\n'
-                                         'from copy import deepcopy\n'
-                                         'import math\n'
-                                         'import time\n'),
-                                        ('from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan',
-                                         'from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan, '
-                                         'RouteCandidate'),
-                                        ('def __init__(self, pick_place, work_lock, authority=None, *, '
-                                         'resources=None):',
-                                         'def __init__(self, pick_place, work_lock, authority=None, *, resources=None, '
-                                         'snapshot_provider=None):'),
-                                        ('        self.resources = resources\n',
-                                         '        self.resources = resources\n'
-                                         '        self.snapshot_provider = snapshot_provider\n'
-                                         '        self._prepared = None\n'),
-                                        ('    def run(self, src, dst, *, confirmed, publishing=False, '
-                                         'cancelled=lambda: False, game_owner=None, candidate=None):',
-                                         '    def _fresh_scene(self, src, dst, registration_id):\n'
-                                         '        """Use a live, server-side camera adapter, never browser/preview '
-                                         'JSON."""\n'
-                                         '        if not callable(self.snapshot_provider):\n'
-                                         "            raise RuntimeError('Live occupancy provider not configured')\n"
-                                         '        snapshot = deepcopy(self.snapshot_provider(src, dst))\n'
-                                         "        if not isinstance(snapshot, dict) or snapshot.get('error') or "
-                                         "snapshot.get('mapping_blocked'):\n"
-                                         "            raise ValueError('Live board observation failed: "
-                                         "'+str(snapshot))\n"
-                                         "        stamp = float(snapshot['captured_monotonic'])\n"
-                                         '        if not math.isfinite(stamp) or not 0 <= time.monotonic()-stamp <= '
-                                         '5.0:\n'
-                                         "            raise ValueError('Live board observation is stale; acquire a new "
-                                         "frame')\n"
-                                         "        if snapshot.get('registration_id') != registration_id:\n"
-                                         "            raise ValueError('Live board registration changed')\n"
-                                         "        if snapshot.get('source_status') != 'unique' or "
-                                         "snapshot.get('source', {}).get('cell') != src:\n"
-                                         "            raise ValueError('Source must contain exactly one observed "
-                                         "piece')\n"
-                                         "        if snapshot.get('destination', {}).get('cell') != dst:\n"
-                                         "            raise ValueError('Observation destination mismatch')\n"
-                                         "        if snapshot.get('unassigned') or "
-                                         "snapshot.get('destination_detected_pieces'):\n"
-                                         "            raise ValueError('Unassigned piece or occupied destination')\n"
-                                         "        if not isinstance(snapshot.get('candidates'), list):\n"
-                                         "            raise ValueError('Missing live occupancy list')\n"
-                                         '        occupancy = {}\n'
-                                         "        for item in snapshot['candidates']:\n"
-                                         "            cell = item['cell']; piece = item['piece']\n"
-                                         "            xyz = np.asarray(item['reference_xyz_mm'], dtype=float)\n"
-                                         '            if (not isinstance(cell, str) or len(cell)!=2 or cell[0] not in '
-                                         "'ABCDEFGHIJ' or cell[1] not in '012345678'\n"
-                                         "                    or cell in occupancy or item.get('ambiguous') is not "
-                                         'False or not isinstance(piece, str) or not piece\n'
-                                         '                    or xyz.shape!=(3,) or not np.isfinite(xyz).all()):\n'
-                                         "                raise ValueError('Invalid or ambiguous occupancy')\n"
-                                         '            occupancy[cell] = (piece, xyz[:2].copy())\n'
-                                         '        if src not in occupancy or dst in occupancy:\n'
-                                         "            raise ValueError('Source/destination occupancy mismatch')\n"
-                                         '        return snapshot, occupancy\n'
-                                         '\n'
-                                         '    def prepare(self, src, dst, *, confirmed, publishing=False):\n'
-                                         '        """Plan arbitrary source/destination once, under the device '
-                                         'ownership lock.\n'
-                                         '\n'
-                                         '        The candidate is server-local, single-use and never an execution '
-                                         'permit.\n'
-                                         "        Native planner's existing gripper-disconnected guard remains in "
-                                         'force.\n'
-                                         '        """\n'
-                                         '        with self.work_lock, self.pp.grip.lock:\n'
-                                         '            self._prepared = None\n'
-                                         '            if self.resources is not None: '
-                                         'self.resources.require_cycle_access()\n'
-                                         '            if not confirmed or publishing:\n'
-                                         "                raise RuntimeError('Supervised confirmation required; game "
-                                         "publishing must be off')\n"
-                                         '            reg, key = self.pp.context()\n'
-                                         '            taught = self.pp.load()  # no historical-profile promotion\n'
-                                         '            pick, place = self.pp.targets(reg, taught, src, dst)\n'
-                                         '            require_tcp_height(pick); require_tcp_height(place)\n'
-                                         '            if self.pp.grip.blocks_arm():\n'
-                                         "                raise RuntimeError('Existing planning guard: disconnect "
-                                         "verified empty gripper before native planning')\n"
-                                         '            snapshot, occupancy = self._fresh_scene(src, dst, '
-                                         "reg['registration_id'])\n"
-                                         '            candidate, report = self.pp.plan_candidate(src, dst, True, '
-                                         'snapshot)\n'
-                                         '            if (not isinstance(candidate, RouteCandidate) or '
-                                         'candidate.source!=src or candidate.destination!=dst\n'
-                                         "                    or candidate.registration_id!=reg['registration_id'] or "
-                                         'candidate.taught_digest!=digest(taught)\n'
-                                         '                    or candidate.snapshot_digest!=digest(snapshot) or '
-                                         'self.pp.context()[1]!=key\n'
-                                         '                    or digest(self.pp.load())!=digest(taught) or '
-                                         "report.get('stage')!='preview_ready'\n"
-                                         "                    or report.get('dry_run') is not True\n"
-                                         '                    or any(report.get(k) is not False for k in '
-                                         "('motion_authorized','motion_command_attempted','gripper_actuated','real_collision_validated'))):\n"
-                                         "                raise RuntimeError('Native candidate/context mismatch')\n"
-                                         '            legs=candidate.native_legs()\n'
-                                         '            if (tuple(l.name for l in legs)!=LEG_NAMES or tuple(l.kind for l '
-                                         "in legs)!=('J','L','L','L','L','L','J')\n"
-                                         '                    or not np.allclose(legs[1].pose,pick,atol=1e-8,rtol=0)\n'
-                                         '                    or not np.allclose(legs[4].pose,place,atol=1e-8,rtol=0)\n'
-                                         '                    or legs[-1].pose is not None or not '
-                                         'np.allclose(legs[-1].q,home_q(self.pp.reg.root),atol=1e-8,rtol=0)):\n'
-                                         "                raise ValueError('Candidate endpoint or leg sequence "
-                                         "mismatch')\n"
-                                         '            # Keep exact input and native candidate in RAM. No JSON reload '
-                                         'path.\n'
-                                         '            self._prepared = (candidate, snapshot, occupancy, '
-                                         'deepcopy(key))\n'
-                                         '            return '
-                                         "{**report,'coordinator_stage':'native_candidate_prepared',\n"
-                                         '                    '
-                                         "'independent_reviewer_configured':callable(getattr(self.authority,'prepare_observed_candidate',None)),\n"
-                                         "                    'motion_authorized':False}\n"
-                                         '\n'
-                                         '    def _consume_prepared(self, src, dst, reg, key, taught):\n'
-                                         '        """Take once. Refresh occupancy; independent reviewer receives both '
-                                         'observations."""\n'
-                                         '        prepared,self._prepared=self._prepared,None\n'
-                                         "        if prepared is None: raise RuntimeError('Prepare a new native route "
-                                         "first')\n"
-                                         '        candidate, snapshot, occupancy, old_key=prepared\n'
-                                         '        if (candidate.source!=src or candidate.destination!=dst or '
-                                         'old_key!=key\n'
-                                         "                or candidate.registration_id!=reg['registration_id'] or "
-                                         'candidate.taught_digest!=digest(taught)\n'
-                                         '                or candidate.snapshot_digest!=digest(snapshot)):\n'
-                                         "            raise ValueError('Prepared route no longer matches "
-                                         "source/destination or calibration')\n"
-                                         "        current, live=self._fresh_scene(src,dst,reg['registration_id'])\n"
-                                         "        if set(live)!=set(occupancy): raise RuntimeError('Board occupancy "
-                                         "changed; replan')\n"
-                                         '        for cell,(piece,xy) in occupancy.items():\n'
-                                         '            new_piece,new_xy=live[cell]\n'
-                                         '            if new_piece!=piece or '
-                                         'np.linalg.norm(new_xy-xy)>POSITION_TOLERANCE_MM+1e-9:\n'
-                                         "                raise RuntimeError('Observed piece changed at '+cell+'; "
-                                         "replan')\n"
-                                         '        # The 1 mm test is observation consistency ONLY. It does not grant\n'
-                                         "        # collision clearance or certify the camera's accuracy.\n"
-                                         '        return candidate,(snapshot,current)\n'
-                                         '\n'
-                                         '    def run(self, src, dst, *, confirmed, publishing=False, '
-                                         'cancelled=lambda: False, game_owner=None, candidate=None, '
-                                         'use_prepared=False):'),
-                                        ('                # Only a trusted in-process commissioned route provider; no '
-                                         'preview JSON.\n'
-                                         '                route, legs = '
-                                         'SafetyService.prepare_route(self.authority,src,dst,reg,taught,pick,place,home,candidate)',
-                                         '                # A prepared native candidate is consumed once; independent '
-                                         'review still required.\n'
-                                         '                observations=None\n'
-                                         '                if use_prepared:\n'
-                                         '                    if candidate is not None or game_owner is not None:\n'
-                                         "                        raise ValueError('Prepared manual route cannot be "
-                                         "combined with another route/game')\n"
-                                         '                    '
-                                         'candidate,observations=self._consume_prepared(src,dst,reg,key,taught)\n'
-                                         "                    log['observed_snapshot_digest']=digest(observations[1])\n"
-                                         '                route, legs = '
-                                         'SafetyService.prepare_route(self.authority,src,dst,reg,taught,pick,place,home,candidate,observations=observations)')],
- 'robot_controller/safety_service.py': [("        if authority is None or not callable(getattr(authority, 'prepare', "
-                                         'None)):',
-                                         '        if authority is None or not '
-                                         'any(callable(getattr(authority,name,None)) for name in '
-                                         "('prepare','prepare_observed_candidate')):"),
-                                        ('def '
-                                         'prepare_route(authority,src,dst,reg,taught,pick,place,home,candidate=None):',
-                                         'def '
-                                         'prepare_route(authority,src,dst,reg,taught,pick,place,home,candidate=None,*,observations=None):'),
-                                        ('        if candidate is None:\n'
-                                         '            route=authority.prepare(src,dst,reg,taught)',
-                                         '        if candidate is None:\n'
-                                         '            if observations is not None or not '
-                                         "callable(getattr(authority,'prepare',None)):\n"
-                                         "                raise RuntimeError('No independent route review for this "
-                                         "execution path')\n"
-                                         '            route=authority.prepare(src,dst,reg,taught)'),
-                                        ("        review=getattr(authority,'prepare_candidate',None)\n"
-                                         "        if not callable(review): raise RuntimeError('Independent authority "
-                                         "cannot review native candidates')\n"
-                                         '        route=review(candidate,reg,taught)',
-                                         '        if observations is None:\n'
-                                         "            review=getattr(authority,'prepare_candidate',None)\n"
-                                         "            if not callable(review): raise RuntimeError('Independent "
-                                         "authority cannot review native candidates')\n"
-                                         '            route=review(candidate,reg,taught)\n'
-                                         '        else:\n'
-                                         '            initial,current=observations\n'
-                                         '            if digest(initial)!=candidate.snapshot_digest or '
-                                         "current.get('registration_id')!=candidate.registration_id:\n"
-                                         "                raise ValueError('Route observation binding mismatch')\n"
-                                         "            review=getattr(authority,'prepare_observed_candidate',None)\n"
-                                         "            if not callable(review): raise RuntimeError('Independent "
-                                         "physical reviewer for observed native route not configured')\n"
-                                         '            route=review(candidate,reg,taught,initial,current)')],
- 'robot_controller/supervised_game.py': [('        if self.cycle.authority is None:',
-                                          "        if not callable(getattr(self.cycle.authority,'prepare',None)):")]}
-REPORT='\n\n## T09 coordinator integration — E27 (partial candidate, 05/12/2026)\n- Base main `3d6b6cf3795b22194010a0c802ec4f4997331c1e` HF06; last accepted T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. HF06 reported E4/E5 7/7 TCP samples/targets pass, +1 mm release, no motion; support geometry remains hypothetical.\n- C10 PickPlaceService now prepares arbitrary source/destination through existing strict planner and a live snapshot adapter, checks exact candidate/registration/taught/endpoint identity, retains candidate and observation in RAM, and consumes once for the manual execution path. A new observation (<=5 s at inference return) must match occupancy, piece identity and 1 mm XY consistency before review. This tolerance is not a collision exemption. Existing B02 gripper connection guard remains: prepare with verified empty gripper disconnected, reconnect before execution. No capture moves supported. Existing game API/legacy reviewer path remains; no automatic game integration in this delta.\n- C08 SafetyService sends exact native candidate, original and refreshed observations to a trusted in-process `prepare_observed_candidate(candidate,reg,taught,initial,current)` reviewer and still checks all route callbacks/endpoint/identity. The actual reviewer implementation and physical validation are NOT supplied; absence remains a blocking condition. No preview promotion, no default approval, no new physical authority. Existing state, device, cancellation, TCP, arrival, independent grasp/release/board and no-retry checks unchanged. C09 app captures monotonic timestamp; C11 adds read-only preparation action and removes arbitrary optional commissioned_authority.py dynamic loader (existing local file causes updater to stop rather than silently discard a provider). No new module/file required for coordinator logic; a real reviewer must still be composed in process, not a placeholder. Dashboard execution remains unavailable until actual reviewer is configured. T12/R01 remains blocked. No calibration, speed, target, TCP or Home changes.\n- E27: focused offline tests of new method logic and structural binding, no full runtime/Windows/robot verification. Matching complete Development Assets unavailable; HF06 supplement only. Excel STALE. No automatic commit/push. See history/T09_coordinator/test_result.log.\n'
-def replace(text, old, new):
-    if text.count(old)!=1: raise ValueError('Anchor not unique: '+old[:100])
-    return text.replace(old,new,1)
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
 
-def transform(path,s):
-    if path in CHANGES:
-        for a,b in CHANGES[path]: s=replace(s,a,b)
-        return s
-    if path=='PROJECT_STATE.md':
-        s=re.sub(r'HEAD GitHub nền `[^`]+` \([^\n]*?\)', 'HEAD GitHub nền `'+BASE+'` (HF06 trên main)',s,count=1)
-    return s.rstrip()+REPORT
+BASE = 'b070107c0268b286a0adc612e2142ffe61b32dbc'
+PINS = {
+    'robot_controller/hardware_cycle.py': '98edebb89254aba350b226f26e6042ecf50e5529',
+    'robot_controller/safety_service.py': '27a84460fcb09c109636cca7c23ced3739f4dccf',
+    'AGENTS.md': 'd9c1ef1c7b28dd473ffd96e35442ccb8e1e2b747',
+    'ROADMAP.md': '05aef5f5be6fbf02285b9f6a142093e2a40d88da',
+    'PROJECT_STATE.md': '4fdffd425c3ef5d76fab74b2bce259efa4bcbf69',
+    'ARCHITECTURE.md': 'dea75ab0452a38c28c2cb661c532d28e72efd369',
+    'SYSTEM_DESCRIPTION.md': '392da72e48e8138048bdafde9ce8bfb242e85e56',
+    'CHANGELOG.md': '48d0695fdaacb56b91a5c681ae0cc029e4252355',
+    'docs/tracking/decisions.md': '48621d2efe1c83d37fe45c2be57fe2b034fb5e70',
+    'docs/tracking/D10_motion_gate_policy.md': 'a6f1f86e66a666b0c0f8962ab30f83c18e640944',
+    'docs/tracking/development_assets.md': 'de3d8b85e1139246f8dd16eb30b3902cd261fa43',
+}
+READ_PINS = {
+    'robot_controller/route_plan.py': 'c51f7ea21b68c7d0d818d9b058e2af725cc0e8d5',
+    'robot_controller/pick_place.py': '719f5bdfc8f623086811308d37047e25081bd6df',
+    'robot_controller/motion_cycle.py': '85dbd2fa795cb6dc1a76da56d457da0d9e2152e1',
+    'robot_controller/grasp_verification.py': 'ae6d4a33341a63b398b2369d089c44151b43dc1c',
+    'robot_controller/precision_model.py': 'f51265be86a0123681bb90e02daed1bc3bdad2cd',
+    'robot_controller/cycle_preflight.py': 'b83b0283458fc0ef1f1b118caa69698115e6eeb9',
+    'robot_controller/live_grasp_evidence.py': '5428a8393daee8d43514f769658a1611a2783f91',
+    'robot_controller/supervised_game.py': 'e142cbc2cb6501b28091a9ef9d7b078c4f2c28d8',
+    'robot_controller/system_status.py': '25c618f4a43d862c3357bc18d0b8caec14e7cf47',
+    'app.py': 'fc1f99f65295bfca9f53f4187a956a66c87adee7',
+    'calibration_identity.py': 'c1304fc2271c60d492ac3a3317eb1c8da9e55d56',
+    'robot_controller/pose_math.py': '5527d58b14c0b4d77cd7060c0c30fe93ad318b95',
+}
+HISTORY = 'docs/tracking/history/T10_05/README.md'
+NOTE = '''## T10.05 — Local native route contract (partial candidate)
+- Base main `b070107c0268b286a0adc612e2142ffe61b32dbc` (T10.04); last fully accepted ticket T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. C08/C10, R01/B04, D10: move shared native candidate, strict context, snapshot identity, seven-leg and endpoint checks into SafetyService; preparation uses them directly, without a reviewer. The executor validates the same contract before a reviewer is called; reviewed result must still exactly match the candidate. No new intermediary module.
+- Candidate preparation reports structural validation separately from physical verification. `admission_report()` explicitly distinguishes native route contract availability from missing physical collision/environment/retention/placement evidence. `run()` still reports blocked without device I/O; the executor retains all physical review callbacks and existing guard, stop and feedback behavior. No preview promotion, no fake review, no new execution permission. No changes to auto-connect, hardware parameters, calibration, UI/game or startup. T07/T09 partial; R01/T12 open. Excel STALE.
+- Full matching Development Assets unavailable; existing T02/T03.02 archives are older. 24/24 focused offline tests pass (19 native contract and 5 updater tests) using GitHub blob-matched SafetyService/RoutePlan and extracted pure helpers, with synthetic data only. All three hardware_cycle edit anchors occur exactly once on pinned GitHub source. Full hardware_cycle source is pinned and compiled at apply, not imported here. Terminal clone failed DNS; no full runtime/Windows/real device validation. No commit/push. See separate T10_05 development supplement and history.'''
 
-def blob(raw):
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError('Expected exactly one source anchor: ' + old[:100])
+    return text.replace(old, new, 1)
+
+
+OLD_BINDING = '''        if not isinstance(candidate,RouteCandidate):
+            raise ValueError('Expected in-memory native RouteCandidate, not preview JSON')
+        if (candidate.source!=src or candidate.destination!=dst or
+                candidate.registration_id!=reg['registration_id'] or candidate.taught_digest!=digest(taught) or
+                not candidate.snapshot_digest or taught.get('preview_compatibility') is not None):
+            raise ValueError('Candidate binding differs from current strict context')
+        expected=[l.data() for l in candidate.native_legs()]
+        if observations is not None:
+            initial,current=observations
+            if digest(initial)!=candidate.snapshot_digest or current.get('registration_id')!=candidate.registration_id:
+                raise ValueError('Route observation binding mismatch')'''
+NEW_BINDING = '''        initial = observations[0] if observations is not None else None
+        if observations is not None and not isinstance(initial,dict):
+            raise ValueError('Route observation binding mismatch')
+        expected = [l.data() for l in SafetyService.candidate_legs(
+            candidate,src,dst,reg,taught,pick,place,home,snapshot=initial)]
+        if observations is not None:
+            _,current=observations
+            if current.get('registration_id')!=candidate.registration_id:
+                raise ValueError('Route observation binding mismatch')'''
+CANDIDATE_METHOD = '''    @staticmethod
+    def candidate_legs(candidate,src,dst,reg,taught,pick,place,home,*,snapshot=None):
+        """Validate native data locally. NOT a physical review or motion permit."""
+        if not isinstance(candidate,RouteCandidate):
+            raise ValueError('Expected in-memory native RouteCandidate, not preview JSON')
+        if (candidate.source!=src or candidate.destination!=dst or
+                candidate.registration_id!=reg['registration_id'] or candidate.taught_digest!=digest(taught) or
+                not candidate.snapshot_digest or taught.get('preview_compatibility') is not None):
+            raise ValueError('Candidate binding differs from current strict context')
+        if snapshot is not None and (not isinstance(snapshot,dict) or digest(snapshot)!=candidate.snapshot_digest or
+                snapshot.get('registration_id')!=candidate.registration_id):
+            raise ValueError('Route observation binding mismatch')
+        return SafetyService.native_sequence(candidate.native_legs(),pick,place,home)
+
+'''
+OLD_SEQUENCE = '''        legs = RoutePlan.of(route.legs).execution_legs()
+        if (tuple(x.name for x in legs) != LEG_NAMES or'''
+NEW_SEQUENCE = '''        return SafetyService.native_sequence(route.legs,pick,place,home)
+
+    @staticmethod
+    def native_sequence(legs,pick,place,home):
+        """Shared structural/endpoint validation; no device or review callbacks."""
+        legs = RoutePlan.of(legs).execution_legs()
+        if (tuple(x.name for x in legs) != LEG_NAMES or'''
+OLD_PREPARE = '''            if (not isinstance(candidate, RouteCandidate) or candidate.source!=src or candidate.destination!=dst
+                    or candidate.registration_id!=reg['registration_id'] or candidate.taught_digest!=digest(taught)
+                    or candidate.snapshot_digest!=digest(snapshot) or self.pp.context()[1]!=key
+                    or digest(self.pp.load())!=digest(taught) or report.get('stage')!='preview_ready'
+                    or report.get('dry_run') is not True
+                    or any(report.get(k) is not False for k in ('motion_authorized','motion_command_attempted','gripper_actuated','real_collision_validated'))):
+                raise RuntimeError('Native candidate/context mismatch')
+            legs=candidate.native_legs()
+            if (tuple(l.name for l in legs)!=LEG_NAMES or tuple(l.kind for l in legs)!=('J','L','L','L','L','L','J')
+                    or not np.allclose(legs[1].pose,pick,atol=1e-8,rtol=0)
+                    or not np.allclose(legs[4].pose,place,atol=1e-8,rtol=0)
+                    or legs[-1].pose is not None or not np.allclose(legs[-1].q,home_q(self.pp.reg.root),atol=1e-8,rtol=0)):
+                raise ValueError('Candidate endpoint or leg sequence mismatch')'''
+NEW_PREPARE = '''            if (self.pp.context()[1]!=key or digest(self.pp.load())!=digest(taught)
+                    or report.get('stage')!='preview_ready' or report.get('dry_run') is not True
+                    or any(report.get(k) is not False for k in ('motion_authorized','motion_command_attempted','gripper_actuated','real_collision_validated'))):
+                raise RuntimeError('Native candidate/context mismatch')
+            SafetyService.candidate_legs(candidate,src,dst,reg,taught,pick,place,
+                                         home_q(self.pp.reg.root),snapshot=snapshot)'''
+
+
+def transform(path, text):
+    if path == 'robot_controller/safety_service.py':
+        text = replace_once(text, OLD_BINDING, NEW_BINDING)
+        text = replace_once(text, '    @staticmethod\n    def prepare_route(', CANDIDATE_METHOD + '    @staticmethod\n    def prepare_route(')
+        return replace_once(text, OLD_SEQUENCE, NEW_SEQUENCE)
+    if path == 'robot_controller/hardware_cycle.py':
+        text = replace_once(text, OLD_PREPARE, NEW_PREPARE)
+        text = replace_once(text, "                    'motion_authorized':False}\n\n    def _consume_prepared", "                    'native_contract_validated':True,\n                    'physical_review_validated':False,\n                    'motion_authorized':False}\n\n    def _consume_prepared")
+        return replace_once(text, "'safety_flags': flags, 'calibration': profile, 'camera': camera,", "'route_verification': {'native_contract_available': True,\n                                            'physical_review_integrated': False,\n                                            'missing_evidence': ['physical_collision_environment',\n                                                                 'grasp_retention_and_placement']},\n                    'safety_flags': flags, 'calibration': profile, 'camera': camera,")
+    return text.rstrip('\n') + '\n\n' + NOTE + '\n'
+
+
+def git_blob(raw):
     return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
-def normalized(raw): return raw.replace(b'\r\n',b'\n')
-def verify(p,expected):
-    if not p.is_file() or p.is_symlink(): raise ValueError('Missing/non-regular file: '+str(p))
-    raw=p.read_bytes()
-    if len(expected)!=40 or any(c not in '0123456789abcdef' for c in expected):
-        raise ValueError('Invalid updater manifest SHA-1: '+str(p))
-    actual, lf = blob(raw), blob(normalized(raw))
-    if expected not in (actual, lf):
-        raise ValueError(f'Base blob mismatch: {p} | expected={expected} | raw={actual} | LF={lf}')
-    return raw
 
-def atomic(p,data):
-    p.parent.mkdir(parents=True,exist_ok=True)
-    fd,name=tempfile.mkstemp(prefix='.t789_',dir=p.parent)
+
+def verify(raw, expected):
+    if git_blob(raw) != expected and git_blob(raw.replace(b'\r\n', b'\n')) != expected:
+        raise ValueError('Git blob differs: expected '+expected+', actual '+git_blob(raw))
+
+
+def atomic(path, raw):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix='.t1005-')
     try:
-        with os.fdopen(fd,'wb') as f: f.write(data)
-        os.replace(name,p)
+        with os.fdopen(fd, 'wb') as f:
+            f.write(raw)
+        os.replace(name, path)
     finally:
         if os.path.exists(name): os.unlink(name)
 
-def git(*args): return subprocess.check_output(['git','-C',str(ROOT),*args],text=True).strip()
-def check_root():
-    if Path(git('rev-parse','--show-toplevel')).resolve()!=ROOT: raise ValueError('Extract update.bat into exact Git repository root')
-    if not (ROOT/'.git').is_dir(): raise ValueError('Normal local Git checkout required')
 
-def make_plan():
-    check_root()
-    if git('rev-parse','HEAD')!=BASE: raise ValueError('HEAD differs from required base '+BASE)
-    if (ROOT/'robot_controller/commissioned_authority.py').exists(): raise ValueError('Existing local commissioned_authority.py; migrate trusted provider explicitly before update')
-    for path,sha in {**BLOBS,**READ_ONLY}.items():
-        actual=git('rev-parse',BASE+':'+path)
-        if actual!=sha: raise ValueError(f'Manifest does not match base Git tree: {path} expected={sha} tree={actual}')
-    for path,sha in READ_ONLY.items(): verify(ROOT/path,sha)
-    old={}; new={}
-    for path,sha in BLOBS.items():
-        raw=verify(ROOT/path,sha);old[path]=raw
-        value=transform(path,normalized(raw).decode('utf-8'))
-        if path.endswith('.py'): compile(value,path,'exec')
-        new[path]=value.encode('utf-8')
-    for path,source in NEW.items():
-        if (ROOT/path).exists(): raise ValueError('New path already exists: '+path)
-        raw=(HERE/source).read_bytes()
-        if path.endswith('.py'): compile(raw,path,'exec')
-        old[path]=None;new[path]=raw
-    return old,new
+def preflight(root):
+    head = subprocess.check_output(['git','rev-parse','HEAD'], cwd=root, text=True).strip()
+    if head != BASE: raise ValueError('Wrong HEAD: '+head+'; expected '+BASE)
+    # All runtime/doc targets and audited callers must match. Unrelated local
+    # calibration files are left untouched; report any dirty tracked paths.
+    dirty = subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=root,text=True)
+    if dirty: print('Tracked local changes (not overwritten unless exact pin matches):\n'+dirty)
+    for rel, expected in {**PINS, **READ_PINS}.items():
+        try: verify((root/rel).read_bytes(), expected)
+        except Exception as e: raise ValueError(rel+': '+str(e)) from e
+    if (root/HISTORY).exists(): raise ValueError('History path already exists: '+HISTORY)
+    originals = {rel:(root/rel).read_bytes() for rel in PINS}
+    changes = {}
+    for rel, raw in originals.items():
+        s = raw.decode('utf-8').replace('\r\n','\n')
+        new = transform(rel,s)
+        if rel.endswith('.py'): compile(new, rel, 'exec')
+        if b'\r\n' in raw: new = new.replace('\n','\r\n')
+        changes[rel] = new.encode('utf-8')
+    changes[HISTORY] = ('# T10.05 partial candidate\n\n'+NOTE+'\n').encode()
+    return originals,changes
 
-def rollback():
-    check_root(); manifest=json.loads((BACKUP/'manifest.json').read_text(encoding='utf-8'))
-    for path,entry in manifest.items():
-        p=ROOT/path
-        if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=entry['after']: raise ValueError('Rollback refused: local change at '+path)
-    for path,entry in manifest.items():
-        p=ROOT/path
-        if entry['existed']: atomic(p,(BACKUP/'files'/path).read_bytes())
-        else: p.unlink()
-    shutil.rmtree(BACKUP);print('ROLLBACK OK')
 
-def main():
-    if '--rollback' in sys.argv: rollback();return
-    old,new=make_plan()
-    print('Verified base',BASE,'; compile and anchors OK;',len(new),'changed/new files')
-    if '--check' in sys.argv: return
-    if BACKUP.exists(): raise ValueError('Existing backup; rollback or archive it first')
-    BACKUP.mkdir(parents=True)
-    manifest={}
+def apply(root, backup):
+    originals, changes = preflight(root)
+    if backup.exists(): raise ValueError('Backup already exists; do not overwrite: '+str(backup))
+    backup.mkdir(parents=True)
+    for rel, raw in originals.items(): atomic(backup/'original'/rel,raw)
+    manifest = {rel:{'before':git_blob(originals[rel]) if rel in originals else None,'after':git_blob(raw)} for rel,raw in changes.items()}
+    atomic(backup/'manifest.json',json.dumps(manifest,indent=2).encode())
+    written=[]
     try:
-        for path,raw in old.items():
-            if raw is not None: atomic(BACKUP/'files'/path,raw)
-            manifest[path]={'existed':raw is not None,'after':hashlib.sha256(new[path]).hexdigest()}
-        atomic(BACKUP/'manifest.json',json.dumps(manifest,indent=2).encode())
+        for rel, raw in changes.items():
+            atomic(root/rel,raw); written.append(rel)
     except BaseException:
-        shutil.rmtree(BACKUP);raise
+        for rel in reversed(written):
+            if rel in originals: atomic(root/rel,originals[rel])
+            else: (root/rel).unlink()
+        raise
+    print('Applied partial candidate. Real cycle remains blocked. Backup:',backup)
+
+
+def rollback(root, backup):
+    m=json.loads((backup/'manifest.json').read_text())
+    if set(m)!=set(PINS)|{HISTORY}: raise ValueError('Unexpected backup manifest paths')
+    current={}
+    originals={}
+    for rel,v in m.items():
+        current[rel]=(root/rel).read_bytes()
+        if git_blob(current[rel])!=v['after']: raise ValueError('Changed since update: '+rel)
+        if v['before'] is not None:
+            originals[rel]=(backup/'original'/rel).read_bytes()
+            if git_blob(originals[rel])!=v['before']: raise ValueError('Invalid backup: '+rel)
     done=[]
     try:
-        for path,data in new.items():
-            atomic(ROOT/path,data);done.append(path);print('Updated',path)
+        for rel in m:
+            if rel in originals: atomic(root/rel,originals[rel])
+            else: (root/rel).unlink()
+            done.append(rel)
     except BaseException:
-        for path in reversed(done):
-            if old[path] is None: (ROOT/path).unlink()
-            else: atomic(ROOT/path,old[path])
-        shutil.rmtree(BACKUP);raise
-    print('UPDATE OK; T09 coordinator partial candidate. Independent physical reviewer remains required. No tests or device commands executed.')
-    print('Rollback: update.bat --rollback')
+        for rel in reversed(done): atomic(root/rel,current[rel])
+        raise
+    print('Rollback complete. Backup retained:',backup)
+
 
 if __name__=='__main__':
-    try: main()
-    except Exception as e: print('STOP:',e);sys.exit(1)
+    root=Path(__file__).resolve().parents[1]
+    backup=root/'_update'/'backup_T10_05'
+    try:
+        args=sys.argv[1:]
+        if args==['--check']:
+            preflight(root); print('Preflight OK; no project file changed.')
+        elif args==['--rollback']: rollback(root,backup)
+        elif not args: apply(root,backup)
+        else: raise ValueError('Use --check, --rollback, or no argument')
+    except Exception as e:
+        print('STOP:',e,file=sys.stderr);sys.exit(1)
