@@ -18,7 +18,7 @@ from calibration_identity import digest
 from robot_controller.grasp_verification import classify
 from calibration_store import write_mapping as atomic_json
 from robot_controller.safety_service import SafetyService
-from robot_controller.work_height import MIN_TCP_Z_MM, require_tcp_height
+from robot_controller.work_height import MIN_TCP_Z_MM, require_tcp_height, RELEASE_LIFT_MM, POSITION_TOLERANCE_MM, cycle_arrived
 
 
 class PickPlaceService:
@@ -60,6 +60,10 @@ class PickPlaceService:
                 original = digest(taught)
                 pick, place = self.pp.targets(reg, taught, src, dst)
                 log['minimum_tcp_z_mm'] = MIN_TCP_Z_MM
+                log['release_lift_mm'] = RELEASE_LIFT_MM
+                log['position_tolerance_mm'] = POSITION_TOLERANCE_MM
+                log['pick_pose_m_rad'] = pick.tolist()
+                log['place_pose_m_rad'] = place.tolist()
                 require_tcp_height(pick); require_tcp_height(place)
                 device = taught['device']
                 grip = self.pp.grip
@@ -149,7 +153,7 @@ class PickPlaceService:
                                     lambda: guard(leg.name), joint_speed=.15,
                                     pre_leg=lambda p, q, l: SafetyService.checked_callback(route.recheck,ctl,p,q,l),
                                     post_leg=lambda p,q,l: SafetyService.checked_callback(route.check_end,p,q,l),
-                                    pose_check=require_tcp_height)
+                                    pose_check=require_tcp_height,arrival_check=cycle_arrived)
                         event['actual_m_rad'] = actual.tolist(); event['actual_q_rad'] = q.tolist()
                         if leg.name == 'home_J': log['home_reached'] = motion.at_home(q, home)
                         info = grip.inspect(); device_check(info)

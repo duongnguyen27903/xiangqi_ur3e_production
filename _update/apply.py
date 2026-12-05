@@ -1,345 +1,150 @@
 from pathlib import Path
 import hashlib, json, os, shutil, subprocess, sys, tempfile, re
-BASE='1916dd7fe161c01c9b7a7db6d9f95327836efc56'
+BASE='2ffd97b6c6e05bbc6ef696a1c2166bb053de190b'
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent
-BACKUP=ROOT/'.git'/'t07_09_hf05_backup'
-BLOBS={'ARCHITECTURE.md': '249c1d754bac320d0ece4f53efb24b323710790c',
- 'CHANGELOG.md': '07472fbcd1398928e19bd9fb4913931609f28dd4',
- 'PROJECT_STATE.md': '53afb55e73f36adf605b2560b41f3bb37ad03311',
- 'ROADMAP.md': '8aab20202e9bdf5ca7b6d793a5b7ffbf585ebf79',
- 'SYSTEM_DESCRIPTION.md': '9aa85a31f0028b8311b9674635a934a458db4b42',
- 'app.py': '000a1a606784208458e93a16c4a8bc81204c2d9a',
- 'docs/tracking/acceptance.md': 'a86aed7565db68e5580893dccee04f5d18ca4e2e',
- 'docs/tracking/decisions.md': '3413fc8aa46ccbdabd461c27bd4f2b333588491e',
- 'docs/tracking/development_assets.md': '989be821fe29191280e41ca5f729921fbbb19c64',
- 'docs/tracking/issues.md': '990c55bc93dbe32bf20dc9125c5a5a77fac96df6',
- 'docs/tracking/journal.md': '8e8ab69caaba3c2861802e9ae6911c1fe183ad67',
- 'robot_controller/cycle_preview.py': 'a013a11eceaf6771b613cd7e8e97cebd527b0762',
- 'robot_controller/phase_geometry.py': '978f5cc0f42f5132af4ef876a70d3ba270f29ddb',
- 'robot_controller/pick_place.py': '1fad055daa912d21147fe1141cb19cf6e825e6b2',
- 'robot_controller/precision_model.py': '271a2e13c6a7d8b06e546c13cfb3cd392542664b'}
-READ_ONLY={'AGENTS.md': 'a4d8a94e54d959dab2ba54656764d143f3f41a68',
+BACKUP=ROOT/'.git'/'t07_09_hf06_backup'
+BLOBS={'ARCHITECTURE.md': '3af55fdbfdc5e76a45dcfc56b547e6ffe3cae784',
+ 'CHANGELOG.md': '1df1f5b551811370c7ac1342430ded8cf3b12e0b',
+ 'PROJECT_STATE.md': '9cb8b21db1141e04d7ccf8e0a3167020aae0c705',
+ 'ROADMAP.md': 'e6ed2052da44ee2123cea51080480983acd59509',
+ 'SYSTEM_DESCRIPTION.md': '0c00ca5bc74c54268215db7c96d0cb9e50c683f3',
+ 'app.py': 'f82662ee2d6413e79002619cf14269876f665ced',
+ 'docs/tracking/acceptance.md': 'bd19f3a535798879c401b6db0568e75e09c1d6f3',
+ 'docs/tracking/decisions.md': '1be240bf21e940c606e1fae233290cc331e95d8f',
+ 'docs/tracking/development_assets.md': '2929c8f442fe35e6fd95a84a4e1de660eea6bdd4',
+ 'docs/tracking/issues.md': '494dda46639e8464ed8ffd317836ccbac9d402c2',
+ 'docs/tracking/journal.md': 'c0c4393eb1dede4f179aaadb5af063f7d29d2d25',
  'robot_controller/hardware_cycle.py': '6150ddf20bb9d55854749978be0340a797a3946d',
+ 'robot_controller/motion_cycle.py': '8d2cc0bb0a54d46596be404be9a1472f399d1895',
+ 'robot_controller/phase_geometry.py': 'dea427d47c9d5624af23ecf5958460ccfdf577bc',
+ 'robot_controller/pick_place.py': '463d6159920478cb8c17fccba2c0291133264520',
+ 'robot_controller/work_height.py': '6063c5f4502cdbd9d474c44e7a60860f082bf22c'}
+READ_ONLY={'AGENTS.md': 'a4d8a94e54d959dab2ba54656764d143f3f41a68',
+ 'config/board_test.yaml': '333bdcdc4baa1515f9bf0b346051199333bed8c0',
+ 'config/project_datum.json': '8ddd025c73eacb3e48b396edd6b6ea35631dbe67',
+ 'robot_controller/cycle_preflight.py': '9af4d92ed09b28ce81e4190518d579d14c66f24b',
+ 'robot_controller/cycle_preview.py': '195e5e99640d17700f8e5326c72d8634511fafc2',
+ 'robot_controller/kinematics.py': 'bb7d1448c0e2fae7f60d066830c924705ac3c62f',
  'robot_controller/nominal_kinematics.py': '3fb07d63f0e6312821401e6621b43731cb54b90d',
- 'robot_controller/proxy_geometry.py': '947d7d412452b38323e1d71ca27498ad628b7848',
+ 'robot_controller/pose_math.py': '5527d58b14c0b4d77cd7060c0c30fe93ad318b95',
+ 'robot_controller/precision_model.py': 'f51265be86a0123681bb90e02daed1bc3bdad2cd',
  'robot_controller/route_plan.py': '144e219dee422db3541325253462fff7352b6e57',
  'robot_controller/safety_service.py': '00b7ff00aaff31d1c6f08993de3e2a3073fda4dc',
- 'robot_controller/work_height.py': '6063c5f4502cdbd9d474c44e7a60860f082bf22c'}
-NEW={'docs/tracking/history/T07_09_HF05/test_result.log':'test_result.log'}
-CHANGES={'app.py': [('        msg+=f"\\n\\n**Chưa đủ điều kiện chạy thật ({len(a[\'blockers\'])} mục).**"\n'
-             '        msg+="\\n"+"\\n".join("- "+x for x in a[\'blockers\'])',
-             "        readiness=a.get('readiness_blockers',a['blockers'])\n"
-             "        findings=a.get('geometry_findings',[])\n"
-             '        msg+=f"\\n\\n**Điều kiện thực thi chưa xác minh ({len(readiness)} mục).**"\n'
-             '        msg+="\\n"+"\\n".join("- "+x for x in readiness)\n'
-             '        if findings:\n'
-             '            msg+=f"\\n\\n**Chẩn đoán hình học cần rà soát ({len(findings)} chặng; không phải lỗi '
-             'robot).**"\n'
-             '            msg+="\\n"+"\\n".join("- "+x for x in findings)\n'
-             "        for leg in data['planned_route']:\n"
-             "            c0=leg.get('phase_clearance',{}).get('support_contact')\n"
-             "            if c0 and c0['contact_sample_index'] is not None:\n"
-             "                gap=c0['commanded_endpoint_gap_mm']; fk=c0['nominal_fk_endpoint']['gap_mm']\n"
-             '                msg+=f"\\n\\n{leg_labels[leg[\'name\']]}: đáy quân đứng thẳng tại nguồn; khe hở theo '
-             'pose đích {gap:.3f} mm, theo FK danh định {fk:.3f} mm. Tiếp xúc 0 mm là bình thường; số âm vẫn cần rà '
-             'soát."')],
- 'robot_controller/cycle_preview.py': [('    rows=[]\n    for leg in route:',
-                                        '    rows=[]\n    geometry_findings=[]\n    for leg in route:'),
-                                       ('            # Report old transit-plane values separately from local '
-                                        'geometry.\n'
-                                        '            # No phase exemption and no promotion of hypothetical clearance.\n'
-                                        '            geometries=[phase[k] for k in '
-                                        "('working_plane_comparison','lower_plane_hypothesis',\n"
-                                        '                        '
-                                        "'lower_plane_grasp_offset_hypothesis','observed_release_lower_plane_hypothesis') "
-                                        'if k in phase]\n'
-                                        '            legacy_flagged=flagged\n'
-                                        "            flagged=any(float(g0['estimated_gap_mm'])<margin or "
-                                        "g0['possible_overlap'] is not False for g0 in geometries) or (legacy_flagged "
-                                        "and phase['legacy_proxy_scope']=='transit')\n"
-                                        '            if flagged:blockers.append(f"{leg[\'name\']}: geometry review '
-                                        'required (see phase_clearance; proxy transit plane is not physical surface)")',
-                                        '            # Working reference is not a physical surface. v2 retains it in\n'
-                                        '            # the log but reviews the separate support hypothesis and all '
-                                        'other pairs.\n'
-                                        "            support=phase.get('support_contact')\n"
-                                        "            if phase.get('schema')=='phase-geometry-v2' and (support is not "
-                                        "None or leg['name'] not in "
-                                        "('lift_with_piece','transfer_with_piece','lower_place')):\n"
-                                        '                geometries=[phase[k] for k in '
-                                        "('lower_plane_hypothesis','observed_release_lower_plane_hypothesis') if k in "
-                                        'phase]\n'
-                                        "                flagged=any(float(g0['estimated_gap_mm'])<margin or "
-                                        "g0['possible_overlap'] is not False for g0 in geometries)\n"
-                                        '                if support is not None:\n'
-                                        '                    flagged |= '
-                                        "(float(support['non_contact_minimum']['gap_mm'])<margin or "
-                                        "support['estimated_penetration_count']>0)\n"
-                                        "                flagged |= phase['legacy_proxy_scope']=='transit' and "
-                                        'old<margin\n'
-                                        '            else:\n'
-                                        '                geometries=[phase[k] for k in '
-                                        "('working_plane_comparison','lower_plane_hypothesis',\n"
-                                        '                            '
-                                        "'lower_plane_grasp_offset_hypothesis','observed_release_lower_plane_hypothesis') "
-                                        'if k in phase]\n'
-                                        "                flagged=any(float(g0['estimated_gap_mm'])<margin or "
-                                        "g0['possible_overlap'] is not False for g0 in geometries) or (flagged and "
-                                        "phase['legacy_proxy_scope']=='transit')\n"
-                                        '            if flagged:\n'
-                                        '                finding=f"{leg[\'name\']}: geometry review required (see '
-                                        'phase_clearance; unverified support hypothesis)"\n'
-                                        '                geometry_findings.append(finding)\n'
-                                        '                blockers.append(finding)  # preserve conservative legacy '
-                                        'consumers'),
-                                       ('    return '
-                                        "{'legs':rows,'blockers':blockers,'motion_authorized':False,'real_collision_validated':False}",
-                                        '    return '
-                                        "{'legs':rows,'blockers':blockers,'geometry_findings':geometry_findings,\n"
-                                        "            'readiness_blockers':[b for b in blockers if b not in "
-                                        'geometry_findings],\n'
-                                        "            'motion_authorized':False,'real_collision_validated':False}"),
-                                       ('                geometries=[phase[k] for k in '
-                                        "('lower_plane_hypothesis','observed_release_lower_plane_hypothesis') if k in "
-                                        'phase]\n'
-                                        "                flagged=any(float(g0['estimated_gap_mm'])<margin or "
-                                        "g0['possible_overlap'] is not False for g0 in geometries)\n"
-                                        '                if support is not None:\n'
-                                        '                    flagged |= '
-                                        "(float(support['non_contact_minimum']['gap_mm'])<margin or "
-                                        "support['estimated_penetration_count']>0)",
-                                        '                if support is not None:\n'
-                                        '                    '
-                                        "flagged=(float(support['non_contact_minimum']['gap_mm'])<margin or "
-                                        "support['estimated_penetration_count']>0 or "
-                                        "support['commanded_endpoint_status']=='estimated_penetration')\n"
-                                        '                else:\n'
-                                        '                    geometries=[phase[k] for k in '
-                                        "('lower_plane_hypothesis','observed_release_lower_plane_hypothesis') if k in "
-                                        'phase]\n'
-                                        "                    flagged=any(float(g0['estimated_gap_mm'])<margin or "
-                                        "g0['possible_overlap'] is not False for g0 in geometries)")],
- 'robot_controller/phase_geometry.py': [('from robot_controller.precision_model import PrecisionModel, Piece, '
-                                         'supported_piece_center_hypothesis',
-                                         'import math\n'
-                                         'import numpy as np\n'
-                                         'from scipy.spatial.transform import Rotation\n'
-                                         'from robot_controller.nominal_kinematics import frames, vec\n'
-                                         'from robot_controller.precision_model import PrecisionModel, Piece, '
-                                         'cylinder_bounds'),
-                                        ('def diagnose_phase(leg, *, work_z_mm, pieces, held, pick, place, src, dst,\n'
-                                         '                   open_mm, observed_grasp_mm, observed_release_mm):',
-                                         'def pose_transform(pose):\n'
-                                         '    p=vec(pose); T=np.eye(4)\n'
-                                         '    T[:3,:3]=Rotation.from_rotvec(p[3:]).as_matrix(); T[:3,3]=p[:3]\n'
-                                         '    return T\n'
-                                         '\n'
-                                         '\n'
-                                         'def upright_grasp_transform(tcp, support_z, held):\n'
-                                         '    # Upright cylinder at its standing source location. Both center and '
-                                         'axis\n'
-                                         '    # are transformed into the grasp frame; no arbitrary tilt at pickup.\n'
-                                         '    center=np.array([*held.xy,support_z+held.height/2])\n'
-                                         '    R=tcp[:3,:3]\n'
-                                         '    return R.T@(center-tcp[:3,3]), R.T\n'
-                                         '\n'
-                                         '\n'
-                                         'def held_support_gap(tcp,center,rotation,held,support_z):\n'
-                                         '    T=tcp.copy(); T[:3,3]=tcp[:3,:3]@center+tcp[:3,3]\n'
-                                         '    T[:3,:3]=tcp[:3,:3]@rotation\n'
-                                         '    lo,_=cylinder_bounds(T,np.zeros(3),held.radius,held.height)\n'
-                                         '    return float(lo[2]-support_z)\n'
-                                         '\n'
-                                         '\n'
-                                         'def support_contact_status(gap_m):\n'
-                                         "    if not math.isfinite(gap_m): raise ValueError('Invalid support gap')\n"
-                                         '    # Only floating-point roundoff, not a penetration tolerance.\n'
-                                         "    if gap_m < -1e-12: return 'estimated_penetration'\n"
-                                         "    if abs(gap_m)<=1e-12: return 'expected_support_contact'\n"
-                                         "    return 'separated'\n"
-                                         '\n'
-                                         '\n'
-                                         'def supported_contact_report(model,qs,held,pick,place,grasp_q,name):\n'
-                                         '    support=model.floor\n'
-                                         '    initial=frames(grasp_q)[-1]\n'
-                                         '    center,rotation=upright_grasp_transform(initial,support,held)\n'
-                                         '    # Independent commanded-pose comparison: never substitute it for FK '
-                                         'samples.\n'
-                                         '    start=pose_transform(pick); '
-                                         'c0,r0=upright_grasp_transform(start,support,held)\n'
-                                         "    target=pose_transform(pick if name=='lift_with_piece' else place)\n"
-                                         '    planned=held_support_gap(target,c0,r0,held,support)\n'
-                                         "    endpoint=0 if name=='lift_with_piece' else (len(qs)-1 if "
-                                         "name=='lower_place' else None)\n"
-                                         '    raw=[]; review=[]; contacts=[]\n'
-                                         '    for i,q in enumerate(qs):\n'
-                                         '        '
-                                         'gaps=model.pair_gaps(q,held=held,held_center_local=center,held_rotation_local=rotation)\n'
-                                         '        for gap,pair in gaps:\n'
-                                         "            if not math.isfinite(gap): raise ValueError('Nonfinite geometry "
-                                         "gap')\n"
-                                         "            row={'sample_index':i,'pair':pair,'gap_mm':float(gap)*1000}\n"
-                                         '            raw.append(row)\n'
-                                         '            # Exempt only exact zero (roundoff) of this particular pair, at\n'
-                                         '            # the intended contact sample. All other pairs remain checked.\n'
-                                         "            if i==endpoint and pair=='held/table' and "
-                                         "support_contact_status(gap)=='expected_support_contact':\n"
+ 'robot_controller/supervised_game.py': 'e22e4a3f7e57148512fa4be4c6328bfb8b4b1986',
+ 'vision/contact_reference.py': '8e434488dc3b8e75d0ada90f23ce9b6051d42fb7'}
+NEW={'docs/tracking/history/T07_09_HF06/test_result.log': 'test_result.log'}
+CHANGES={'app.py': [('from vision.project_datum import reference_z_mm',
+             'from vision.project_datum import reference_z_mm\n'
+             'from robot_controller.work_height import display_gap_mm'),
+            ('        if data.get("alternate_transfer_preview"):msg+=',
+             '        if data.get("release_lift_mm") is not None:\n'
+             '            msg+=f"\\n\\nZ nhả cao hơn pose đặt đã dạy {data[\'release_lift_mm\']:g} mm; chờ xác minh '
+             'quân đã nằm ổn định sau nhả."\n'
+             '        if data.get("alternate_transfer_preview"):msg+='),
+            ('khe hở theo pose đích {gap:.3f} mm, theo FK danh định {fk:.3f} mm. Tiếp xúc 0 mm là bình thường; số âm '
+             'vẫn cần rà soát.',
+             'khe hở theo pose đích {display_gap_mm(gap)} mm, theo FK danh định {display_gap_mm(fk)} mm (làm tròn hiển '
+             'thị; xem log chính xác). Tiếp xúc 0 mm là bình thường; số âm vẫn cần rà soát.')],
+ 'robot_controller/hardware_cycle.py': [('from robot_controller.work_height import MIN_TCP_Z_MM, require_tcp_height',
+                                         'from robot_controller.work_height import MIN_TCP_Z_MM, require_tcp_height, '
+                                         'RELEASE_LIFT_MM, POSITION_TOLERANCE_MM, cycle_arrived'),
+                                        ("                log['minimum_tcp_z_mm'] = MIN_TCP_Z_MM",
+                                         "                log['minimum_tcp_z_mm'] = MIN_TCP_Z_MM\n"
+                                         "                log['release_lift_mm'] = RELEASE_LIFT_MM\n"
+                                         "                log['position_tolerance_mm'] = POSITION_TOLERANCE_MM\n"
+                                         "                log['pick_pose_m_rad'] = pick.tolist()\n"
+                                         "                log['place_pose_m_rad'] = place.tolist()"),
+                                        ('                                    pose_check=require_tcp_height)',
+                                         '                                    '
+                                         'pose_check=require_tcp_height,arrival_check=cycle_arrived)')],
+ 'robot_controller/motion_cycle.py': [('pre_leg=None,post_leg=None,pose_check=None):',
+                                       'pre_leg=None,post_leg=None,pose_check=None,arrival_check=None):'),
+                                      ('                pose_ok=leg.pose is None or pose_math.arrived(actual,leg.pose)',
+                                       '                pose_ok=leg.pose is None or (arrival_check or '
+                                       'pose_math.arrived)(actual,leg.pose)')],
+ 'robot_controller/phase_geometry.py': [('raw=[]; review=[]; contacts=[]',
+                                         'raw=[]; review=[]; contacts=[]; near_contacts=[]'),
+                                        ('                contacts.append(row)\n            else: review.append(row)',
                                          '                contacts.append(row)\n'
-                                         '            else: review.append(row)\n'
-                                         "    if not raw or not review: raise ValueError('Missing support geometry "
-                                         "samples')\n"
-                                         "    minimum=min(raw,key=lambda r:r['gap_mm']); other=min(review,key=lambda "
-                                         "r:r['gap_mm'])\n"
-                                         "    endpoint_row=next((r for r in raw if r['sample_index']==endpoint and "
-                                         "r['pair']=='held/table'),None)\n"
-                                         "    return {'source_piece_upright':True,'orientation_model':'rigid relative "
-                                         "to upright source; no imposed tilt',\n"
-                                         '            '
-                                         "'support_plane_mm':support*1000,'support_plane_validated':False,\n"
-                                         "            'contact_sample_index':endpoint,'commanded_endpoint_gap_mm':None "
-                                         'if endpoint is None else planned*1000,\n'
-                                         "            'commanded_endpoint_status':None if endpoint is None else "
-                                         'support_contact_status(planned),\n'
-                                         "            'nominal_fk_endpoint':endpoint_row,\n"
-                                         "            'nominal_fk_endpoint_status':None if endpoint_row is None else "
-                                         "support_contact_status(endpoint_row['gap_mm']/1000),\n"
-                                         '            '
+                                         "            elif i==endpoint and pair=='held/table' and 0 < gap <= .001:\n"
+                                         '                near_contacts.append(row)\n'
+                                         '            else: review.append(row)'),
+                                        ("'raw_minimum':minimum,'non_contact_minimum':other,'expected_zero_contacts':contacts,",
                                          "'raw_minimum':minimum,'non_contact_minimum':other,'expected_zero_contacts':contacts,\n"
-                                         "            'estimated_penetration_count':int(sum(r['gap_mm'] < -1e-9 for r "
-                                         'in raw)),\n'
-                                         "            'motion_authorized':False,'real_collision_validated':False}\n"
-                                         '\n'
-                                         '\n'
-                                         'def diagnose_phase(leg, *, work_z_mm, pieces, held, pick, place, src, dst,\n'
-                                         '                   open_mm, observed_grasp_mm, observed_release_mm, '
-                                         'grasp_q=None):'),
-                                        ('    def evaluate(support_mm, opening_mm, center=None):',
-                                         '    def evaluate(support_mm, opening_mm, center=None, rotation=None):'),
-                                        ('                              '
-                                         'held_center_local=center,contact_endpoint=endpoint)',
-                                         '                              '
-                                         'held_center_local=center,held_rotation_local=rotation,contact_endpoint=endpoint)'),
-                                        ("'schema':'phase-geometry-v1'", "'schema':'phase-geometry-v2'"),
-                                        ('        '
-                                         'offset=supported_piece_center_hypothesis(pick,MIN_TCP_Z_MM/1000,held.height,held.xy)\n'
-                                         '        '
-                                         "results['lower_plane_grasp_offset_hypothesis']=evaluate(MIN_TCP_Z_MM,opening,offset)\n"
-                                         "        results['lower_plane_grasp_offset_tcp_mm']=(offset*1000).tolist()",
-                                         '        '
-                                         'center,rotation=upright_grasp_transform(pose_transform(pick),MIN_TCP_Z_MM/1000,held)\n'
-                                         '        '
-                                         "results['lower_plane_grasp_offset_hypothesis']=evaluate(MIN_TCP_Z_MM,opening,center,rotation)\n"
-                                         "        results['lower_plane_grasp_offset_tcp_mm']=(center*1000).tolist()\n"
-                                         "        results['lower_plane_grasp_rotation_tcp']=rotation.tolist()\n"
-                                         '        if grasp_q is not None:\n'
-                                         '            '
-                                         'model=PrecisionModel(MIN_TCP_Z_MM/1000,held.height,obstacles,opening)\n'
-                                         '            '
-                                         "results['support_contact']=supported_contact_report(model,qs,held,pick,place,grasp_q,name)"),
-                                        ('    work=evaluate(float(work_z_mm),opening)\n'
-                                         '    low=evaluate(MIN_TCP_Z_MM,opening)',
-                                         '    if carrying:\n'
-                                         "        if grasp_q is None: raise ValueError('Source joint solution required "
-                                         "for upright grasp')\n"
-                                         '        anchor=frames(grasp_q)[-1]\n'
-                                         '        '
-                                         'work_center,work_rotation=upright_grasp_transform(anchor,float(work_z_mm)/1000,held)\n'
-                                         '        '
-                                         'low_center,low_rotation=upright_grasp_transform(anchor,MIN_TCP_Z_MM/1000,held)\n'
-                                         '        work=evaluate(float(work_z_mm),opening,work_center,work_rotation)\n'
-                                         '        low=evaluate(MIN_TCP_Z_MM,opening,low_center,low_rotation)\n'
-                                         '    else:\n'
-                                         '        work=evaluate(float(work_z_mm),opening)\n'
-                                         '        low=evaluate(MIN_TCP_Z_MM,opening)'),
-                                        ('        '
-                                         'center,rotation=upright_grasp_transform(pose_transform(pick),MIN_TCP_Z_MM/1000,held)\n'
-                                         '        '
-                                         "results['lower_plane_grasp_offset_hypothesis']=evaluate(MIN_TCP_Z_MM,opening,center,rotation)\n"
-                                         "        results['lower_plane_grasp_offset_tcp_mm']=(center*1000).tolist()\n"
-                                         "        results['lower_plane_grasp_rotation_tcp']=rotation.tolist()\n"
-                                         '        if grasp_q is not None:\n'
-                                         '            '
-                                         'model=PrecisionModel(MIN_TCP_Z_MM/1000,held.height,obstacles,opening)\n'
-                                         '            '
-                                         "results['support_contact']=supported_contact_report(model,qs,held,pick,place,grasp_q,name)",
-                                         '        '
-                                         "results['lower_plane_grasp_offset_tcp_mm']=(low_center*1000).tolist()\n"
-                                         "        results['lower_plane_grasp_rotation_tcp']=low_rotation.tolist()\n"
-                                         '        '
-                                         'model=PrecisionModel(MIN_TCP_Z_MM/1000,held.height,obstacles,opening)\n'
-                                         '        '
-                                         "results['support_contact']=supported_contact_report(model,qs,held,pick,place,grasp_q,name)")],
- 'robot_controller/pick_place.py': [("observed_release_mm=data['samples']['place']['position_mm'])",
-                                     "observed_release_mm=data['samples']['place']['position_mm'],grasp_q=route[1]['target_q_rad'])"),
-                                    ('from robot_controller.precision_model import PrecisionModel, PROFILE, '
-                                     'scene_from_snapshot, Piece, supported_piece_center_hypothesis, '
-                                     'nominal_held_center',
-                                     'from robot_controller.precision_model import PrecisionModel, PROFILE, '
-                                     'scene_from_snapshot, Piece, nominal_held_center'),
-                                    ('                            '
-                                     "hypothesis=supported_piece_center_hypothesis(a,board['contact_z_mm']/1000,held.height,held.xy)\n",
-                                     ''),
-                                    ('                            '
-                                     "log['held_center_hypothesis']={'center_tcp_mm':(hypothesis*1000).tolist(),'basis':'Nominal "
-                                     'support plane, assumed upright piece and source XY; not '
-                                     "measured','validated':False}",
-                                     "                            log['held_geometry_nominal']['basis']='Reference "
-                                     'dimensions only; active grasp transform is upright at source, see '
-                                     "phase_clearance'\n"
-                                     '                            '
-                                     "log['held_geometry_nominal']['used_for_phase_geometry']=False"),
-                                    ('                                '
-                                     "r['precision_geometry']=gm.diagnose(r['sampled_q_rad'],target=src if "
-                                     "name=='lower_pick' else None,allow_finger_contact=name=='lower_pick',held=held "
-                                     'if carrying else None,contact_endpoint=contact_endpoint)\n'
-                                     '                                if carrying:\n'
-                                     '                                    '
-                                     "r['held_offset_hypothesis']=gm.diagnose(r['sampled_q_rad'],held=held,held_center_local=hypothesis,contact_endpoint=contact_endpoint)",
-                                     ''),
-                                    ("                                r['geometry_note']='Diagnostic cylinder and "
-                                     'existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and '
-                                     "accessories not validated.'",
-                                     '                                '
-                                     "r['precision_geometry']=r['phase_clearance']['working_plane_comparison']\n"
-                                     '                                if carrying:\n'
-                                     '                                    '
-                                     "r['held_offset_hypothesis']=r['phase_clearance']['lower_plane_hypothesis']\n"
-                                     "                                r['geometry_note']='Upright source cylinder with "
-                                     'rigid grasp transform; support plane, jaw sweep and accessories unverified. '
-                                     "Working-plane comparison is reference only.'"),
-                                    ('                                '
-                                     "gm=PrecisionModel(board['contact_z_mm']/1000,board['piece_height_mm']/1000,obstacles,closed "
-                                     'if carrying else opened)\n',
-                                     ''),
-                                    ("'scene':scene,'geometry_profile':PROFILE}",
-                                     "'scene':scene,'geometry_profile':{**PROFILE,'held_piece_model':'upright source "
-                                     "cylinder; rigid grasp transform','held_transform_basis':'unverified support "
-                                     "plane and source pose, with separate nominal FK anchor'}}")],
- 'robot_controller/precision_model.py': [('    def '
-                                          'check(self,q,*,target=None,allow_finger_contact=False,held=None,held_center_local=None):',
-                                          '    def '
-                                          'pair_gaps(self,q,*,target=None,allow_finger_contact=False,held=None,held_center_local=None,held_rotation_local=None):'),
-                                         ('            carried=cylinder_bounds(T,center,held.radius,held.height)',
-                                          '            if held_rotation_local is None:\n'
-                                          '                carried=cylinder_bounds(T,center,held.radius,held.height)\n'
-                                          '            else:\n'
-                                          '                # Center and orientation form ONE rigid grasp transform. A '
-                                          'standing\n'
-                                          '                # source piece is upright in Base, not automatically tilted '
-                                          'with TCP.\n'
-                                          '                C=T.copy()\n'
-                                          '                C[:3,3]=T[:3,:3]@np.asarray(center,float)+T[:3,3]\n'
-                                          '                C[:3,:3]=T[:3,:3]@np.asarray(held_rotation_local,float)\n'
-                                          '                '
-                                          'carried=cylinder_bounds(C,np.zeros(3),held.radius,held.height)'),
-                                         ('        gap,pair=min(gaps,key=lambda x:x[0]);return float(gap),pair',
-                                          '        return gaps\n'
-                                          '\n'
-                                          '    def check(self,q,**kwargs):\n'
-                                          '        gap,pair=min(self.pair_gaps(q,**kwargs),key=lambda x:x[0]);return '
-                                          'float(gap),pair')]}
-REPORT='\n\n## HF05 — upright supported piece and zero-contact diagnostics (05/12/2026, partial candidate)\n- Base main `1916dd7fe161c01c9b7a7db6d9f95327836efc56` (HF04); last fully accepted T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. User clarified resting piece is upright, support contact at zero is expected. HF04 log: all 7 height checks passed, 173 samples, lowest nominal TCP 5.681176 mm; no motion.\n- C05/C08: preserve upright source cylinder by transforming center AND orientation into the grasp frame. Compare commanded endpoint against nominal FK independently. Only exact zero within floating-point roundoff of held/table at lift start or placement end is expected support contact, not a positive-margin requirement. Negative values and every other pair remain visible; no blanket endpoint exemption or penetration tolerance. 4.8 mm remains a hypothetical support plane and application TCP minimum, not measured physical surface. Working-plane comparisons remain reference only; the incorrect TCP-aligned carried model is no longer evaluated in the active pick/place or phase path. Legacy API remains for other consumers. C06/C10: preview passes source joint solution, UI separates diagnostic findings from readiness, combined blockers retained for existing consumers. No runtime authority or device/route guard changed; no calibration, target, TCP, speed or Home changed. T12/R01, scene, strict profile and actual geometry/provider remain open.\n- E25: focused offline geometry tests and HF04 log replay; see history/T07_09_HF05/test_result.log. Full matching Development Assets not available; no full regression, Windows or robot validation. Excel STALE. No commit/push.\n'
+                                         "            'expected_near_support_contacts':near_contacts,")],
+ 'robot_controller/pick_place.py': [('Exact taught work poses are never silently lowered/raised to find IK.',
+                                     'Exact taught work poses are never silently lowered/raised to find IK.\n'
+                                     'Placement uses the explicit application release offset; stored teaching is '
+                                     'unchanged.'),
+                                    ('from robot_controller.work_height import reference_report, require_tcp_height',
+                                     'from robot_controller.work_height import reference_report, require_tcp_height, '
+                                     'release_target, RELEASE_LIFT_MM'),
+                                    ("            p[3:]=pose_math.vec(s['tcp_m_rad'])[3:];targets.append(p)",
+                                     "            p[3:]=pose_math.vec(s['tcp_m_rad'])[3:]\n"
+                                     "            if role=='place': p=release_target(p)\n"
+                                     '            targets.append(p)'),
+                                    ("'pick_pose_m_rad':a.tolist(),'place_pose_m_rad':b.tolist(),'device':data['device'],'attempts':[],",
+                                     "'pick_pose_m_rad':a.tolist(),'place_pose_m_rad':b.tolist(),'release_lift_mm':RELEASE_LIFT_MM,\n"
+                                     '             '
+                                     "'taught_place_reference_z_mm':float(b[2]*1000-RELEASE_LIFT_MM),'device':data['device'],'attempts':[],")],
+ 'robot_controller/work_height.py': [('import math\n',
+                                      'import math\nimport numpy as np\nfrom robot_controller import pose_math\n'),
+                                     ('MIN_TCP_Z_MM = 4.8\n',
+                                      'MIN_TCP_Z_MM = 4.8\n'
+                                      'RELEASE_LIFT_MM = 1.0\n'
+                                      'POSITION_TOLERANCE_MM = 1.0\n'
+                                      '\n'
+                                      '\n'
+                                      'def release_target(taught_place):\n'
+                                      '    """Application release target, 1 mm above the taught place pose; no '
+                                      'mutation."""\n'
+                                      '    p=vec(taught_place).copy()\n'
+                                      '    p[2]+=RELEASE_LIFT_MM/1000\n'
+                                      '    return p\n'
+                                      '\n'
+                                      '\n'
+                                      'def cycle_arrived(actual, target):\n'
+                                      '    """Position tolerance only, not a collision allowance. Preserve angular '
+                                      'check."""\n'
+                                      '    actual=vec(actual); target=vec(target)\n'
+                                      '    return '
+                                      'bool(np.linalg.norm(actual[:3]-target[:3])<=POSITION_TOLERANCE_MM/1000+1e-12\n'
+                                      '                and pose_math.angle(actual,target)<=math.radians(1))\n'
+                                      '\n'
+                                      '\n'
+                                      'def display_gap_mm(gap):\n'
+                                      '    """Near-zero nonnegative display only. Never hide the sign of '
+                                      'penetration."""\n'
+                                      '    g=float(gap)\n'
+                                      "    if not math.isfinite(g): raise ValueError('Invalid geometry gap')\n"
+                                      "    if g<0: return f'{g:.3f}' if g<=-.0005 else f'{g:.3g}'\n"
+                                      "    if g<=1: return '≈0'\n"
+                                      "    return f'{g:.0f}'\n"),
+                                     ("'minimum_tcp_z_mm':MIN_TCP_Z_MM,",
+                                      "'minimum_tcp_z_mm':MIN_TCP_Z_MM,\n"
+                                      '            '
+                                      "'release_lift_mm':RELEASE_LIFT_MM,'position_tolerance_mm':POSITION_TOLERANCE_MM,")]}
+REPORT=('\n'
+ '\n'
+ '## HF06 — explicit release height and cycle positioning tolerance (05/12/2026, partial candidate)\n'
+ '- Base main `2ffd97b6c6e05bbc6ef696a1c2166bb053de190b` (HF05); last fully accepted T02 '
+ '`27206b46c60dab9e6e8c384290ec768c32951b1a`.\n'
+ '- Operator requested +1 mm release height and 1 mm positioning tolerance. `work_height.py` owns explicit release '
+ 'offset, position tolerance and presentation-only near-zero formatting. `PickPlace.targets()` is shared by preview, '
+ 'native candidate and PickPlaceService; applies +1 mm once to destination Z, leaves taught poses, pick Z, '
+ 'orientation, XY, transit, TCP and Home unchanged. Actual drop height depends on grasp and physical surface; not '
+ 'claimed to be measured 1 mm. Existing provider must review the new endpoints; stale routes remain rejected.\n'
+ '- `motion_cycle.execute` gains optional arrival predicate, used only by supervised PickPlaceService (1 mm Euclidean '
+ 'position tolerance; existing 1 degree orientation). Default consumers retain 2 mm. Keep 4.8 mm TCP minimum, '
+ 'controller interlocks, exact route/candidate and device/ownership guards, independent grasp/release/board '
+ 'verification, stop/no retry. Positive 0–1 mm displays near zero; for the intended held/table endpoint only, positive '
+ 'gaps up to 1 mm are treated as near support, with raw values retained. All other pair thresholds and negative '
+ 'diagnostics remain unchanged. No validated provider, no new authority, no bypass of historical profile or missing '
+ 'scene. T12/R01 still blocked. The requested complete independent physical execution is not delivered in this patch.\n'
+ '- E26: focused offline tests only, no new native IK results, no Windows/robot/full runtime regression. Matching '
+ 'complete Development Assets unavailable (HF05 supplement available only); Excel STALE. No commit/push. See '
+ 'history/T07_09_HF06/test_result.log.\n')
 def replace(text, old, new):
     if text.count(old)!=1: raise ValueError('Anchor not unique: '+old[:100])
     return text.replace(old,new,1)
@@ -349,7 +154,7 @@ def transform(path,s):
         for a,b in CHANGES[path]: s=replace(s,a,b)
         return s
     if path=='PROJECT_STATE.md':
-        s=re.sub(r'HEAD GitHub nền `[^`]+` \([^\n]*?\)', 'HEAD GitHub nền `'+BASE+'` (HF04 trên main)',s,count=1)
+        s=re.sub(r'HEAD GitHub nền `[^`]+` \([^\n]*?\)', 'HEAD GitHub nền `'+BASE+'` (HF05 trên main)',s,count=1)
     return s.rstrip()+REPORT
 
 def blob(raw):
@@ -434,7 +239,7 @@ def main():
             if old[path] is None: (ROOT/path).unlink()
             else: atomic(ROOT/path,old[path])
         shutil.rmtree(BACKUP);raise
-    print('UPDATE OK; HF05 partial candidate. Independent hardware reviewer remains required. No tests or device commands executed.')
+    print('UPDATE OK; HF06 partial candidate. Independent hardware reviewer remains required. No tests or device commands executed.')
     print('Rollback: update.bat --rollback')
 
 if __name__=='__main__':

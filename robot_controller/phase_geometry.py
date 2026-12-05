@@ -54,7 +54,7 @@ def supported_contact_report(model,qs,held,pick,place,grasp_q,name):
     target=pose_transform(pick if name=='lift_with_piece' else place)
     planned=held_support_gap(target,c0,r0,held,support)
     endpoint=0 if name=='lift_with_piece' else (len(qs)-1 if name=='lower_place' else None)
-    raw=[]; review=[]; contacts=[]
+    raw=[]; review=[]; contacts=[]; near_contacts=[]
     for i,q in enumerate(qs):
         gaps=model.pair_gaps(q,held=held,held_center_local=center,held_rotation_local=rotation)
         for gap,pair in gaps:
@@ -65,6 +65,8 @@ def supported_contact_report(model,qs,held,pick,place,grasp_q,name):
             # the intended contact sample. All other pairs remain checked.
             if i==endpoint and pair=='held/table' and support_contact_status(gap)=='expected_support_contact':
                 contacts.append(row)
+            elif i==endpoint and pair=='held/table' and 0 < gap <= .001:
+                near_contacts.append(row)
             else: review.append(row)
     if not raw or not review: raise ValueError('Missing support geometry samples')
     minimum=min(raw,key=lambda r:r['gap_mm']); other=min(review,key=lambda r:r['gap_mm'])
@@ -76,6 +78,7 @@ def supported_contact_report(model,qs,held,pick,place,grasp_q,name):
             'nominal_fk_endpoint':endpoint_row,
             'nominal_fk_endpoint_status':None if endpoint_row is None else support_contact_status(endpoint_row['gap_mm']/1000),
             'raw_minimum':minimum,'non_contact_minimum':other,'expected_zero_contacts':contacts,
+            'expected_near_support_contacts':near_contacts,
             'estimated_penetration_count':int(sum(r['gap_mm'] < -1e-9 for r in raw)),
             'motion_authorized':False,'real_collision_validated':False}
 

@@ -3,9 +3,36 @@ All poses in metres/radians, public height values in millimetres.
 The operator's observed low pose does not establish a physical surface.
 """
 import math
+import numpy as np
+from robot_controller import pose_math
 from robot_controller.nominal_kinematics import frames, vec
 
 MIN_TCP_Z_MM = 4.8
+RELEASE_LIFT_MM = 1.0
+POSITION_TOLERANCE_MM = 1.0
+
+
+def release_target(taught_place):
+    """Application release target, 1 mm above the taught place pose; no mutation."""
+    p=vec(taught_place).copy()
+    p[2]+=RELEASE_LIFT_MM/1000
+    return p
+
+
+def cycle_arrived(actual, target):
+    """Position tolerance only, not a collision allowance. Preserve angular check."""
+    actual=vec(actual); target=vec(target)
+    return bool(np.linalg.norm(actual[:3]-target[:3])<=POSITION_TOLERANCE_MM/1000+1e-12
+                and pose_math.angle(actual,target)<=math.radians(1))
+
+
+def display_gap_mm(gap):
+    """Near-zero nonnegative display only. Never hide the sign of penetration."""
+    g=float(gap)
+    if not math.isfinite(g): raise ValueError('Invalid geometry gap')
+    if g<0: return f'{g:.3f}' if g<=-.0005 else f'{g:.3g}'
+    if g<=1: return '≈0'
+    return f'{g:.0f}'
 
 
 def require_tcp_height(pose):
@@ -37,6 +64,7 @@ def reference_report(work_z_mm, proxy_plane_mm):
     if not all(math.isfinite(x) for x in (work,proxy)) or work<MIN_TCP_Z_MM or proxy<work:
         raise ValueError('Invalid working Z references')
     return {'working_reference_mm':work,'minimum_tcp_z_mm':MIN_TCP_Z_MM,
+            'release_lift_mm':RELEASE_LIFT_MM,'position_tolerance_mm':POSITION_TOLERANCE_MM,
             'working_to_limit_mm':round(work-MIN_TCP_Z_MM,6),
             'legacy_transit_screen_mm':proxy,
             'p1_p4_scope':'operator-taught approach observations; slope reference only, not physical surface',

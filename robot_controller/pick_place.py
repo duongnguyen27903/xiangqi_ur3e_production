@@ -1,6 +1,7 @@
 """Supervised grasp teaching and native-query-only pick/place preview.
 No motion command or gripper register write is exposed by this module.
 Exact taught work poses are never silently lowered/raised to find IK.
+Placement uses the explicit application release offset; stored teaching is unchanged.
 """
 import json
 import time
@@ -8,7 +9,7 @@ from datetime import datetime, timezone
 import numpy as np
 from vision.fixed_camera import atomic_json, CELLS
 from vision.contact_reference import contact_z_mm
-from robot_controller.work_height import reference_report, require_tcp_height
+from robot_controller.work_height import reference_report, require_tcp_height, release_target, RELEASE_LIFT_MM
 from robot_controller.phase_geometry import diagnose_phase
 from vision.project_datum import project_datum, reference_z_mm
 from robot_controller import ur3e_driver as motion
@@ -137,7 +138,9 @@ class PickPlace:
                 p[2]=taught[2]+delta/1000
             else:
                 p[2]+=float(s['offset_xyz_mm'][2])/1000
-            p[3:]=pose_math.vec(s['tcp_m_rad'])[3:];targets.append(p)
+            p[3:]=pose_math.vec(s['tcp_m_rad'])[3:]
+            if role=='place': p=release_target(p)
+            targets.append(p)
         return targets
 
     def preview(self,src,dst,confirmed,snapshot=None,diameter_mm=PIECE_DIAMETER_MM,use_yolo_xy=False):
@@ -188,7 +191,8 @@ class PickPlace:
             return [np.array(s['q_rad']) for s in data['samples'].values()]+[x.q for x in nodes.get((cell,h),[])]+[np.array(s['q_rad']) for s in survey.get('seeds',[])]
         log={'cell':src,'destination':dst,'stage':'preview','dry_run':True,'motion_authorized':False,
              'motion_command_attempted':False,'gripper_actuated':False,'real_collision_validated':False,
-             'pick_pose_m_rad':a.tolist(),'place_pose_m_rad':b.tolist(),'device':data['device'],'attempts':[],
+             'pick_pose_m_rad':a.tolist(),'place_pose_m_rad':b.tolist(),'release_lift_mm':RELEASE_LIFT_MM,
+             'taught_place_reference_z_mm':float(b[2]*1000-RELEASE_LIFT_MM),'device':data['device'],'attempts':[],
              'registration_id':identity,'taught_digest':digest(data),'piece_diameter_mm':diameter_mm,
              'proxy_review_margin_mm':margin, 'survey_source':survey_source, 'survey_note':survey_note,
              'candidate_transit_reference_z_mm':datum, 'candidate_transit_policy':'project TCP datum + selected height; query only',

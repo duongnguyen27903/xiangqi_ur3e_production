@@ -30,6 +30,7 @@ from vision.temporal_stabilizer import TemporalBoardStabilizer
 from vision.pendant_preview import MAPPINGS
 from vision.base_registration import BaseRegistration
 from vision.project_datum import reference_z_mm
+from robot_controller.work_height import display_gap_mm
 from vision.a0_focus import highlight_a0, locked_diagram
 from vision.dashboard_camera import camera_health, locked_camera_view
 from robot_controller.registration_hover import RegistrationHover
@@ -1073,6 +1074,8 @@ def preview_grasp(src,dst,ok,publishing,use_snapshot=False,diameter=PIECE_DIAMET
         leg_labels={'approach_source':'Tiếp cận nguồn','lower_pick':'Hạ tới Z gắp','lift_with_piece':'Nâng quân','transfer_with_piece':'Chuyển ngang','lower_place':'Hạ tới Z đặt','lift_empty':'Nâng tay gắp rỗng','home_J':'Về Home'}
         rows=[[i+1,labels[x['action']],leg_labels.get(x.get('leg'),str(x['mm'])+' mm' if 'mm' in x else '')] for i,x in enumerate(data['sequence'])]
         msg=f"**{src} → {dst} → Home | xem trước.** Z trung chuyển +{data['transit_z_add_mm']:g} mm; Z gắp {data['pick_pose_m_rad'][2]*1000:.3f} mm; Z đặt {data['place_pose_m_rad'][2]*1000:.3f} mm. Chưa xác nhận va chạm khi mang quân. Không gửi lệnh."
+        if data.get("release_lift_mm") is not None:
+            msg+=f"\n\nZ nhả cao hơn pose đặt đã dạy {data['release_lift_mm']:g} mm; chờ xác minh quân đã nằm ổn định sau nhả."
         if data.get("alternate_transfer_preview"):msg+="\n\nChặng trung chuyển dùng đường khớp thay thế (chỉ mô phỏng), không phải MoveL thẳng."
         warnings=[x for x in data["planned_route"] if x.get("precision_geometry",{}).get("possible_overlap")]
         msg+=f"\n\nSo sánh theo mặt phẳng làm việc cũ: {len(warnings)}/{len(data['planned_route'])} chặng có chồng lấn ước lượng. Đây không phải kết luận va chạm mặt bàn vật lý; xem phase_clearance."
@@ -1089,7 +1092,7 @@ def preview_grasp(src,dst,ok,publishing,use_snapshot=False,diameter=PIECE_DIAMET
             c0=leg.get('phase_clearance',{}).get('support_contact')
             if c0 and c0['contact_sample_index'] is not None:
                 gap=c0['commanded_endpoint_gap_mm']; fk=c0['nominal_fk_endpoint']['gap_mm']
-                msg+=f"\n\n{leg_labels[leg['name']]}: đáy quân đứng thẳng tại nguồn; khe hở theo pose đích {gap:.3f} mm, theo FK danh định {fk:.3f} mm. Tiếp xúc 0 mm là bình thường; số âm vẫn cần rà soát."
+                msg+=f"\n\n{leg_labels[leg['name']]}: đáy quân đứng thẳng tại nguồn; khe hở theo pose đích {display_gap_mm(gap)} mm, theo FK danh định {display_gap_mm(fk)} mm (làm tròn hiển thị; xem log chính xác). Tiếp xúc 0 mm là bình thường; số âm vẫn cần rà soát."
         c=review['contact_candidate']
         policy=data.get('working_height_policy')
         if policy:

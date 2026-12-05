@@ -1,0 +1,21 @@
+HF06 E26 | base main 2ffd97b6c6e05bbc6ef696a1c2166bb053de190b (HF05)
+Last accepted T02 27206b46c60dab9e6e8c384290ec768c32951b1a.
+11 focused offline tests. Exact GitHub blob verified for work_height.py, phase_geometry.py, nominal_kinematics.py, precision_model.py, pose_math.py; transformed modules compiled. Other runtime changes use GitHub-verified exact text anchors (installer compiles them before writes). Manifest SHA-1 length/format and updater syntax checked. Installer validates actual Git tree at install. Full checkout unavailable; no full installer run, no native IK for new endpoint, no Windows/hardware test. No authority provider implemented. Existing route admission, actual geometry checks and historical profile gate remain. No complete matching Development Assets; supplement only. Excel STALE. No commit/push.
+
+test_combined_position (__main__.Tests.test_combined_position) ... ok
+test_display (__main__.Tests.test_display) ... ok
+test_floor_unchanged (__main__.Tests.test_floor_unchanged) ... ok
+test_gap_change (__main__.Tests.test_gap_change) ... ok
+test_near_contact_only (__main__.Tests.test_near_contact_only) ... ok
+test_negative_not_exempt (__main__.Tests.test_negative_not_exempt) ... ok
+test_orientation (__main__.Tests.test_orientation) ... ok
+test_release_height (__main__.Tests.test_release_height) ... ok
+test_release_non_mutating (__main__.Tests.test_release_non_mutating) ... ok
+test_report (__main__.Tests.test_report) ... ok
+test_tolerance_boundary (__main__.Tests.test_tolerance_boundary) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.011s
+
+OK
+Commanded-pose comparison only: 0.003044 -> 1.003044 mm; no new native IK
