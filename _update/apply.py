@@ -1,302 +1,182 @@
-"""T05+T06 source transformation, pinned to verified GitHub blobs. No hardware imports."""
 from pathlib import Path
-import argparse
-import ast
-import hashlib
-import json
-import os
-import subprocess
-import sys
-import tempfile
+import ast, hashlib, json, os, shutil, subprocess, sys, tempfile, time
 
-BASE = 'f34c764704753cbfd4ce2757c507b34136f74756'
-ROOT = Path(__file__).resolve().parent.parent
-R = 'robot_controller/'
-HASHES = {
-    R+'offline_planner.py':'4d438ba5eb4021c7e8ffb5e33e272eb28d2c2087',
-    R+'motion_cycle.py':'73645499578cc8a627167af61fa2ad25bc4e7a0b',
-    R+'adaptive_motion.py':'f82bb6785360070ee012e6556de2a928497a41ab',
-    R+'alternative_preview.py':'333e5d9769da6c1e1a3c53e724779b6db6d15e3b',
-    R+'precision_model.py':'6b36136748d6f1912629e97bccc2b86de886e899',
-    R+'pick_place.py':'9af765fb429f6b51c1a5196a18e4cae5c47b2308',
-    R+'adaptive_board_test.py':'420b40f7dfc4972f69d3c86879bebf5549ef247e',
-    R+'cycle_preview.py':'cd53626d0f738c7c114eabd7409831099e39710f',
-    R+'hardware_cycle.py':'10796a309fb2227accaaa927fefe11b7cc35cfd7',
-    R+'precision_preview.py':'6bf771f42629145fcd69a2f37ebfb7a7763a0385',
-    'app.py':'e18909d4c7c34b93217d9ca9f4795bae2f397d3a',
-    R+'reachability.py':'4f3233436dd0f4e1bb3a153c0a42eb733d5efc10',
-    'PROJECT_STATE.md':'0eaa04f303c8481dfccdb52ed1cb6eae75a57734',
-    'ROADMAP.md':'679c2ff31aa80988335a795cb6fd627f004a2272',
-    'ARCHITECTURE.md':'e55ba91c2bb20129e2d4f604d9d2fb1858db3326',
-    'SYSTEM_DESCRIPTION.md':'ca9554bcf580c76c9284ddc66cfcfc672c069a7e',
-    'CHANGELOG.md':'efe5573b4dce324cd32475de12863af3788abead',
-    'docs/tracking/issues.md':'8cce97982f7d1f4aa127ab3983ad8a7613d4d5f1',
-    'docs/tracking/decisions.md':'91121cbe735e934ebd2ca502cb294dea4285a7b0',
-    'docs/tracking/development_assets.md':'12fb20354ae9ced3bd9117c5ac3bd87f77dc7dca',
+BASE='c0db1168cfca4cc80408ac518d00e08deea17351'
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parent
+BACKUP=ROOT/'.git'/'t07_08_09_backup'
+BLOBS={
+'app.py':'986fb842b003e04df93456ef9d78c1a5bb96966a',
+'robot_controller/hardware_cycle.py':'78934607120c077c3c07bd9fe765991b8511a7cf',
+'robot_controller/supervised_game.py':'269b9e5a0f8ab0a2341cd49776ff6e6f84475b7e',
+'robot_controller/piece_spec.py':'b90a17689071cbb570effb25b74d2bfeaca17980',
+'robot_controller/precision_model.py':'2cabefb5fea4215aa8c3b3ea5a254480dc52d170',
+'ROADMAP.md':'1745a85ac1a6660531618d11c215568bc94494ca',
+'PROJECT_STATE.md':'7e1ec5490159329f228c6921e49fde92fa636bfd',
+'ARCHITECTURE.md':'cbc8ddc4b96fa3026c2830d6b2319f393f88db28',
+'SYSTEM_DESCRIPTION.md':'0a1554333a45079f09d2763813f16724b6c3adfd',
+'CHANGELOG.md':'aae988689e3cdf4102ada2b6ee9677fdd09a464d',
+'docs/tracking/decisions.md':'c3c602671727ad9ac39ac1244fc41b3b0455fdff',
+'docs/tracking/issues.md':'299386b4c28bbf84b378609bbb2ae05bbc1a65c4',
+'docs/tracking/acceptance.md':'f89e3c886dcbd51c941d587b626577eee3ecefe0',
+'docs/tracking/development_assets.md':'6641a7a78c504d9f70b98d44b309821ab800c9a4',
+'docs/tracking/journal.md':'512b56981c3972da82b164f58dd0509bdec957cd',
 }
-DEPENDENCIES = {
-    'project_config.py':'428be53885ecb9e5b7903bfe8d6a643c351ae89a',
-    'AGENTS.md':'a4d8a94e54d959dab2ba54656764d143f3f41a68',
-    R+'pose_math.py':'5527d58b14c0b4d77cd7060c0c30fe93ad318b95',
-    R+'board_geometry.py':'0ad1113e51b51df8bdb1311848e804dfe20c2322',
-    R+'board_test.py':'ef5b403984bae2a1b29ed4d3adc4b8783046b79e',
-    R+'cycle_preflight.py':'9af4d92ed09b28ce81e4190518d579d14c66f24b',
+READ_ONLY={
+'AGENTS.md':'a4d8a94e54d959dab2ba54656764d143f3f41a68',
+'robot_controller/route_plan.py':'26dbd1e30b4e328976510893e9cf3869cb7db588',
+'robot_controller/resource_manager.py':'124358783847ac49a3522a562a32eb21a4573aa2',
+'robot_controller/gripper_session.py':'13a66429b27553e6825314c971635e9b45e19c7b',
+'robot_controller/pick_place.py':'ce52e4d7076a781bded72e005e0640978925e93a',
+'robot_controller/motion_cycle.py':'881d8e3bcbab3cbcc51db20a90e95862d69f5083',
+'vision/fixed_camera.py':'a59d13073d301751d158ee7698cbbe983f020686',
+'vision/base_registration.py':'fa4f0639c7c0faaada132f7a0b53497bcd0f98af',
+'calibration_store.py':'52bd5ad4b030486d6aa9aee66257725e692b99f7',
+'robot_controller/proxy_geometry.py':'947d7d412452b38323e1d71ca27498ad628b7848',
+'config/board_test.yaml':'333bdcdc4baa1515f9bf0b346051199333bed8c0',
+'config/project_datum.json':'8ddd025c73eacb3e48b396edd6b6ea35631dbe67',
 }
-NEW = [R+x+'.py' for x in ('nominal_kinematics','proxy_geometry','kinematics','route_plan','planning_context','transit_planner')]
-BACKUP = ROOT.parent/(ROOT.name+'__backup_T05_T06_'+BASE[:7])
+NEW={'robot_controller/safety_service.py':'safety_service.py','vision/service.py':'vision_service.py'}
+REPORT='''\n\n## T07–T09 — partial candidate (05/12/2026)\nBase GitHub main `c0db1168cfca4cc80408ac518d00e08deea17351` (T05+T06); last full accepted T02.\n- T07: `robot_controller/safety_service.py` owns admission, device profile and reviewed-route structural/endpoints contract. Existing route provider remains required; no provider supplied, no promotion of preview. No guard removed.\n- T08: `vision/service.py` stores raw camera frames independently of robot work_lock, copy-on-read and monotonic freshness. Busy path returns raw-only preview and suppresses game publishing; registered inference/calibration remain serialized. Not full independent registered recognition; G04/R04 remain open.\n- T09: `hardware_cycle.py` owns `PickPlaceService` (legacy alias `HardwareCycle`); service API has no UI/game/test imports. Storage uses calibration_store.write_mapping. Game bridge optional local invalidation callback replaces obsolete `pp.board.clear()` (T06 no longer injects BoardTest). No automatic retry/Home added. Existing runtime still blocked if independent reviewed route provider absent.\n- Operator update: piece diameter 36 mm (was 37), height 10 mm, TCP 175 mm at fingertips, reference plane 5.75 mm. Diagnostic finger box tip aligned to TCP; existing capsule proxy retained, not a validated envelope or physical motion permission. No configuration, calibration files, or actual motion parameters rewritten. T12/R01 remain blocked.\n- Verification: package has local Git blob checks, anchored transforms, Python compile before writes, backups and rollback. No clone/full regression/Windows/real devices. Additional isolated tests supplied separately; not startup dependencies. Excel STALE. No commit/push.\n'''
 
-def blob(data):
-    return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+def replace(text, old, new):
+    if text.count(old)!=1: raise ValueError('Anchor not unique: '+old[:100])
+    return text.replace(old,new,1)
 
-def normalized(data):
-    return data.replace(b'\r\n',b'\n')
+def span(text,start,end,new):
+    start='\n'+start; end='\n'+end
+    if text.count(start)!=1 or text.count(end)!=1: raise ValueError('Span anchor missing: '+start)
+    a=text.index(start)+1; b=text.index(end,a+len(start)-1)+1; return text[:a]+new+text[b:]
 
-def verify_bytes(path, sha):
-    raw=(ROOT/path).read_bytes()
-    if sha not in (blob(raw),blob(normalized(raw))):
-        raise ValueError('Base blob mismatch: '+path+' (expected '+sha+')')
+def transform(path,s):
+    if path=='robot_controller/hardware_cycle.py':
+        s=replace(s,'from vision.fixed_camera import atomic_json','from calibration_store import write_mapping as atomic_json\nfrom robot_controller.safety_service import SafetyService')
+        s=replace(s,'class HardwareCycle:','class PickPlaceService:')
+        s=span(s,'                if self.resources is not None:\n                    self.resources.require_cycle_access(game_owner)','                reg, key = self.pp.context()', '                SafetyService.admit(self.resources, game_owner, cancelled, confirmed, publishing, self.authority)\n')
+        s=span(s,'                def device_check(info):','                device_check(grip.inspect())','                def device_check(info):\n                    SafetyService.device_check(info, device)\n')
+        s=span(s,'                legs = RoutePlan.of(route.legs).execution_legs()','                route_identity = digest([x.data() for x in legs])','                legs = SafetyService.execution_legs(route, pick, place, home)\n')
+        return s+'\n\n# Compatibility for existing callers and development tests.\nHardwareCycle = PickPlaceService\n'
+    if path=='robot_controller/piece_spec.py':
+        return replace(s,'PIECE_DIAMETER_MM = 37.0','PIECE_DIAMETER_MM = 36.0')
+    if path=='robot_controller/precision_model.py':
+        s=replace(s,'tip 170 mm from flange. The custom attachment and real finger geometry are unknown.','tip 175 mm from flange (operator declaration). Custom attachment and actual envelope remain unvalidated.')
+        return replace(s,'[sign*(self.opening/2+.006),0,-.0325]','[sign*(self.opening/2+.006),0,-.0275]')
+    if path=='robot_controller/supervised_game.py':
+        s=replace(s,'def __init__(self, url, cycle, consensus, reset_vision, *, resources=None):','def __init__(self, url, cycle, consensus, reset_vision, *, resources=None, invalidate_manual=None):')
+        s=replace(s,'self.consensus, self.reset_vision = consensus, reset_vision','self.consensus, self.reset_vision = consensus, reset_vision\n        self.invalidate_manual = invalidate_manual')
+        return replace(s,'                self.cycle.pp.board.clear()','                if self.invalidate_manual is not None:\n                    self.invalidate_manual()\n                elif getattr(self.cycle.pp, "board", None) is not None:\n                    self.cycle.pp.board.clear()')
+    if path=='app.py':
+        s=replace(s,'from robot_controller.hardware_cycle import HardwareCycle','from robot_controller.hardware_cycle import PickPlaceService\nfrom vision.service import VisionService')
+        s=replace(s,'work_lock = device_resources.work_lock','work_lock = device_resources.work_lock\nvision_service = VisionService()')
+        s=replace(s,'hardware_cycle=HardwareCycle(pick_place,work_lock,resources=device_resources)','hardware_cycle=PickPlaceService(pick_place,work_lock,resources=device_resources)')
+        s=replace(s,'game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, full_consensus, reset_game_vision, resources=device_resources)','def invalidate_manual_plans():\n    board_test.clear(); corner_test.clear(); hover.last_reached=None\n\ngame_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, full_consensus, reset_game_vision, resources=device_resources, invalidate_manual=invalidate_manual_plans)')
+        s=span(s,'def detect_frame(frame, publish_game=False):','def _detect_frame(frame, publish_game, received_ms=None):','''def detect_frame(frame, publish_game=False):
+    observation = vision_service.observe(frame)
+    # Never queue pre-motion frames behind a long robot operation. The raw
+    # camera continues independently; no registered evidence while busy.
+    if not work_lock.acquire(blocking=False):
+        return frame, None, [], "<p>Ảnh trực tiếp; thiết bị đang bận, không xác minh bàn.</p>", vision_service.status(), publisher.status_text()
+    try:
+        received_ms = observation.received_ms if observation is not None else int(time.time()*1000)
+        if observation is not None and time.monotonic()-observation.received_monotonic > 2:
+            reset_game_vision()
+            return frame, None, [], "<p>Ảnh cũ; bỏ qua.</p>", vision_service.status(), publisher.status_text()
+        return _detect_frame(frame, publish_game, received_ms)
+    finally:
+        work_lock.release()
+
+
+''')
+        # Recognition must not publish a stale observation after slow inference.
+        s=replace(s,'        if publish_game:\n            strict = full_consensus.observe(board, received_ms)','        publish_game = bool(publish_game and 0 <= int(time.time()*1000)-received_ms <= 5000)\n        if publish_game:\n            strict = full_consensus.observe(board, received_ms)')
+        s=replace(s,'                full_consensus.yolo_timestamp=received_ms if ok else 0','                ok = bool(ok and 0 <= int(time.time()*1000)-received_ms <= 5000)\n                if not ok and int(time.time()*1000)-received_ms > 5000:\n                    reset_game_vision()\n                    return overlay,rectified_img,[],"<p>Ảnh đã cũ sau nhận dạng; không gửi game.</p>",vision_service.status(),publisher.status_text()\n                full_consensus.yolo_timestamp=received_ms if ok else 0')
+        s=replace(s,'    return camera_health(fixed)','    if not work_lock.acquire(blocking=False):\n        return vision_service.status()\n    try:\n        return camera_health(fixed)\n    finally:\n        work_lock.release()')
+        return s
+    if path=='ROADMAP.md':
+        for t in ('T07','T08','T09'):
+            lines=s.splitlines(keepends=True); matches=[i for i,l in enumerate(lines) if l.startswith('| '+t+' |')]; assert len(matches)==1
+            i=matches[0];lines[i]=lines[i].replace('| Chưa làm |','| Partial candidate (chưa nghiệm thu) |',1);s=''.join(lines)
+    if path=='PROJECT_STATE.md':
+        s=replace(s,'HEAD GitHub quan sát `f34c764704753cbfd4ce2757c507b34136f74756` (T04.04–05 trên main)','HEAD GitHub nền `c0db1168cfca4cc80408ac518d00e08deea17351` (T05+T06 trên main)')
+        s=replace(s,'T07–T11, T13–T14: chưa làm.','T07–T09: partial candidate; T10–T11, T13–T14: chưa làm.')
+    return s.rstrip()+REPORT
+
+def blob(raw):
+    return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+def normalized(raw): return raw.replace(b'\r\n',b'\n')
+def verify(p,expected):
+    if not p.is_file() or p.is_symlink(): raise ValueError('Missing/non-regular file: '+str(p))
+    raw=p.read_bytes()
+    if expected not in (blob(raw),blob(normalized(raw))): raise ValueError('Base blob mismatch: '+str(p))
     return raw
 
-def replace(s, old, new):
-    count=s.count(old)
-    if count!=1: raise ValueError(f'Expected one anchor, found {count}: {old[:120]!r}')
-    return s.replace(old,new,1)
-
-def block(s,name,cls=None):
-    tree=ast.parse(s)
-    body=tree.body
-    if cls is not None:
-        body=next(x.body for x in body if isinstance(x,ast.ClassDef) and x.name==cls)
-    nodes=[x for x in body if isinstance(x,(ast.FunctionDef,ast.ClassDef)) and x.name==name]
-    if len(nodes)!=1: raise ValueError('AST anchor '+str((cls,name)))
-    node=nodes[0]; start=min([node.lineno]+[x.lineno for x in node.decorator_list])
-    return ''.join(s.splitlines(keepends=True)[start-1:node.end_lineno])
-
-def assignment(s,name):
-    nodes=[x for x in ast.parse(s).body if isinstance(x,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in x.targets)]
-    if len(nodes)!=1: raise ValueError('Assignment '+name)
-    n=nodes[0]
-    return ''.join(s.splitlines(keepends=True)[n.lineno-1:n.end_lineno])
-
-def extract(s,names):
-    chunks=[block(s,n) for n in names]
-    for c in chunks: s=replace(s,c,'')
-    return s,'\n\n'.join(c.rstrip() for c in chunks)+'\n'
-
-ROUTE_EXTRA = '''
-# Structural contract only. Authority, environment and device checks remain separate.
-LEG_NAMES=('approach_source','lower_pick','lift_with_piece','transfer_with_piece','lower_place','lift_empty','home_J')
-
-@dataclass(frozen=True)
-class RoutePlan:
-    """Ordered legs; carries no permission and never executes hardware."""
-    legs: tuple
-
-    @classmethod
-    def of(cls, legs):
-        return cls(tuple(legs))
-
-    def native_report(self):
-        return [{**l.data(),'start_q_rad':l.start_q.tolist(),'start_m_rad':l.start_pose.tolist(),
-                 'min_proxy_gap_mm':round(l.gap_mm,3),'closest_proxy_pair':l.closest_pair,
-                 'sampled_q_rad':[q.tolist() for q in l.samples]} for l in self.legs]
-
-    @staticmethod
-    def offline_leg(name, kind, path):
-        # Keep the legacy report shape: these paths are NOT MoveJ/MoveL legs.
-        samples=list(path)
-        if not samples: raise ValueError('Empty offline preview leg')
-        leg=Leg(name,kind,None,samples[-1]); leg.samples=samples
-        return leg
-
-    def offline_report(self):
-        return [{'name':l.name,'type':l.kind,'preview_q_rad':[q.tolist() for q in l.samples]}
-                for l in self.legs]
-
-    def execution_legs(self):
-        """Reject non-executable kinds before any move. This is NOT an authority check."""
-        for leg in self.legs:
-            if not isinstance(leg,Leg) or leg.kind not in ('J','L'):
-                raise ValueError('Unsupported execution leg; preview path cannot execute')
-            if not isinstance(leg.name,str) or not leg.name:
-                raise ValueError('Missing leg name')
-            pose_math.vec(leg.q)
-            if leg.pose is not None: pose_math.vec(leg.pose)
-            if leg.kind=='L' and leg.pose is None: raise ValueError('Missing Cartesian pose')
-        return self.legs
-'''
-
-DELTA = f'''## T05+T06 — candidate (05/12/2026)
-Nền GitHub main `{BASE}` (T04.04–05). Mốc nghiệm thu toàn ticket gần nhất: T02, không suy diễn nghiệm thu vật lý mới. C05/C06/C07: tách DH/FK/IK danh định, hình học đoạn và lấy mẫu vào `nominal_kinematics.py`, mô hình capsule chẩn đoán vào `proxy_geometry.py`, truy vấn IK/giới hạn controller và sàng lọc Cartesian vào `kinematics.py`. Giữ thuật toán và đơn vị gốc (m/rad; cấu hình chiều cao mm). `planning_context.py` quản lý đọc survey và ngữ cảnh registration/board; PickPlace và AdaptiveBoardTest gọi trực tiếp, không gọi PickPlace → BoardTest. Tương thích các tên import và tham số constructor cũ; app không còn truyền BoardTest cho PickPlace/PrecisionPreview/ReachabilitySurvey. `transit_planner.py` lập tuyến transit, probe khảo sát chuyển vào kinematics. `route_plan.py` sở hữu Leg/RoutePlan và thứ tự chu trình; adapter native/offline giữ cấu trúc JSON cũ. Executor chặn loại chặng preview không thực thi trước khi đọc thiết bị/phát lệnh; vẫn giữ điều kiện authority, review và các guard hiện tại. Không cấp authority mới; không thay calibration/config/tốc độ/driver; không chạy test khi startup. R03/R06 giảm, chưa đóng toàn bộ; B02/R05 và R01/T12 còn chặn.
-E21: đối chiếu 60 anchor mã nguồn/tài liệu trên GitHub đều khớp; 12/12 test hợp đồng tuyến cô lập (Leg trích nguồn, pose_math khớp blob); kiểm thử updater trên thư mục giả lập đạt kiểm blob CRLF, từ chối blob sai, apply và rollback, từ chối rollback nếu file đã sửa. Chưa clone toàn tree do DNS terminal; preflight tại máy người dùng mới thực hiện compile toàn bộ file được biến đổi. Chưa full suite, Windows, app/robot thật. Bộ test bổ sung T05/T06 riêng, không thay ZIP dev hiện hành. Excel STALE. Không tự commit/push. Xem `docs/tracking/history/T05_06/README.md`.
-'''
-
-def transform(src):
-    out={}
-    # T05: move original definitions rather than reimplementing numerical algorithms.
-    p=R+'offline_planner.py'; s=src[p]
-    dh=assignment(s,'DH'); cells=assignment(s,'CELLS')
-    s=replace(s,dh,''); s=replace(s,cells,'')
-    names=('vec','frames','fk','pose_error','segment_distance','nominal_ik','sample_edge')
-    s,nominal=extract(s,names)
-    s,proxy=extract(s,('ProxyModel',))
-    s,survey=extract(s,('Candidate','load_candidates'))
-    out[NEW[0]]='"""Nominal research geometry/IK. Translation in m, angles in rad. No hardware or planner."""\nimport math\nimport numpy as np\nfrom scipy.spatial.transform import Rotation\nfrom scipy.optimize import least_squares\n\n'+dh+'\n'+nominal
-    out[NEW[1]]='"""Estimated capsule geometry; diagnostic only, never an authority."""\nfrom functools import lru_cache\nimport math\nimport numpy as np\nfrom robot_controller.nominal_kinematics import frames, vec, segment_distance\n\n'+proxy
-    s=replace(s,'from dataclasses import dataclass\n',''); s=replace(s,'from functools import lru_cache\n',''); s=replace(s,'from scipy.optimize import least_squares\n','')
-    s=replace(s,'from project_config import DEFAULT_HOME_DEG\n','from project_config import DEFAULT_HOME_DEG\nfrom robot_controller.nominal_kinematics import DH, vec, frames, fk, pose_error, segment_distance, nominal_ik, sample_edge\nfrom robot_controller.proxy_geometry import ProxyModel\nfrom robot_controller.planning_context import CELLS, Candidate, load_candidates\nfrom robot_controller.route_plan import RoutePlan\n')
-    s=replace(s,"        def leg(name,kind,path):return {'name':name,'type':kind,'preview_q_rad':[q.tolist() for q in path]}","        def leg(name,kind,path):return RoutePlan.of([RoutePlan.offline_leg(name,kind,path)]).offline_report()[0]")
-    out[p]=s
-    p=R+'motion_cycle.py'; s=src[p]; leg=block(s,'Leg'); s=replace(s,leg,'')
-    s,native=extract(s,('at_home','joint_limits','ik','linear_screen'))
-    s,transit=extract(s,('Planner',))
-    probe=block(src[R+'reachability.py'],'probe')
-    native += '\n'+probe
-    out[NEW[5]]='"""Supervised transit route construction; injected controller queries only."""\nimport numpy as np\nfrom robot_controller import pose_math\nfrom robot_controller.kinematics import at_home, joint_limits, ik, linear_screen\nfrom robot_controller.route_plan import Leg\n\n'+transit
-    out[NEW[2]]='"""Controller IK/limit queries only; injected controller, never connects or moves. m/rad."""\nimport math\nimport numpy as np\nimport cv2\nfrom robot_controller import pose_math\n\n'+native
-    out[NEW[3]]='"""Shared motion/preview data; never grants route authority or imports a driver."""\nfrom dataclasses import dataclass\nimport numpy as np\nfrom robot_controller import pose_math\n\n'+leg+'\n'+ROUTE_EXTRA
-    s=replace(s,'from dataclasses import dataclass\n',''); s=replace(s,'import cv2\n','')
-    s=replace(s,'from project_config import DEFAULT_HOME_DEG\n','from project_config import DEFAULT_HOME_DEG\nfrom robot_controller.kinematics import at_home, joint_limits, ik, linear_screen\nfrom robot_controller.route_plan import Leg, RoutePlan\nfrom robot_controller.transit_planner import Planner\n')
-    s=replace(s,"    log['legs']=[]\n    actual,q,_=motion.state(rr,True)","    legs=RoutePlan.of(legs).execution_legs()\n    log['legs']=[]\n    actual,q,_=motion.state(rr,True)")
-    out[p]=s
-    p=R+'adaptive_motion.py'; s=src[p]; s,context=extract(s,('RouteRejected','survey_for'))
-    old=block(src[R+'adaptive_board_test.py'],'planning_context','AdaptiveBoardTest')
-    context_method='def planning_context(registration, cell, expected, ip):\n'+''.join(line[4:] for line in old.splitlines(keepends=True)[1:]); context_method=context_method.replace('self.reg','registration')
-    out[NEW[4]]='"""Read-only registration and survey seeds. No UI/test/planner/driver dependency."""\nimport json\nfrom dataclasses import dataclass\nimport numpy as np\nfrom robot_controller.nominal_kinematics import vec\n\n'+cells+'\n'+survey+'\n'+context+'\n'+context_method
-    s=replace(s,'import json\n','')
-    s=replace(s,'from robot_controller import motion_cycle as cycle\n','from robot_controller import kinematics as cycle\nfrom robot_controller.route_plan import Leg, RoutePlan\n')
-    s=replace(s,'from robot_controller.offline_planner import ProxyModel, sample_edge, load_candidates\n','from robot_controller.proxy_geometry import ProxyModel\nfrom robot_controller.nominal_kinematics import sample_edge\nfrom robot_controller.planning_context import RouteRejected, survey_for, load_candidates\n')
-    s=replace(s,'leg=cycle.Leg(','leg=Leg(')
-    old_report=block(s,'report','NativePlanner')
-    s=replace(s,old_report,'    def report(self):\n        return RoutePlan.of(self.legs).native_report()\n')
-    out[p]=s
-    p=R+'alternative_preview.py'; s=src[p]
-    s=replace(s,'from robot_controller import motion_cycle as cycle','from robot_controller import kinematics as cycle')
-    s=replace(s,'from robot_controller.offline_planner import ProxyModel, sample_edge, rrt_connect','from robot_controller.proxy_geometry import ProxyModel\nfrom robot_controller.nominal_kinematics import sample_edge\nfrom robot_controller.offline_planner import rrt_connect')
-    out[p]=s
-    p=R+'precision_model.py'; s=src[p]
-    s=replace(s,'from robot_controller.offline_planner import ProxyModel, frames, vec, segment_distance','from robot_controller.proxy_geometry import ProxyModel\nfrom robot_controller.nominal_kinematics import frames, vec, segment_distance'); out[p]=s
-    p=R+'pick_place.py'; s=src[p]
-    s=replace(s,'from robot_controller import motion_cycle as cycle','from robot_controller import kinematics as cycle\nfrom robot_controller.route_plan import Leg\nfrom robot_controller.planning_context import planning_context')
-    s=replace(s,'from robot_controller.offline_planner import ProxyModel','from robot_controller.proxy_geometry import ProxyModel')
-    s=replace(s,'self.board.planning_context(src,key[','planning_context(self.reg,src,key[')
-    s=replace(s,'leg=cycle.Leg(','leg=Leg(')
-    s=replace(s,'def __init__(self, registration, driver, board_test, gripper):','def __init__(self, registration, driver, board_test=None, gripper=None):')
-    s=replace(s,'        self.reg, self.driver, self.board, self.grip = registration, driver, board_test, gripper','        if gripper is None: raise ValueError("A gripper session is required")\n        self.reg, self.driver, self.board, self.grip = registration, driver, board_test, gripper')
-    out[p]=s
-    p=R+'adaptive_board_test.py'; s=src[p]
-    s=replace(s,'from robot_controller.adaptive_motion import survey_for, choose_route, NOTICE, RouteRejected','from robot_controller.adaptive_motion import survey_for, choose_route, NOTICE, RouteRejected\nfrom robot_controller.planning_context import planning_context')
-    s=replace(s,old,'    def planning_context(self,cell,expected,ip):\n        return planning_context(self.reg,cell,expected,ip)\n'); out[p]=s
-    p=R+'cycle_preview.py'; s=src[p]
-    s=replace(s,assignment(s,'LEG_NAMES'),'from robot_controller.route_plan import LEG_NAMES\n'); out[p]=s
-    p=R+'hardware_cycle.py'; s=src[p]
-    s=replace(s,'from robot_controller.cycle_preview import LEG_NAMES, digest','from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan\nfrom calibration_identity import digest')
-    s=replace(s,'legs = tuple(route.legs)','legs = RoutePlan.of(route.legs).execution_legs()')
-    s=replace(s,'isinstance(x, motion.Leg)','isinstance(x, Leg)'); out[p]=s
-    p=R+'precision_preview.py'; s=src[p]
-    s=replace(s,'from robot_controller.adaptive_motion import NativePlanner','from robot_controller.adaptive_motion import NativePlanner\nfrom robot_controller.route_plan import Leg')
-    # This report is intentionally kept distinct: no gap fields or authority.
-    old="""planned_route=[{'name':'precision_vertical_L','type':'L','target_m_rad':target.tolist(),
-                       'target_q_rad':end.tolist(),'start_q_rad':q.tolist(),'start_m_rad':pos.tolist(),"""
-    new="""planned_route=[{**Leg('precision_vertical_L','L',target,end).data(),
-                       'start_q_rad':q.tolist(),'start_m_rad':pos.tolist(),"""
-    s=replace(s,old,new)
-    s=replace(s,'def __init__(self,reg,driver,board):','def __init__(self,reg,driver,board=None):'); out[p]=s
-    p=R+'reachability.py'; s=src[p]
-    s=replace(s,probe,'')
-    s=replace(s,'from project_config import home_q','from project_config import home_q\nfrom robot_controller.kinematics import probe')
-    s=replace(s,'def __init__(self, registration, driver, board_test):','def __init__(self, registration, driver, board_test=None):');out[p]=s
-    p='app.py'; s=src[p]
-    s=replace(s,'PickPlace(registration,robot_driver,board_test,gripper)','PickPlace(registration,robot_driver,gripper=gripper)')
-    s=replace(s,'PrecisionPreview(registration,robot_driver,board_test)','PrecisionPreview(registration,robot_driver)')
-    s=replace(s,'ReachabilitySurvey(registration,robot_driver,board_test)','ReachabilitySurvey(registration,robot_driver)');out[p]=s
-    for p in ('PROJECT_STATE.md','ROADMAP.md','ARCHITECTURE.md','SYSTEM_DESCRIPTION.md','CHANGELOG.md','docs/tracking/issues.md','docs/tracking/decisions.md','docs/tracking/development_assets.md'):
-        s=src[p]
-        if p=='PROJECT_STATE.md':
-            s=replace(s,'HEAD GitHub quan sát `230e251d6705fb0305354ec055d88cebc21a55b8` (T03.04 trên main)',f'HEAD GitHub quan sát `{BASE}` (T04.04–05 trên main)')
-            s=replace(s,'T05–T11, T13–T14: chưa làm.','T05–T06: candidate; T07–T11, T13–T14: chưa làm.')
-        if p=='ROADMAP.md':
-            s=replace(s,'| T05 | M2 | P0 | Chưa làm |','| T05 | M2 | P0 | Candidate (chờ nghiệm thu) |')
-            s=replace(s,'| T06 | M2 | P0 | Chưa làm |','| T06 | M2 | P0 | Candidate (chờ nghiệm thu) |')
-        out[p]=s.rstrip()+'\n\n'+DELTA
-    out['docs/tracking/history/T05_06/README.md']=DELTA+'\nPreflight kiểm tra blob nền và compile Python không import runtime. Bộ kiểm thử bổ sung nằm trong Development Assets riêng. Kết quả offline không thay thế nghiệm thu vật lý.\n'
-    for p,s in out.items():
-        if p.endswith('.py'): compile(s,p,'exec')
-    # Enforce dependency directions on the extracted modules.
-    forbidden={'app','motion_cycle','adaptive_motion','offline_planner','adaptive_board_test','board_test','ur3e_driver','gripper_session','hardware_cycle','cycle_preview'}
-    for p in NEW:
-        for node in ast.walk(ast.parse(out[p])):
-            if isinstance(node,ast.Import): names=[a.name for a in node.names]
-            elif isinstance(node,ast.ImportFrom): names=[node.module or '']+[a.name for a in node.names]
-            else: continue
-            if any(set(n.split('.')) & forbidden for n in names):raise ValueError('Forbidden dependency in '+p+': '+str(names))
-    return out
-
-def preflight():
-    if (ROOT/'.git').exists():
-        head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-        if head!=BASE: raise ValueError('Wrong Git HEAD: '+head+'; expected '+BASE)
-    raw={p:verify_bytes(p,sha) for p,sha in {**HASHES,**DEPENDENCIES}.items()}
-    src={p:normalized(raw[p]).decode('utf-8') for p in HASHES}
-    for p in NEW+['docs/tracking/history/T05_06/README.md']:
-        if (ROOT/p).exists():raise ValueError('New file already exists: '+p)
-    out=transform(src)
-    print('Pinned source verified; AST/compile and dependency checks passed:',len(out),'files')
-    return raw,out
-
-def atomic(path,data):
-    path.parent.mkdir(parents=True,exist_ok=True)
-    fd,tmp=tempfile.mkstemp(prefix='.t56_',dir=path.parent)
+def atomic(p,data):
+    p.parent.mkdir(parents=True,exist_ok=True)
+    fd,name=tempfile.mkstemp(prefix='.t789_',dir=p.parent)
     try:
-        with os.fdopen(fd,'wb') as f:f.write(data)
-        os.replace(tmp,path)
+        with os.fdopen(fd,'wb') as f: f.write(data)
+        os.replace(name,p)
     finally:
-        if os.path.exists(tmp):os.unlink(tmp)
+        if os.path.exists(name): os.unlink(name)
 
-def sha256(b):return hashlib.sha256(b).hexdigest()
+def git(*args): return subprocess.check_output(['git','-C',str(ROOT),*args],text=True).strip()
+def check_root():
+    if Path(git('rev-parse','--show-toplevel')).resolve()!=ROOT: raise ValueError('Extract update.bat into exact Git repository root')
+    if not (ROOT/'.git').is_dir(): raise ValueError('Normal local Git checkout required')
 
-def apply(raw,out):
-    if BACKUP.exists():raise ValueError('Backup exists; roll back or preserve it separately: '+str(BACKUP))
-    BACKUP.mkdir()
-    manifest={}
-    for p,s in out.items():
-        before=raw.get(p); after=s.encode('utf-8')
-        if before is not None:
-            target=BACKUP/'original'/p;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(before)
-        manifest[p]={'before':None if before is None else sha256(before),'after':sha256(after)}
-    atomic(BACKUP/'manifest.json',json.dumps(manifest,indent=2).encode())
-    written=[]
-    try:
-        for p,s in out.items():
-            target=ROOT/p
-            if p in raw:
-                if target.read_bytes()!=raw[p]:raise ValueError('Concurrent modification: '+p)
-            elif target.exists():raise ValueError('Concurrent creation: '+p)
-            atomic(target,s.encode('utf-8'));written.append(p)
-    except BaseException:
-        for p in reversed(written):
-            if p in raw:atomic(ROOT/p,raw[p])
-            else:(ROOT/p).unlink()
-        raise
-    print('Applied T05+T06 candidate. Backup:',BACKUP)
-    print('No config/calibration changes. No hardware tests performed.')
+def make_plan():
+    check_root()
+    if git('rev-parse','HEAD')!=BASE: raise ValueError('HEAD differs from required base '+BASE)
+    for path,sha in READ_ONLY.items(): verify(ROOT/path,sha)
+    old={}; new={}
+    for path,sha in BLOBS.items():
+        raw=verify(ROOT/path,sha);old[path]=raw
+        value=transform(path,normalized(raw).decode('utf-8'))
+        if path.endswith('.py'): compile(value,path,'exec')
+        new[path]=value.encode('utf-8')
+    for path,source in NEW.items():
+        if (ROOT/path).exists(): raise ValueError('New path already exists: '+path)
+        raw=(HERE/source).read_bytes();compile(raw,path,'exec');old[path]=None;new[path]=raw
+    return old,new
 
 def rollback():
-    manifest=json.loads((BACKUP/'manifest.json').read_text())
-    for p,h in manifest.items():
-        path=ROOT/p
-        if not path.is_file() or sha256(path.read_bytes())!=h['after']:raise ValueError('Changed since update; refusing rollback: '+p)
-        if h['before'] is not None and sha256((BACKUP/'original'/p).read_bytes())!=h['before']:raise ValueError('Backup integrity failed: '+p)
-    for p,h in manifest.items():
-        if h['before'] is None:(ROOT/p).unlink()
-        else:atomic(ROOT/p,(BACKUP/'original'/p).read_bytes())
-    print('Rollback complete. Backup retained:',BACKUP)
+    check_root(); manifest=json.loads((BACKUP/'manifest.json').read_text(encoding='utf-8'))
+    for path,entry in manifest.items():
+        p=ROOT/path
+        if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=entry['after']: raise ValueError('Rollback refused: local change at '+path)
+    for path,entry in manifest.items():
+        p=ROOT/path
+        if entry['existed']: atomic(p,(BACKUP/'files'/path).read_bytes())
+        else: p.unlink()
+    shutil.rmtree(BACKUP);print('ROLLBACK OK')
 
 def main():
-    parser=argparse.ArgumentParser(); group=parser.add_mutually_exclusive_group();group.add_argument('--check',action='store_true');group.add_argument('--rollback',action='store_true');a=parser.parse_args()
-    if a.rollback:rollback();return
-    raw,out=preflight()
-    if not a.check:apply(raw,out)
+    if '--rollback' in sys.argv: rollback();return
+    old,new=make_plan()
+    print('Verified base',BASE,'; compile and anchors OK;',len(new),'changed/new files')
+    if '--check' in sys.argv: return
+    if BACKUP.exists(): raise ValueError('Existing backup; rollback or archive it first')
+    BACKUP.mkdir(parents=True)
+    manifest={}
+    try:
+        for path,raw in old.items():
+            if raw is not None: atomic(BACKUP/'files'/path,raw)
+            manifest[path]={'existed':raw is not None,'after':hashlib.sha256(new[path]).hexdigest()}
+        atomic(BACKUP/'manifest.json',json.dumps(manifest,indent=2).encode())
+    except BaseException:
+        shutil.rmtree(BACKUP);raise
+    done=[]
+    try:
+        for path,data in new.items():
+            atomic(ROOT/path,data);done.append(path);print('Updated',path)
+    except BaseException:
+        for path in reversed(done):
+            if old[path] is None: (ROOT/path).unlink()
+            else: atomic(ROOT/path,old[path])
+        shutil.rmtree(BACKUP);raise
+    print('UPDATE OK; CANDIDATE ONLY; hardware authority remains required. No tests or device commands executed.')
+    print('Rollback: update.bat --rollback')
+
 if __name__=='__main__':
-    try:main()
-    except Exception as exc:print('UPDATE STOPPED:',exc,file=sys.stderr);sys.exit(1)
+    try: main()
+    except Exception as e: print('STOP:',e);sys.exit(1)

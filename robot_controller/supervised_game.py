@@ -49,12 +49,13 @@ class FullBoardConsensus:
 
 
 class SupervisedGameBridge:
-    def __init__(self, url, cycle, consensus, reset_vision, *, resources=None):
+    def __init__(self, url, cycle, consensus, reset_vision, *, resources=None, invalidate_manual=None):
         parsed = urlparse(url)
         if parsed.scheme != 'ws' or parsed.hostname not in ('127.0.0.1','localhost','::1'):
             raise ValueError('Game hardware bridge requires local WebSocket')
         self.url, self.cycle = url, cycle
         self.consensus, self.reset_vision = consensus, reset_vision
+        self.invalidate_manual = invalidate_manual
         self.lock = threading.RLock()
         self.ws = None
         self.state = None
@@ -287,7 +288,10 @@ class SupervisedGameBridge:
                 self.pending = None; serial = self.serial
             report = {}
             try:
-                self.cycle.pp.board.clear()
+                if self.invalidate_manual is not None:
+                    self.invalidate_manual()
+                elif getattr(self.cycle.pp, "board", None) is not None:
+                    self.cycle.pp.board.clear()
                 self.reset_vision()  # no buffered game evidence during a cycle
                 with self.lock:
                     if serial != self.serial or self.cancel.is_set() or not self.send({'type':'ROBOT_STATUS','taskId':p['taskId'],'phase':'EXECUTING','message':'Đang thực hiện chu trình thật có giám sát.'}):

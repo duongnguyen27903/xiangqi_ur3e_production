@@ -40,7 +40,8 @@ from robot_controller.live_telemetry import LiveTelemetry
 from robot_controller.resource_manager import ResourceManager
 from robot_controller.gripper_session import GripperSession
 from robot_controller.pick_place import PickPlace
-from robot_controller.hardware_cycle import HardwareCycle
+from robot_controller.hardware_cycle import PickPlaceService
+from vision.service import VisionService
 from robot_controller.supervised_game import SupervisedGameBridge, FullBoardConsensus
 from robot_controller.piece_spec import PIECE_DIAMETER_MM
 from robot_controller.cycle_preflight import review as review_cycle, feedback_after_move
@@ -75,6 +76,7 @@ FIXED_CONFIG = camera_config(ROOT)
 fixed = FixedCamera(ROOT / "calibration_v7/board_session.json", FIXED_CONFIG["min_corner_score"], FIXED_CONFIG["max_corner_drift_px"], FIXED_CONFIG["stable_frames"])
 device_resources = ResourceManager()
 work_lock = device_resources.work_lock
+vision_service = VisionService()
 yolo = None
 intrinsics = camera_intrinsics(ROOT, FIXED_CONFIG)
 # Bind a saved lock to the image preprocessing configuration, including calibration contents.
@@ -103,7 +105,7 @@ atexit.register(gripper.close)
 pick_place=PickPlace(registration,robot_driver,gripper=gripper)
 # A lab integrator may supply this trusted Python module after commissioning.
 # Never load a route authority from preview JSON or a dashboard flag.
-hardware_cycle=HardwareCycle(pick_place,work_lock,resources=device_resources)
+hardware_cycle=PickPlaceService(pick_place,work_lock,resources=device_resources)
 if (ROOT / 'robot_controller/commissioned_authority.py').is_file():
     authority_path = ROOT / 'robot_controller/commissioned_authority.py'
     authority_spec = importlib.util.spec_from_file_location('_commissioned_authority', authority_path)
@@ -278,7 +280,10 @@ def reset_game_vision():
     full_consensus.reset()
     publisher.clear()
 
-game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, full_consensus, reset_game_vision, resources=device_resources)
+def invalidate_manual_plans():
+    board_test.clear(); corner_test.clear(); hover.last_reached=None
+
+game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, full_consensus, reset_game_vision, resources=device_resources, invalidate_manual=invalidate_manual_plans)
 
 
 
@@ -310,13 +315,19 @@ def verify_yolo_board(frame, expected):
 
 
 def detect_frame(frame, publish_game=False):
-    received_ms = int(time.time()*1000)
-    with work_lock:
-        # A frame queued before a long motion is not a post-motion observation.
-        if int(time.time()*1000) - received_ms > 2000:
+    observation = vision_service.observe(frame)
+    # Never queue pre-motion frames behind a long robot operation. The raw
+    # camera continues independently; no registered evidence while busy.
+    if not work_lock.acquire(blocking=False):
+        return frame, None, [], "<p>Ảnh trực tiếp; thiết bị đang bận, không xác minh bàn.</p>", vision_service.status(), publisher.status_text()
+    try:
+        received_ms = observation.received_ms if observation is not None else int(time.time()*1000)
+        if observation is not None and time.monotonic()-observation.received_monotonic > 2:
             reset_game_vision()
-            publish_game = False
+            return frame, None, [], "<p>Ảnh cũ; bỏ qua.</p>", vision_service.status(), publisher.status_text()
         return _detect_frame(frame, publish_game, received_ms)
+    finally:
+        work_lock.release()
 
 
 def _detect_frame(frame, publish_game, received_ms=None):
@@ -410,6 +421,7 @@ def _detect_frame(frame, publish_game, received_ms=None):
         rectified_img, labels_text, scores = detector.extract_chessboard_and_classifier_layout(frame,used_corners)
         labels, board = parse_detector_output(labels_text)
         frame_known_cells = sum(1 for row in board for cell in row if cell != "UNKNOWN")
+        publish_game = bool(publish_game and 0 <= int(time.time()*1000)-received_ms <= 5000)
         if publish_game:
             strict = full_consensus.observe(board, received_ms)
             stable_result = stabilizer.observe(board)
@@ -417,6 +429,10 @@ def _detect_frame(frame, publish_game, received_ms=None):
                 full_consensus.last_sent = received_ms
                 ok,note=verify_yolo_board(frame,board)
                 full_consensus.yolo_note=note
+                ok = bool(ok and 0 <= int(time.time()*1000)-received_ms <= 5000)
+                if not ok and int(time.time()*1000)-received_ms > 5000:
+                    reset_game_vision()
+                    return overlay,rectified_img,[],"<p>Ảnh đã cũ sau nhận dạng; không gửi game.</p>",vision_service.status(),publisher.status_text()
                 full_consensus.yolo_timestamp=received_ms if ok else 0
                 publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":True,"yoloVerified":ok,"knownCells":90,"board":board})
             elif stable_result is not None and not strict:
@@ -586,7 +602,12 @@ def show_locked_a0():
 def dashboard_camera_status():
     # No additional camera or detector. Do not block the telemetry/UI timer
     # waiting for a long hardware action holding work_lock.
-    return camera_health(fixed)
+    if not work_lock.acquire(blocking=False):
+        return vision_service.status()
+    try:
+        return camera_health(fixed)
+    finally:
+        work_lock.release()
 
 
 def dashboard_tab(value):

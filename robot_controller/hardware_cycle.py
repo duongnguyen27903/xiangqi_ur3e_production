@@ -16,10 +16,11 @@ from project_config import home_q
 from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan
 from calibration_identity import digest
 from robot_controller.grasp_verification import classify
-from vision.fixed_camera import atomic_json
+from calibration_store import write_mapping as atomic_json
+from robot_controller.safety_service import SafetyService
 
 
-class HardwareCycle:
+class PickPlaceService:
     """Run one supervised cycle with exclusive ownership of both devices.
 
     The integration must supply an independent commissioned-route authority:
@@ -52,15 +53,7 @@ class HardwareCycle:
 
         with self.work_lock, self.pp.grip.lock:
             try:
-                if self.resources is not None:
-                    self.resources.require_cycle_access(game_owner)
-                elif game_owner is not None:
-                    raise RuntimeError('Game cycle requires a shared ResourceManager')
-                if cancelled(): raise RuntimeError('Game task cancelled before start')
-                if not confirmed or publishing:
-                    raise RuntimeError('Supervised cycle confirmation required; game publishing must be off')
-                if self.authority is None:
-                    raise RuntimeError('No commissioned loaded-route authority; preview cannot execute')
+                SafetyService.admit(self.resources, game_owner, cancelled, confirmed, publishing, self.authority)
                 reg, key = self.pp.context()
                 taught = self.pp.load()
                 original = digest(taught)
@@ -70,32 +63,13 @@ class HardwareCycle:
                 if not grip.config or grip.config[0] != 'hardware' or grip.uncertain:
                     raise RuntimeError('Verified hardware gripper connection required')
                 def device_check(info):
-                    s = info['status']; m = info['motion']
-                    if (list(info['connection']) != list(device['connection']) or
-                        list(info['firmware']) != list(device['firmware']) or
-                        info['offset_mm'] != device['offset_mm'] or
-                        any(m[k] != device[k] for k in ('speed_mm_s', 'force_percent')) or
-                        not info['verified'] or not info['normal_mode'] or not s['ready'] or
-                        s['moving'] or s['emcy'] or s['error'] != 0):
-                        raise RuntimeError('Gripper profile or ready state changed')
+                    SafetyService.device_check(info, device)
                 device_check(grip.inspect())
                 home = home_q(self.pp.reg.root)
                 ip = key['robot_ip']; tcp = pose_math.vec(key['expected_tcp_offset_m_rad'])
                 # Only a trusted in-process commissioned route provider; no preview JSON.
                 route = self.authority.prepare(src, dst, reg, taught)
-                legs = RoutePlan.of(route.legs).execution_legs()
-                if (tuple(x.name for x in legs) != LEG_NAMES or
-                    any(not isinstance(x, Leg) for x in legs) or
-                    tuple(x.kind for x in legs) != ('J','L','L','L','L','L','J')):
-                    raise ValueError('Unexpected commissioned leg sequence')
-                for leg in legs:
-                    pose_math.vec(leg.q)
-                    if leg.pose is not None: pose_math.vec(leg.pose)
-                    if leg.kind == 'L' and leg.pose is None: raise ValueError('Missing Cartesian pose')
-                if (not np.allclose(legs[1].pose, pick, atol=1e-8, rtol=0) or
-                    not np.allclose(legs[4].pose, place, atol=1e-8, rtol=0) or
-                    legs[-1].pose is not None or not np.allclose(legs[-1].q, home, atol=1e-8, rtol=0)):
-                    raise ValueError('Commissioned endpoints differ from taught pick/place/Home')
+                legs = SafetyService.execution_legs(route, pick, place, home)
                 route_identity = digest([x.data() for x in legs])
                 def context_check():
                     if self.pp.context()[1] != key or digest(self.pp.load()) != original:
@@ -195,3 +169,7 @@ class HardwareCycle:
                 log['finished_utc'] = datetime.now(timezone.utc).isoformat()
                 save()
         return log
+
+
+# Compatibility for existing callers and development tests.
+HardwareCycle = PickPlaceService

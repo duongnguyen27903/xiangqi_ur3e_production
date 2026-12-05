@@ -75,11 +75,11 @@ class PrecisionModel:
         T=frames(q)[-1]
         # The manufacturer envelope is referenced to flange, not to the calibrated TCP.
         # Assumptions: gripper X opening axis, 175 mm from flange to TCP, nominal finger
-        # tip 170 mm from flange. The custom attachment and real finger geometry are unknown.
+        # tip 175 mm from flange (operator declaration). Custom attachment and actual envelope remain unvalidated.
         parts=[('body',[0,0,-.115],[.118,.072,.120]),
                ('flange',[0,0,-.170],[.090,.090,.010])]
         for sign,name in [(-1,'finger_left'),(1,'finger_right')]:
-            parts.append((name,[sign*(self.opening/2+.006),0,-.0325],[.012,.024,.055]))
+            parts.append((name,[sign*(self.opening/2+.006),0,-.0275],[.012,.024,.055]))
         return [(n,box_bounds(T,c,s)) for n,c,s in parts]
     def check(self,q,*,target=None,allow_finger_contact=False,held=None,held_center_local=None):
         q=vec(q); caps=self.arm.capsules(q)[:-1]; boxes=self.tool_boxes(q); gaps=[]
