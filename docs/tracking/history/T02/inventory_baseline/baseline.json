@@ -1,0 +1,14 @@
+{
+  "source": "xiangqi_ur3e.zip",
+  "sha256": "db8e879b939cf47111176db40a1ecc47ff5906a2480c3b16f0f44844ce1b53a2",
+  "files": 188,
+  "generated_cache_excluded": 44,
+  "python_files": 93,
+  "symbols": 1057,
+  "call_expressions": 7702,
+  "local_import_edges": 199,
+  "imports": 816,
+  "ui_callback_candidates": 96,
+  "js_import_candidates": 14,
+  "parse_errors": 0
+}

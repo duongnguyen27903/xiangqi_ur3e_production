@@ -1,0 +1,904 @@
+﻿Source ID,Source,Scope,Line,Statement,Target module,Kind,Target ID,Target path
+F-008,app.py,<module>,10,import base64,base64,external/stdlib,,
+F-008,app.py,<module>,11,import importlib.util,importlib.util,external/stdlib,,
+F-008,app.py,<module>,12,import inspect,inspect,external/stdlib,,
+F-008,app.py,<module>,13,import json,json,external/stdlib,,
+F-008,app.py,<module>,14,import os,os,external/stdlib,,
+F-008,app.py,<module>,15,import queue,queue,external/stdlib,,
+F-008,app.py,<module>,16,import threading,threading,external/stdlib,,
+F-008,app.py,<module>,17,import time,time,external/stdlib,,
+F-008,app.py,<module>,18,from pathlib import Path,pathlib,external/stdlib,,
+F-008,app.py,<module>,20,import gradio as gr,gradio,external/stdlib,,
+F-008,app.py,<module>,21,import cv2,cv2,external/stdlib,,
+F-008,app.py,<module>,22,import numpy as np,numpy,external/stdlib,,
+F-008,app.py,<module>,23,import yaml,yaml,external/stdlib,,
+F-008,app.py,<module>,24,"from vision.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json, rc, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-008,app.py,<module>,24,"from vision.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json, rc, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-008,app.py,<module>,24,"from vision.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json, rc, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-008,app.py,<module>,24,"from vision.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json, rc, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-008,app.py,<module>,24,"from vision.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json, rc, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-008,app.py,<module>,24,"from vision.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json, rc, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-008,app.py,<module>,24,"from vision.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json, rc, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-008,app.py,<module>,24,"from vision.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json, rc, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-008,app.py,<module>,24,"from vision.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json, rc, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-008,app.py,<module>,25,import websocket,websocket,external/stdlib,,
+F-008,app.py,<module>,26,from dotenv import load_dotenv,dotenv,external/stdlib,,
+F-008,app.py,<module>,27,from core.chessboard_detector import ChessboardDetector,core.chessboard_detector,local,F-048,core/chessboard_detector.py
+F-008,app.py,<module>,28,from core.helper_4_kpt import extract_chessboard,core.helper_4_kpt,local,F-049,core/helper_4_kpt.py
+F-008,app.py,<module>,29,from vision.temporal_stabilizer import TemporalBoardStabilizer,vision.temporal_stabilizer,local,F-187,vision/temporal_stabilizer.py
+F-008,app.py,<module>,30,from vision.pendant_preview import MAPPINGS,vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-008,app.py,<module>,31,from vision.base_registration import BaseRegistration,vision.base_registration,local,F-181,vision/base_registration.py
+F-008,app.py,<module>,32,from vision.project_datum import reference_z_mm,vision.project_datum,local,F-186,vision/project_datum.py
+F-008,app.py,<module>,33,"from vision.a0_focus import highlight_a0, locked_diagram",vision.a0_focus,local,F-180,vision/a0_focus.py
+F-008,app.py,<module>,33,"from vision.a0_focus import highlight_a0, locked_diagram",vision.a0_focus,local,F-180,vision/a0_focus.py
+F-008,app.py,<module>,34,"from vision.dashboard_camera import camera_health, locked_camera_view",vision.dashboard_camera,local,F-183,vision/dashboard_camera.py
+F-008,app.py,<module>,34,"from vision.dashboard_camera import camera_health, locked_camera_view",vision.dashboard_camera,local,F-183,vision/dashboard_camera.py
+F-008,app.py,<module>,35,from robot_controller.registration_hover import RegistrationHover,robot_controller.registration_hover,local,F-117,robot_controller/registration_hover.py
+F-008,app.py,<module>,36,from robot_controller.ur3e_driver import UR3eDriver,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-008,app.py,<module>,37,"from robot_controller.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_CHOICES",robot_controller.adaptive_board_test,local,F-093,robot_controller/adaptive_board_test.py
+F-008,app.py,<module>,37,"from robot_controller.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_CHOICES",robot_controller.adaptive_board_test,local,F-093,robot_controller/adaptive_board_test.py
+F-008,app.py,<module>,37,"from robot_controller.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_CHOICES",robot_controller.adaptive_board_test,local,F-093,robot_controller/adaptive_board_test.py
+F-008,app.py,<module>,38,from robot_controller.adaptive_corner_test import AdaptiveCornerTest,robot_controller.adaptive_corner_test,local,F-094,robot_controller/adaptive_corner_test.py
+F-008,app.py,<module>,39,from robot_controller.live_telemetry import LiveTelemetry,robot_controller.live_telemetry,local,F-108,robot_controller/live_telemetry.py
+F-008,app.py,<module>,40,from robot_controller.gripper_session import GripperSession,robot_controller.gripper_session,local,F-105,robot_controller/gripper_session.py
+F-008,app.py,<module>,41,from robot_controller.pick_place import PickPlace,robot_controller.pick_place,local,F-111,robot_controller/pick_place.py
+F-008,app.py,<module>,42,from robot_controller.hardware_cycle import HardwareCycle,robot_controller.hardware_cycle,local,F-106,robot_controller/hardware_cycle.py
+F-008,app.py,<module>,43,"from robot_controller.supervised_game import SupervisedGameBridge, FullBoardConsensus",robot_controller.supervised_game,local,F-119,robot_controller/supervised_game.py
+F-008,app.py,<module>,43,"from robot_controller.supervised_game import SupervisedGameBridge, FullBoardConsensus",robot_controller.supervised_game,local,F-119,robot_controller/supervised_game.py
+F-008,app.py,<module>,44,from robot_controller.piece_spec import PIECE_DIAMETER_MM,robot_controller.piece_spec,local,F-112,robot_controller/piece_spec.py
+F-008,app.py,<module>,45,"from robot_controller.cycle_preflight import review as review_cycle, feedback_after_move",robot_controller.cycle_preflight,local,F-100,robot_controller/cycle_preflight.py
+F-008,app.py,<module>,45,"from robot_controller.cycle_preflight import review as review_cycle, feedback_after_move",robot_controller.cycle_preflight,local,F-100,robot_controller/cycle_preflight.py
+F-008,app.py,<module>,46,from robot_controller.precision_preview import PrecisionPreview,robot_controller.precision_preview,local,F-115,robot_controller/precision_preview.py
+F-008,app.py,<module>,47,"from robot_controller.cycle_preview import begin as cycle_begin, advance as cycle_advance",robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-008,app.py,<module>,47,"from robot_controller.cycle_preview import begin as cycle_begin, advance as cycle_advance",robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-008,app.py,<module>,48,from robot_controller.live_grasp_evidence import capture as capture_live_grasp,robot_controller.live_grasp_evidence,local,F-107,robot_controller/live_grasp_evidence.py
+F-008,app.py,<module>,49,from robot_controller import ur3e_driver as arm_motion,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-008,app.py,<module>,50,import atexit,atexit,external/stdlib,,
+F-008,app.py,<module>,51,"from robot_controller.reachability import ReachabilitySurvey, HEIGHTS",robot_controller.reachability,local,F-116,robot_controller/reachability.py
+F-008,app.py,<module>,51,"from robot_controller.reachability import ReachabilitySurvey, HEIGHTS",robot_controller.reachability,local,F-116,robot_controller/reachability.py
+F-008,app.py,<module>,52,"from robot_controller.offline_planner import Planner as OfflinePlanner, report_file",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-008,app.py,<module>,52,"from robot_controller.offline_planner import Planner as OfflinePlanner, report_file",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-008,app.py,<module>,53,from robot_controller.planner_view import draw_route,robot_controller.planner_view,local,F-113,robot_controller/planner_view.py
+F-008,app.py,<module>,54,from urllib.request import urlopen,urllib.request,external/stdlib,,
+F-008,app.py,<module>,81,import hashlib,hashlib,external/stdlib,,
+F-008,app.py,verify_yolo_board,296,from vision.yolo_detector import YoloPieceDetector,vision.yolo_detector,local,F-188,vision/yolo_detector.py
+F-008,app.py,capture_pose,470,from rtde_receive import RTDEReceiveInterface,rtde_receive,external/stdlib,,
+F-008,app.py,inspect_yolo,550,from vision.yolo_detector import YoloPieceDetector,vision.yolo_detector,local,F-188,vision/yolo_detector.py
+F-008,app.py,cycle_ui,1001,from robot_controller.cycle_preview import digest,robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-009,calibrate_intrinsics.py,<module>,4,"import argparse, glob, json",argparse,external/stdlib,,
+F-009,calibrate_intrinsics.py,<module>,4,"import argparse, glob, json",glob,external/stdlib,,
+F-009,calibrate_intrinsics.py,<module>,4,"import argparse, glob, json",json,external/stdlib,,
+F-009,calibrate_intrinsics.py,<module>,5,from pathlib import Path,pathlib,external/stdlib,,
+F-009,calibrate_intrinsics.py,<module>,6,import cv2,cv2,external/stdlib,,
+F-009,calibrate_intrinsics.py,<module>,7,import numpy as np,numpy,external/stdlib,,
+F-009,calibrate_intrinsics.py,<module>,8,from vision.fixed_camera import atomic_json,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-048,core/chessboard_detector.py,<module>,2,import time,time,external/stdlib,,
+F-048,core/chessboard_detector.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-048,core/chessboard_detector.py,<module>,4,import cv2,cv2,external/stdlib,,
+F-048,core/chessboard_detector.py,<module>,5,"from typing import List, Tuple, Union",typing,external/stdlib,,
+F-048,core/chessboard_detector.py,<module>,5,"from typing import List, Tuple, Union",typing,external/stdlib,,
+F-048,core/chessboard_detector.py,<module>,5,"from typing import List, Tuple, Union",typing,external/stdlib,,
+F-048,core/chessboard_detector.py,<module>,6,from pandas import DataFrame,pandas,external/stdlib,,
+F-048,core/chessboard_detector.py,<module>,7,from .runonnx.rtmpose import RTMPOSE_ONNX,core.runonnx.rtmpose,local,F-054,core/runonnx/rtmpose.py
+F-048,core/chessboard_detector.py,<module>,8,from .runonnx.full_classifier import FULL_CLASSIFIER_ONNX,core.runonnx.full_classifier,local,F-053,core/runonnx/full_classifier.py
+F-048,core/chessboard_detector.py,<module>,10,from core.helper_4_kpt import extract_chessboard,core.helper_4_kpt,local,F-049,core/helper_4_kpt.py
+F-049,core/helper_4_kpt.py,<module>,1,import numpy as np,numpy,external/stdlib,,
+F-049,core/helper_4_kpt.py,<module>,2,import cv2,cv2,external/stdlib,,
+F-049,core/helper_4_kpt.py,<module>,3,"from typing import Tuple, List",typing,external/stdlib,,
+F-049,core/helper_4_kpt.py,<module>,3,"from typing import Tuple, List",typing,external/stdlib,,
+F-051,core/kpt_4_with_xanything.py,<module>,1,import cv2,cv2,external/stdlib,,
+F-051,core/kpt_4_with_xanything.py,<module>,2,import os,os,external/stdlib,,
+F-051,core/kpt_4_with_xanything.py,<module>,3,import json,json,external/stdlib,,
+F-051,core/kpt_4_with_xanything.py,<module>,4,import numpy as np,numpy,external/stdlib,,
+F-051,core/kpt_4_with_xanything.py,<module>,6,from .helper_4_kpt import BONE_NAMES,core.helper_4_kpt,local,F-049,core/helper_4_kpt.py
+F-052,core/runonnx/base_onnx.py,<module>,1,import onnxruntime,onnxruntime,external/stdlib,,
+F-052,core/runonnx/base_onnx.py,<module>,2,import numpy as np,numpy,external/stdlib,,
+F-052,core/runonnx/base_onnx.py,<module>,3,import cv2,cv2,external/stdlib,,
+F-052,core/runonnx/base_onnx.py,<module>,4,"from abc import ABC, abstractmethod",abc,external/stdlib,,
+F-052,core/runonnx/base_onnx.py,<module>,4,"from abc import ABC, abstractmethod",abc,external/stdlib,,
+F-052,core/runonnx/base_onnx.py,<module>,5,"from typing import Any, Tuple, Union, List",typing,external/stdlib,,
+F-052,core/runonnx/base_onnx.py,<module>,5,"from typing import Any, Tuple, Union, List",typing,external/stdlib,,
+F-052,core/runonnx/base_onnx.py,<module>,5,"from typing import Any, Tuple, Union, List",typing,external/stdlib,,
+F-052,core/runonnx/base_onnx.py,<module>,5,"from typing import Any, Tuple, Union, List",typing,external/stdlib,,
+F-053,core/runonnx/full_classifier.py,<module>,1,import onnxruntime,onnxruntime,external/stdlib,,
+F-053,core/runonnx/full_classifier.py,<module>,2,import numpy as np,numpy,external/stdlib,,
+F-053,core/runonnx/full_classifier.py,<module>,3,import cv2,cv2,external/stdlib,,
+F-053,core/runonnx/full_classifier.py,<module>,4,"from typing import Tuple, List, Union",typing,external/stdlib,,
+F-053,core/runonnx/full_classifier.py,<module>,4,"from typing import Tuple, List, Union",typing,external/stdlib,,
+F-053,core/runonnx/full_classifier.py,<module>,4,"from typing import Tuple, List, Union",typing,external/stdlib,,
+F-053,core/runonnx/full_classifier.py,<module>,5,from .base_onnx import BaseONNX,core.runonnx.base_onnx,local,F-052,core/runonnx/base_onnx.py
+F-054,core/runonnx/rtmpose.py,<module>,1,import numpy as np,numpy,external/stdlib,,
+F-054,core/runonnx/rtmpose.py,<module>,2,import cv2,cv2,external/stdlib,,
+F-054,core/runonnx/rtmpose.py,<module>,3,"from typing import Tuple, List, Union",typing,external/stdlib,,
+F-054,core/runonnx/rtmpose.py,<module>,3,"from typing import Tuple, List, Union",typing,external/stdlib,,
+F-054,core/runonnx/rtmpose.py,<module>,3,"from typing import Tuple, List, Union",typing,external/stdlib,,
+F-054,core/runonnx/rtmpose.py,<module>,4,from .base_onnx import BaseONNX,core.runonnx.base_onnx,local,F-052,core/runonnx/base_onnx.py
+F-065,prepare_models.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-065,prepare_models.py,<module>,3,import hashlib,hashlib,external/stdlib,,
+F-065,prepare_models.py,<module>,4,import json,json,external/stdlib,,
+F-065,prepare_models.py,<module>,5,import os,os,external/stdlib,,
+F-065,prepare_models.py,<module>,6,import shutil,shutil,external/stdlib,,
+F-065,prepare_models.py,<module>,7,import sys,sys,external/stdlib,,
+F-065,prepare_models.py,<module>,8,import zipfile,zipfile,external/stdlib,,
+F-066,preview_planner.py,<module>,2,"import argparse, json",argparse,external/stdlib,,
+F-066,preview_planner.py,<module>,2,"import argparse, json",json,external/stdlib,,
+F-066,preview_planner.py,<module>,3,from pathlib import Path,pathlib,external/stdlib,,
+F-066,preview_planner.py,<module>,4,"from robot_controller.offline_planner import Planner, report_file",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-066,preview_planner.py,<module>,4,"from robot_controller.offline_planner import Planner, report_file",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-093,robot_controller/adaptive_board_test.py,<module>,4,import math,math,external/stdlib,,
+F-093,robot_controller/adaptive_board_test.py,<module>,5,import uuid,uuid,external/stdlib,,
+F-093,robot_controller/adaptive_board_test.py,<module>,6,import numpy as np,numpy,external/stdlib,,
+F-093,robot_controller/adaptive_board_test.py,<module>,7,import yaml,yaml,external/stdlib,,
+F-093,robot_controller/adaptive_board_test.py,<module>,8,from robot_controller.board_test import BoardTest,robot_controller.board_test,local,F-098,robot_controller/board_test.py
+F-093,robot_controller/adaptive_board_test.py,<module>,9,from robot_controller import motion_cycle as cycle,robot_controller.motion_cycle,local,F-109,robot_controller/motion_cycle.py
+F-093,robot_controller/adaptive_board_test.py,<module>,10,from robot_controller import ur3e_driver as motion,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-093,robot_controller/adaptive_board_test.py,<module>,11,from robot_controller import pose_math,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-093,robot_controller/adaptive_board_test.py,<module>,12,from vision.fixed_camera import atomic_json,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-093,robot_controller/adaptive_board_test.py,<module>,13,"from robot_controller.adaptive_motion import survey_for, choose_route, NOTICE, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-093,robot_controller/adaptive_board_test.py,<module>,13,"from robot_controller.adaptive_motion import survey_for, choose_route, NOTICE, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-093,robot_controller/adaptive_board_test.py,<module>,13,"from robot_controller.adaptive_motion import survey_for, choose_route, NOTICE, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-093,robot_controller/adaptive_board_test.py,<module>,13,"from robot_controller.adaptive_motion import survey_for, choose_route, NOTICE, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-093,robot_controller/adaptive_board_test.py,<module>,14,"from robot_controller.alternative_preview import choose_alternative_preview, geometry_diagnostics",robot_controller.alternative_preview,local,F-096,robot_controller/alternative_preview.py
+F-093,robot_controller/adaptive_board_test.py,<module>,14,"from robot_controller.alternative_preview import choose_alternative_preview, geometry_diagnostics",robot_controller.alternative_preview,local,F-096,robot_controller/alternative_preview.py
+F-094,robot_controller/adaptive_corner_test.py,<module>,4,import math,math,external/stdlib,,
+F-094,robot_controller/adaptive_corner_test.py,<module>,5,import numpy as np,numpy,external/stdlib,,
+F-094,robot_controller/adaptive_corner_test.py,<module>,6,from vision.base_registration import fingerprint,vision.base_registration,local,F-181,vision/base_registration.py
+F-094,robot_controller/adaptive_corner_test.py,<module>,7,from robot_controller.adaptive_board_test import AdaptiveBoardTest,robot_controller.adaptive_board_test,local,F-093,robot_controller/adaptive_board_test.py
+F-094,robot_controller/adaptive_corner_test.py,<module>,8,from vision.fixed_camera import atomic_json,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-094,robot_controller/adaptive_corner_test.py,<module>,9,from robot_controller import ur3e_driver as motion,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-094,robot_controller/adaptive_corner_test.py,<module>,10,from robot_controller import pose_math,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-094,robot_controller/adaptive_corner_test.py,<module>,11,from robot_controller.offline_planner import ProxyModel,robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-094,robot_controller/adaptive_corner_test.py,AdaptiveCornerTest.planning_context,57,from robot_controller.adaptive_motion import HEIGHTS,robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-095,robot_controller/adaptive_motion.py,<module>,4,import math,math,external/stdlib,,
+F-095,robot_controller/adaptive_motion.py,<module>,5,import json,json,external/stdlib,,
+F-095,robot_controller/adaptive_motion.py,<module>,6,import numpy as np,numpy,external/stdlib,,
+F-095,robot_controller/adaptive_motion.py,<module>,7,from robot_controller import motion_cycle as cycle,robot_controller.motion_cycle,local,F-109,robot_controller/motion_cycle.py
+F-095,robot_controller/adaptive_motion.py,<module>,8,from robot_controller import pose_math,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-095,robot_controller/adaptive_motion.py,<module>,9,import cv2,cv2,external/stdlib,,
+F-095,robot_controller/adaptive_motion.py,<module>,10,"from robot_controller.offline_planner import ProxyModel, sample_edge, load_candidates",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-095,robot_controller/adaptive_motion.py,<module>,10,"from robot_controller.offline_planner import ProxyModel, sample_edge, load_candidates",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-095,robot_controller/adaptive_motion.py,<module>,10,"from robot_controller.offline_planner import ProxyModel, sample_edge, load_candidates",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-096,robot_controller/alternative_preview.py,<module>,5,import math,math,external/stdlib,,
+F-096,robot_controller/alternative_preview.py,<module>,6,import time,time,external/stdlib,,
+F-096,robot_controller/alternative_preview.py,<module>,7,import numpy as np,numpy,external/stdlib,,
+F-096,robot_controller/alternative_preview.py,<module>,8,"from robot_controller.adaptive_motion import NativePlanner, RouteRejected, HEIGHTS",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-096,robot_controller/alternative_preview.py,<module>,8,"from robot_controller.adaptive_motion import NativePlanner, RouteRejected, HEIGHTS",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-096,robot_controller/alternative_preview.py,<module>,8,"from robot_controller.adaptive_motion import NativePlanner, RouteRejected, HEIGHTS",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-096,robot_controller/alternative_preview.py,<module>,9,from robot_controller import motion_cycle as cycle,robot_controller.motion_cycle,local,F-109,robot_controller/motion_cycle.py
+F-096,robot_controller/alternative_preview.py,<module>,10,"from robot_controller.offline_planner import ProxyModel, sample_edge, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-096,robot_controller/alternative_preview.py,<module>,10,"from robot_controller.offline_planner import ProxyModel, sample_edge, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-096,robot_controller/alternative_preview.py,<module>,10,"from robot_controller.offline_planner import ProxyModel, sample_edge, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-096,robot_controller/alternative_preview.py,<module>,11,from robot_controller import pose_math,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-096,robot_controller/alternative_preview.py,geometry_diagnostics,150,"from robot_controller.precision_model import PrecisionModel, PROFILE",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-096,robot_controller/alternative_preview.py,geometry_diagnostics,150,"from robot_controller.precision_model import PrecisionModel, PROFILE",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-097,robot_controller/board_geometry.py,<module>,5,from __future__ import annotations,__future__,external/stdlib,,
+F-097,robot_controller/board_geometry.py,<module>,7,from dataclasses import dataclass,dataclasses,external/stdlib,,
+F-097,robot_controller/board_geometry.py,<module>,8,"from math import sqrt, isfinite",math,external/stdlib,,
+F-097,robot_controller/board_geometry.py,<module>,8,"from math import sqrt, isfinite",math,external/stdlib,,
+F-097,robot_controller/board_geometry.py,<module>,9,from typing import Sequence,typing,external/stdlib,,
+F-098,robot_controller/board_test.py,<module>,2,import json,json,external/stdlib,,
+F-098,robot_controller/board_test.py,<module>,3,import math,math,external/stdlib,,
+F-098,robot_controller/board_test.py,<module>,4,import time,time,external/stdlib,,
+F-098,robot_controller/board_test.py,<module>,5,import numpy as np,numpy,external/stdlib,,
+F-098,robot_controller/board_test.py,<module>,6,import yaml,yaml,external/stdlib,,
+F-098,robot_controller/board_test.py,<module>,7,"from vision.fixed_camera import atomic_json, CELLS",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-098,robot_controller/board_test.py,<module>,7,"from vision.fixed_camera import atomic_json, CELLS",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-098,robot_controller/board_test.py,<module>,8,from robot_controller import ur3e_driver as motion,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-098,robot_controller/board_test.py,<module>,9,from robot_controller import pose_math,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-098,robot_controller/board_test.py,<module>,10,from robot_controller import motion_cycle as cycle,robot_controller.motion_cycle,local,F-109,robot_controller/motion_cycle.py
+F-098,robot_controller/board_test.py,<module>,11,from robot_controller.motion_settings import DIRECT_SPEED_OPTIONS,robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-099,robot_controller/calibrate_board.py,<module>,6,from __future__ import annotations,__future__,external/stdlib,,
+F-099,robot_controller/calibrate_board.py,<module>,8,import argparse,argparse,external/stdlib,,
+F-099,robot_controller/calibrate_board.py,<module>,9,import math,math,external/stdlib,,
+F-099,robot_controller/calibrate_board.py,<module>,10,from pathlib import Path,pathlib,external/stdlib,,
+F-099,robot_controller/calibrate_board.py,<module>,12,import yaml,yaml,external/stdlib,,
+F-099,robot_controller/calibrate_board.py,main,24,from dotenv import load_dotenv,dotenv,external/stdlib,,
+F-099,robot_controller/calibrate_board.py,main,37,from rtde_receive import RTDEReceiveInterface,rtde_receive,external/stdlib,,
+F-189,robot_controller/cartesian_motion.py,<module>,2,import math,math,external/stdlib,,
+F-189,robot_controller/cartesian_motion.py,<module>,3,import time,time,external/stdlib,,
+F-189,robot_controller/cartesian_motion.py,<module>,4,import cv2,cv2,external/stdlib,,
+F-189,robot_controller/cartesian_motion.py,<module>,5,import numpy as np,numpy,external/stdlib,,
+F-189,robot_controller/cartesian_motion.py,<module>,6,"from robot_controller.pose_math import vec, angle, arrived, inside",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-189,robot_controller/cartesian_motion.py,<module>,6,"from robot_controller.pose_math import vec, angle, arrived, inside",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-189,robot_controller/cartesian_motion.py,<module>,6,"from robot_controller.pose_math import vec, angle, arrived, inside",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-189,robot_controller/cartesian_motion.py,<module>,6,"from robot_controller.pose_math import vec, angle, arrived, inside",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-189,robot_controller/cartesian_motion.py,<module>,7,"from robot_controller.motion_settings import SPEED, ACCEL",robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-189,robot_controller/cartesian_motion.py,<module>,7,"from robot_controller.motion_settings import SPEED, ACCEL",robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-189,robot_controller/cartesian_motion.py,<module>,8,from robot_controller import ur3e_driver,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-100,robot_controller/cycle_preflight.py,<module>,2,from robot_controller.cycle_preview import audit,robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-100,robot_controller/cycle_preflight.py,<module>,3,from robot_controller.grasp_verification import classify,robot_controller.grasp_verification,local,F-104,robot_controller/grasp_verification.py
+F-100,robot_controller/cycle_preflight.py,<module>,4,from vision.fixed_camera import atomic_json,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-100,robot_controller/cycle_preflight.py,<module>,5,import math,math,external/stdlib,,
+F-100,robot_controller/cycle_preflight.py,<module>,6,"from vision.project_datum import project_datum, reference_z_mm",vision.project_datum,local,F-186,vision/project_datum.py
+F-100,robot_controller/cycle_preflight.py,<module>,6,"from vision.project_datum import project_datum, reference_z_mm",vision.project_datum,local,F-186,vision/project_datum.py
+F-101,robot_controller/cycle_preview.py,<module>,2,import copy,copy,external/stdlib,,
+F-101,robot_controller/cycle_preview.py,<module>,3,import hashlib,hashlib,external/stdlib,,
+F-101,robot_controller/cycle_preview.py,<module>,4,import json,json,external/stdlib,,
+F-101,robot_controller/cycle_preview.py,<module>,5,import math,math,external/stdlib,,
+F-101,robot_controller/cycle_preview.py,<module>,6,"from datetime import datetime, timezone",datetime,external/stdlib,,
+F-101,robot_controller/cycle_preview.py,<module>,6,"from datetime import datetime, timezone",datetime,external/stdlib,,
+F-101,robot_controller/cycle_preview.py,<module>,7,"from robot_controller.grasp_verification import classify, simulated_feedback",robot_controller.grasp_verification,local,F-104,robot_controller/grasp_verification.py
+F-101,robot_controller/cycle_preview.py,<module>,7,"from robot_controller.grasp_verification import classify, simulated_feedback",robot_controller.grasp_verification,local,F-104,robot_controller/grasp_verification.py
+F-102,robot_controller/diagnose_connection.py,<module>,6,from __future__ import annotations,__future__,external/stdlib,,
+F-102,robot_controller/diagnose_connection.py,<module>,8,import argparse,argparse,external/stdlib,,
+F-102,robot_controller/diagnose_connection.py,<module>,9,import socket,socket,external/stdlib,,
+F-103,robot_controller/game_cycle.py,<module>,7,import re,re,external/stdlib,,
+F-104,robot_controller/grasp_verification.py,<module>,2,import math,math,external/stdlib,,
+F-105,robot_controller/gripper_session.py,<module>,2,from threading import RLock,threading,external/stdlib,,
+F-105,robot_controller/gripper_session.py,<module>,3,from susgrip_control import GripperController,susgrip_control,local,F-132,susgrip_control/__init__.py
+F-105,robot_controller/gripper_session.py,<module>,4,from susgrip_control.controller import integer,susgrip_control.controller,local,F-133,susgrip_control/controller.py
+F-106,robot_controller/hardware_cycle.py,<module>,8,"from datetime import datetime, timezone",datetime,external/stdlib,,
+F-106,robot_controller/hardware_cycle.py,<module>,8,"from datetime import datetime, timezone",datetime,external/stdlib,,
+F-106,robot_controller/hardware_cycle.py,<module>,9,from uuid import uuid4,uuid,external/stdlib,,
+F-106,robot_controller/hardware_cycle.py,<module>,10,import numpy as np,numpy,external/stdlib,,
+F-106,robot_controller/hardware_cycle.py,<module>,11,from robot_controller import motion_cycle as motion,robot_controller.motion_cycle,local,F-109,robot_controller/motion_cycle.py
+F-106,robot_controller/hardware_cycle.py,<module>,12,from robot_controller import ur3e_driver as arm,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-106,robot_controller/hardware_cycle.py,<module>,13,from robot_controller import motion_settings,robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-106,robot_controller/hardware_cycle.py,<module>,14,from robot_controller import pose_math,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-106,robot_controller/hardware_cycle.py,<module>,15,"from robot_controller.cycle_preview import LEG_NAMES, digest",robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-106,robot_controller/hardware_cycle.py,<module>,15,"from robot_controller.cycle_preview import LEG_NAMES, digest",robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-106,robot_controller/hardware_cycle.py,<module>,16,from robot_controller.grasp_verification import classify,robot_controller.grasp_verification,local,F-104,robot_controller/grasp_verification.py
+F-106,robot_controller/hardware_cycle.py,<module>,17,from vision.fixed_camera import atomic_json,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-190,robot_controller/hover_config.py,<module>,2,import json,json,external/stdlib,,
+F-190,robot_controller/hover_config.py,<module>,3,import math,math,external/stdlib,,
+F-190,robot_controller/hover_config.py,<module>,4,import hashlib,hashlib,external/stdlib,,
+F-190,robot_controller/hover_config.py,<module>,5,from pathlib import Path,pathlib,external/stdlib,,
+F-190,robot_controller/hover_config.py,<module>,6,import numpy as np,numpy,external/stdlib,,
+F-190,robot_controller/hover_config.py,<module>,7,import yaml,yaml,external/stdlib,,
+F-190,robot_controller/hover_config.py,<module>,8,from vision.fixed_camera import FixedCamera,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-190,robot_controller/hover_config.py,<module>,9,from vision.base_registration import BaseRegistration,vision.base_registration,local,F-181,vision/base_registration.py
+F-190,robot_controller/hover_config.py,<module>,10,from robot_controller.pose_math import vec,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-190,robot_controller/hover_config.py,<module>,11,from robot_controller.motion_settings import DEFAULT_TCP,robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-191,robot_controller/hover_route.py,<module>,2,import numpy as np,numpy,external/stdlib,,
+F-191,robot_controller/hover_route.py,<module>,3,from robot_controller.pose_math import vec,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-191,robot_controller/hover_route.py,<module>,4,"from robot_controller.cartesian_motion import segment, PlanRejected",robot_controller.cartesian_motion,local,F-189,robot_controller/cartesian_motion.py
+F-191,robot_controller/hover_route.py,<module>,4,"from robot_controller.cartesian_motion import segment, PlanRejected",robot_controller.cartesian_motion,local,F-189,robot_controller/cartesian_motion.py
+F-107,robot_controller/live_grasp_evidence.py,<module>,2,"from datetime import datetime, timezone",datetime,external/stdlib,,
+F-107,robot_controller/live_grasp_evidence.py,<module>,2,"from datetime import datetime, timezone",datetime,external/stdlib,,
+F-107,robot_controller/live_grasp_evidence.py,<module>,3,from uuid import uuid4,uuid,external/stdlib,,
+F-107,robot_controller/live_grasp_evidence.py,<module>,4,import numpy as np,numpy,external/stdlib,,
+F-107,robot_controller/live_grasp_evidence.py,<module>,5,from robot_controller import ur3e_driver as motion,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-107,robot_controller/live_grasp_evidence.py,<module>,6,from robot_controller import pose_math,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-107,robot_controller/live_grasp_evidence.py,<module>,7,from robot_controller.grasp_verification import classify,robot_controller.grasp_verification,local,F-104,robot_controller/grasp_verification.py
+F-107,robot_controller/live_grasp_evidence.py,<module>,8,from vision.fixed_camera import atomic_json,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-107,robot_controller/live_grasp_evidence.py,<module>,9,from vision.contact_reference import contact_z_mm,vision.contact_reference,local,F-182,vision/contact_reference.py
+F-107,robot_controller/live_grasp_evidence.py,<module>,10,from vision.project_datum import project_datum,vision.project_datum,local,F-186,vision/project_datum.py
+F-108,robot_controller/live_telemetry.py,<module>,2,import math,math,external/stdlib,,
+F-108,robot_controller/live_telemetry.py,<module>,3,import threading,threading,external/stdlib,,
+F-108,robot_controller/live_telemetry.py,<module>,4,import time,time,external/stdlib,,
+F-108,robot_controller/live_telemetry.py,<module>,5,from datetime import datetime,datetime,external/stdlib,,
+F-108,robot_controller/live_telemetry.py,default_receiver,9,from rtde_receive import RTDEReceiveInterface,rtde_receive,external/stdlib,,
+F-109,robot_controller/motion_cycle.py,<module>,4,from dataclasses import dataclass,dataclasses,external/stdlib,,
+F-109,robot_controller/motion_cycle.py,<module>,5,import math,math,external/stdlib,,
+F-109,robot_controller/motion_cycle.py,<module>,6,import time,time,external/stdlib,,
+F-109,robot_controller/motion_cycle.py,<module>,7,import numpy as np,numpy,external/stdlib,,
+F-109,robot_controller/motion_cycle.py,<module>,8,from robot_controller import ur3e_driver as motion,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-109,robot_controller/motion_cycle.py,<module>,9,from robot_controller import pose_math,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-109,robot_controller/motion_cycle.py,<module>,10,import cv2,cv2,external/stdlib,,
+F-192,robot_controller/motion_settings.py,<module>,2,import yaml,yaml,external/stdlib,,
+F-110,robot_controller/offline_planner.py,<module>,5,from dataclasses import dataclass,dataclasses,external/stdlib,,
+F-110,robot_controller/offline_planner.py,<module>,6,from functools import lru_cache,functools,external/stdlib,,
+F-110,robot_controller/offline_planner.py,<module>,7,import heapq,heapq,external/stdlib,,
+F-110,robot_controller/offline_planner.py,<module>,8,import math,math,external/stdlib,,
+F-110,robot_controller/offline_planner.py,<module>,9,import json,json,external/stdlib,,
+F-110,robot_controller/offline_planner.py,<module>,10,from pathlib import Path,pathlib,external/stdlib,,
+F-110,robot_controller/offline_planner.py,<module>,11,import numpy as np,numpy,external/stdlib,,
+F-110,robot_controller/offline_planner.py,<module>,12,from scipy.spatial.transform import Rotation,scipy.spatial.transform,external/stdlib,,
+F-110,robot_controller/offline_planner.py,<module>,13,from scipy.optimize import least_squares,scipy.optimize,external/stdlib,,
+F-111,robot_controller/pick_place.py,<module>,5,import json,json,external/stdlib,,
+F-111,robot_controller/pick_place.py,<module>,6,import time,time,external/stdlib,,
+F-111,robot_controller/pick_place.py,<module>,7,"from datetime import datetime, timezone",datetime,external/stdlib,,
+F-111,robot_controller/pick_place.py,<module>,7,"from datetime import datetime, timezone",datetime,external/stdlib,,
+F-111,robot_controller/pick_place.py,<module>,8,import numpy as np,numpy,external/stdlib,,
+F-111,robot_controller/pick_place.py,<module>,9,"from vision.fixed_camera import atomic_json, CELLS",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-111,robot_controller/pick_place.py,<module>,9,"from vision.fixed_camera import atomic_json, CELLS",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-111,robot_controller/pick_place.py,<module>,10,from vision.contact_reference import contact_z_mm,vision.contact_reference,local,F-182,vision/contact_reference.py
+F-111,robot_controller/pick_place.py,<module>,11,"from vision.project_datum import project_datum, reference_z_mm",vision.project_datum,local,F-186,vision/project_datum.py
+F-111,robot_controller/pick_place.py,<module>,11,"from vision.project_datum import project_datum, reference_z_mm",vision.project_datum,local,F-186,vision/project_datum.py
+F-111,robot_controller/pick_place.py,<module>,12,from robot_controller import ur3e_driver as motion,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-111,robot_controller/pick_place.py,<module>,13,from robot_controller import pose_math,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-111,robot_controller/pick_place.py,<module>,14,from robot_controller import motion_cycle as cycle,robot_controller.motion_cycle,local,F-109,robot_controller/motion_cycle.py
+F-111,robot_controller/pick_place.py,<module>,15,"from robot_controller.adaptive_motion import NativePlanner, HEIGHTS, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-111,robot_controller/pick_place.py,<module>,15,"from robot_controller.adaptive_motion import NativePlanner, HEIGHTS, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-111,robot_controller/pick_place.py,<module>,15,"from robot_controller.adaptive_motion import NativePlanner, HEIGHTS, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-111,robot_controller/pick_place.py,<module>,16,from robot_controller.offline_planner import ProxyModel,robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-111,robot_controller/pick_place.py,<module>,17,"from robot_controller.alternative_preview import AlternativePlanner, SearchBudget",robot_controller.alternative_preview,local,F-096,robot_controller/alternative_preview.py
+F-111,robot_controller/pick_place.py,<module>,17,"from robot_controller.alternative_preview import AlternativePlanner, SearchBudget",robot_controller.alternative_preview,local,F-096,robot_controller/alternative_preview.py
+F-111,robot_controller/pick_place.py,<module>,18,"from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot, Piece, supported_piece_center_hypothesis",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-111,robot_controller/pick_place.py,<module>,18,"from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot, Piece, supported_piece_center_hypothesis",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-111,robot_controller/pick_place.py,<module>,18,"from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot, Piece, supported_piece_center_hypothesis",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-111,robot_controller/pick_place.py,<module>,18,"from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot, Piece, supported_piece_center_hypothesis",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-111,robot_controller/pick_place.py,<module>,18,"from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot, Piece, supported_piece_center_hypothesis",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-111,robot_controller/pick_place.py,<module>,19,from robot_controller.cycle_preview import digest,robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-111,robot_controller/pick_place.py,<module>,20,from robot_controller.piece_spec import PIECE_DIAMETER_MM,robot_controller.piece_spec,local,F-112,robot_controller/piece_spec.py
+F-111,robot_controller/pick_place.py,PickPlace.teach,54,from susgrip_control.controller import integer,susgrip_control.controller,local,F-133,susgrip_control/controller.py
+F-113,robot_controller/planner_view.py,<module>,2,import html,html,external/stdlib,,
+F-113,robot_controller/planner_view.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-113,robot_controller/planner_view.py,<module>,4,"from robot_controller.offline_planner import frames, sample_edge",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-113,robot_controller/planner_view.py,<module>,4,"from robot_controller.offline_planner import frames, sample_edge",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-193,robot_controller/pose_math.py,<module>,2,import math,math,external/stdlib,,
+F-193,robot_controller/pose_math.py,<module>,3,import cv2,cv2,external/stdlib,,
+F-193,robot_controller/pose_math.py,<module>,4,import numpy as np,numpy,external/stdlib,,
+F-114,robot_controller/precision_model.py,<module>,5,from dataclasses import dataclass,dataclasses,external/stdlib,,
+F-114,robot_controller/precision_model.py,<module>,6,import math,math,external/stdlib,,
+F-114,robot_controller/precision_model.py,<module>,7,import numpy as np,numpy,external/stdlib,,
+F-114,robot_controller/precision_model.py,<module>,8,"from robot_controller.offline_planner import ProxyModel, frames, vec, segment_distance",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-114,robot_controller/precision_model.py,<module>,8,"from robot_controller.offline_planner import ProxyModel, frames, vec, segment_distance",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-114,robot_controller/precision_model.py,<module>,8,"from robot_controller.offline_planner import ProxyModel, frames, vec, segment_distance",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-114,robot_controller/precision_model.py,<module>,8,"from robot_controller.offline_planner import ProxyModel, frames, vec, segment_distance",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-114,robot_controller/precision_model.py,<module>,9,from scipy.spatial.transform import Rotation,scipy.spatial.transform,external/stdlib,,
+F-115,robot_controller/precision_preview.py,<module>,2,import math,math,external/stdlib,,
+F-115,robot_controller/precision_preview.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-115,robot_controller/precision_preview.py,<module>,4,from robot_controller.adaptive_motion import NativePlanner,robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-115,robot_controller/precision_preview.py,<module>,5,from robot_controller import ur3e_driver as motion,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-115,robot_controller/precision_preview.py,<module>,6,from robot_controller import pose_math,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-115,robot_controller/precision_preview.py,<module>,7,"from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-115,robot_controller/precision_preview.py,<module>,7,"from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-115,robot_controller/precision_preview.py,<module>,7,"from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-115,robot_controller/precision_preview.py,<module>,8,from vision.fixed_camera import atomic_json,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-115,robot_controller/precision_preview.py,<module>,9,"from vision.project_datum import project_datum, reference_z_mm",vision.project_datum,local,F-186,vision/project_datum.py
+F-115,robot_controller/precision_preview.py,<module>,9,"from vision.project_datum import project_datum, reference_z_mm",vision.project_datum,local,F-186,vision/project_datum.py
+F-116,robot_controller/reachability.py,<module>,2,import csv,csv,external/stdlib,,
+F-116,robot_controller/reachability.py,<module>,3,import json,json,external/stdlib,,
+F-116,robot_controller/reachability.py,<module>,4,import math,math,external/stdlib,,
+F-116,robot_controller/reachability.py,<module>,5,import html,html,external/stdlib,,
+F-116,robot_controller/reachability.py,<module>,6,"from datetime import datetime, timezone",datetime,external/stdlib,,
+F-116,robot_controller/reachability.py,<module>,6,"from datetime import datetime, timezone",datetime,external/stdlib,,
+F-116,robot_controller/reachability.py,<module>,7,from pathlib import Path,pathlib,external/stdlib,,
+F-116,robot_controller/reachability.py,<module>,8,import numpy as np,numpy,external/stdlib,,
+F-116,robot_controller/reachability.py,<module>,9,"from vision.fixed_camera import CELLS, atomic_json",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-116,robot_controller/reachability.py,<module>,9,"from vision.fixed_camera import CELLS, atomic_json",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-116,robot_controller/reachability.py,<module>,10,from robot_controller import ur3e_driver as motion,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-116,robot_controller/reachability.py,<module>,11,from robot_controller import pose_math,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-117,robot_controller/registration_hover.py,<module>,2,import json,json,external/stdlib,,
+F-117,robot_controller/registration_hover.py,<module>,3,import math,math,external/stdlib,,
+F-117,robot_controller/registration_hover.py,<module>,4,import time,time,external/stdlib,,
+F-117,robot_controller/registration_hover.py,<module>,5,from pathlib import Path,pathlib,external/stdlib,,
+F-117,robot_controller/registration_hover.py,<module>,6,import numpy as np,numpy,external/stdlib,,
+F-117,robot_controller/registration_hover.py,<module>,7,import yaml,yaml,external/stdlib,,
+F-117,robot_controller/registration_hover.py,<module>,8,from vision.base_registration import fingerprint,vision.base_registration,local,F-181,vision/base_registration.py
+F-117,robot_controller/registration_hover.py,<module>,9,from vision.pendant_preview import candidate_table,vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-117,robot_controller/registration_hover.py,<module>,10,from vision.fixed_camera import atomic_json,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-117,robot_controller/registration_hover.py,<module>,11,from robot_controller.ur3e_driver import UR3eDriver,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-117,robot_controller/registration_hover.py,<module>,12,"from robot_controller.motion_settings import DIRECT_SPEED_DEFAULT, DIRECT_SPEED_OPTIONS",robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-117,robot_controller/registration_hover.py,<module>,12,"from robot_controller.motion_settings import DIRECT_SPEED_DEFAULT, DIRECT_SPEED_OPTIONS",robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-117,robot_controller/registration_hover.py,<module>,13,from robot_controller import ur3e_driver as motion,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-117,robot_controller/registration_hover.py,<module>,14,from robot_controller import cartesian_motion,robot_controller.cartesian_motion,local,F-189,robot_controller/cartesian_motion.py
+F-117,robot_controller/registration_hover.py,<module>,15,from robot_controller import hover_config,robot_controller.hover_config,local,F-190,robot_controller/hover_config.py
+F-117,robot_controller/registration_hover.py,<module>,16,from robot_controller import hover_route,robot_controller.hover_route,local,F-191,robot_controller/hover_route.py
+F-117,robot_controller/registration_hover.py,<module>,17,from robot_controller import motion_settings,robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-117,robot_controller/registration_hover.py,<module>,18,from robot_controller import pose_math,robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-118,robot_controller/robot_client.py,<module>,7,from __future__ import annotations,__future__,external/stdlib,,
+F-118,robot_controller/robot_client.py,<module>,9,import argparse,argparse,external/stdlib,,
+F-118,robot_controller/robot_client.py,<module>,10,import json,json,external/stdlib,,
+F-118,robot_controller/robot_client.py,<module>,11,import os,os,external/stdlib,,
+F-118,robot_controller/robot_client.py,<module>,12,import threading,threading,external/stdlib,,
+F-118,robot_controller/robot_client.py,<module>,13,import time,time,external/stdlib,,
+F-118,robot_controller/robot_client.py,<module>,14,import traceback,traceback,external/stdlib,,
+F-118,robot_controller/robot_client.py,<module>,15,from pathlib import Path,pathlib,external/stdlib,,
+F-118,robot_controller/robot_client.py,<module>,17,import websocket,websocket,external/stdlib,,
+F-118,robot_controller/robot_client.py,<module>,18,import yaml,yaml,external/stdlib,,
+F-118,robot_controller/robot_client.py,<module>,19,from dotenv import load_dotenv,dotenv,external/stdlib,,
+F-118,robot_controller/robot_client.py,<module>,21,from robot_controller.ur3e_rtde_adapter import UR3eRTDEAdapter,robot_controller.ur3e_rtde_adapter,local,F-121,robot_controller/ur3e_rtde_adapter.py
+F-119,robot_controller/supervised_game.py,<module>,6,from copy import deepcopy,copy,external/stdlib,,
+F-119,robot_controller/supervised_game.py,<module>,7,import json,json,external/stdlib,,
+F-119,robot_controller/supervised_game.py,<module>,8,import threading,threading,external/stdlib,,
+F-119,robot_controller/supervised_game.py,<module>,9,import time,time,external/stdlib,,
+F-119,robot_controller/supervised_game.py,<module>,10,from urllib.parse import urlparse,urllib.parse,external/stdlib,,
+F-119,robot_controller/supervised_game.py,<module>,12,import websocket,websocket,external/stdlib,,
+F-119,robot_controller/supervised_game.py,<module>,13,import yaml,yaml,external/stdlib,,
+F-119,robot_controller/supervised_game.py,<module>,14,from robot_controller.game_cycle import decode_move,robot_controller.game_cycle,local,F-103,robot_controller/game_cycle.py
+F-120,robot_controller/test_a0_motion.py,<module>,4,import argparse,argparse,external/stdlib,,
+F-120,robot_controller/test_a0_motion.py,<module>,5,import json,json,external/stdlib,,
+F-120,robot_controller/test_a0_motion.py,<module>,6,import math,math,external/stdlib,,
+F-120,robot_controller/test_a0_motion.py,<module>,7,import time,time,external/stdlib,,
+F-120,robot_controller/test_a0_motion.py,<module>,8,from pathlib import Path,pathlib,external/stdlib,,
+F-120,robot_controller/test_a0_motion.py,<module>,9,import numpy as np,numpy,external/stdlib,,
+F-120,robot_controller/test_a0_motion.py,<module>,10,import yaml,yaml,external/stdlib,,
+F-120,robot_controller/test_a0_motion.py,<module>,11,from vision.fixed_camera import atomic_json,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-120,robot_controller/test_a0_motion.py,<module>,12,"from robot_controller.pose_math import vec, angle, arrived, inside",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-120,robot_controller/test_a0_motion.py,<module>,12,"from robot_controller.pose_math import vec, angle, arrived, inside",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-120,robot_controller/test_a0_motion.py,<module>,12,"from robot_controller.pose_math import vec, angle, arrived, inside",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-120,robot_controller/test_a0_motion.py,<module>,12,"from robot_controller.pose_math import vec, angle, arrived, inside",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-120,robot_controller/test_a0_motion.py,<module>,13,"from robot_controller.ur3e_driver import state, dashboard",robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-120,robot_controller/test_a0_motion.py,<module>,13,"from robot_controller.ur3e_driver import state, dashboard",robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-120,robot_controller/test_a0_motion.py,<module>,14,"from robot_controller.motion_settings import SPEED, ACCEL, DEFAULT_TCP",robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-120,robot_controller/test_a0_motion.py,<module>,14,"from robot_controller.motion_settings import SPEED, ACCEL, DEFAULT_TCP",robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-120,robot_controller/test_a0_motion.py,<module>,14,"from robot_controller.motion_settings import SPEED, ACCEL, DEFAULT_TCP",robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-120,robot_controller/test_a0_motion.py,<module>,15,"from robot_controller.hover_config import registered, target_for, configuration_issues, resolve_config, checked_bounds",robot_controller.hover_config,local,F-190,robot_controller/hover_config.py
+F-120,robot_controller/test_a0_motion.py,<module>,15,"from robot_controller.hover_config import registered, target_for, configuration_issues, resolve_config, checked_bounds",robot_controller.hover_config,local,F-190,robot_controller/hover_config.py
+F-120,robot_controller/test_a0_motion.py,<module>,15,"from robot_controller.hover_config import registered, target_for, configuration_issues, resolve_config, checked_bounds",robot_controller.hover_config,local,F-190,robot_controller/hover_config.py
+F-120,robot_controller/test_a0_motion.py,<module>,15,"from robot_controller.hover_config import registered, target_for, configuration_issues, resolve_config, checked_bounds",robot_controller.hover_config,local,F-190,robot_controller/hover_config.py
+F-120,robot_controller/test_a0_motion.py,<module>,15,"from robot_controller.hover_config import registered, target_for, configuration_issues, resolve_config, checked_bounds",robot_controller.hover_config,local,F-190,robot_controller/hover_config.py
+F-120,robot_controller/test_a0_motion.py,<module>,16,"from robot_controller.cartesian_motion import PlanRejected, segment, execute",robot_controller.cartesian_motion,local,F-189,robot_controller/cartesian_motion.py
+F-120,robot_controller/test_a0_motion.py,<module>,16,"from robot_controller.cartesian_motion import PlanRejected, segment, execute",robot_controller.cartesian_motion,local,F-189,robot_controller/cartesian_motion.py
+F-120,robot_controller/test_a0_motion.py,<module>,16,"from robot_controller.cartesian_motion import PlanRejected, segment, execute",robot_controller.cartesian_motion,local,F-189,robot_controller/cartesian_motion.py
+F-120,robot_controller/test_a0_motion.py,<module>,17,from robot_controller.hover_route import plan,robot_controller.hover_route,local,F-191,robot_controller/hover_route.py
+F-120,robot_controller/test_a0_motion.py,main,34,from rtde_receive import RTDEReceiveInterface,rtde_receive,external/stdlib,,
+F-120,robot_controller/test_a0_motion.py,main,56,from rtde_control import RTDEControlInterface,rtde_control,external/stdlib,,
+F-194,robot_controller/ur3e_driver.py,<module>,2,import math,math,external/stdlib,,
+F-194,robot_controller/ur3e_driver.py,<module>,3,import socket,socket,external/stdlib,,
+F-194,robot_controller/ur3e_driver.py,<module>,4,import time,time,external/stdlib,,
+F-194,robot_controller/ur3e_driver.py,<module>,5,from contextlib import contextmanager,contextlib,external/stdlib,,
+F-194,robot_controller/ur3e_driver.py,<module>,6,from pathlib import Path,pathlib,external/stdlib,,
+F-194,robot_controller/ur3e_driver.py,<module>,7,import numpy as np,numpy,external/stdlib,,
+F-194,robot_controller/ur3e_driver.py,<module>,8,"from robot_controller.pose_math import vec, angle",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-194,robot_controller/ur3e_driver.py,<module>,8,"from robot_controller.pose_math import vec, angle",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-194,robot_controller/ur3e_driver.py,<module>,9,from robot_controller.motion_settings import direct_config_status,robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-194,robot_controller/ur3e_driver.py,UR3eDriver.receive,43,from rtde_receive import RTDEReceiveInterface,rtde_receive,external/stdlib,,
+F-194,robot_controller/ur3e_driver.py,UR3eDriver.control,53,from rtde_control import RTDEControlInterface,rtde_control,external/stdlib,,
+F-121,robot_controller/ur3e_rtde_adapter.py,<module>,8,from __future__ import annotations,__future__,external/stdlib,,
+F-121,robot_controller/ur3e_rtde_adapter.py,<module>,10,import math,math,external/stdlib,,
+F-121,robot_controller/ur3e_rtde_adapter.py,<module>,11,import os,os,external/stdlib,,
+F-121,robot_controller/ur3e_rtde_adapter.py,<module>,12,import threading,threading,external/stdlib,,
+F-121,robot_controller/ur3e_rtde_adapter.py,<module>,13,from pathlib import Path,pathlib,external/stdlib,,
+F-121,robot_controller/ur3e_rtde_adapter.py,<module>,14,from typing import Sequence,typing,external/stdlib,,
+F-121,robot_controller/ur3e_rtde_adapter.py,<module>,16,import yaml,yaml,external/stdlib,,
+F-121,robot_controller/ur3e_rtde_adapter.py,<module>,18,"from robot_controller.board_geometry import BoardGeometry, validate_pose_in_workspace",robot_controller.board_geometry,local,F-097,robot_controller/board_geometry.py
+F-121,robot_controller/ur3e_rtde_adapter.py,<module>,18,"from robot_controller.board_geometry import BoardGeometry, validate_pose_in_workspace",robot_controller.board_geometry,local,F-097,robot_controller/board_geometry.py
+F-121,robot_controller/ur3e_rtde_adapter.py,UR3eRTDEAdapter.connect,54,from rtde_receive import RTDEReceiveInterface,rtde_receive,external/stdlib,,
+F-121,robot_controller/ur3e_rtde_adapter.py,UR3eRTDEAdapter.arm,236,from rtde_control import RTDEControlInterface,rtde_control,external/stdlib,,
+F-122,robot_controller/validate_board_geometry.py,<module>,6,from __future__ import annotations,__future__,external/stdlib,,
+F-122,robot_controller/validate_board_geometry.py,<module>,7,import argparse,argparse,external/stdlib,,
+F-122,robot_controller/validate_board_geometry.py,<module>,8,import math,math,external/stdlib,,
+F-122,robot_controller/validate_board_geometry.py,<module>,9,import os,os,external/stdlib,,
+F-122,robot_controller/validate_board_geometry.py,<module>,10,from pathlib import Path,pathlib,external/stdlib,,
+F-122,robot_controller/validate_board_geometry.py,<module>,12,import yaml,yaml,external/stdlib,,
+F-122,robot_controller/validate_board_geometry.py,<module>,14,from robot_controller.board_geometry import BoardGeometry,robot_controller.board_geometry,local,F-097,robot_controller/board_geometry.py
+F-122,robot_controller/validate_board_geometry.py,resolve_ip,21,from dotenv import load_dotenv,dotenv,external/stdlib,,
+F-122,robot_controller/validate_board_geometry.py,main,60,from rtde_receive import RTDEReceiveInterface,rtde_receive,external/stdlib,,
+F-132,susgrip_control/__init__.py,<module>,1,"from .controller import GripperController, Status, decode",susgrip_control.controller,local,F-133,susgrip_control/controller.py
+F-132,susgrip_control/__init__.py,<module>,1,"from .controller import GripperController, Status, decode",susgrip_control.controller,local,F-133,susgrip_control/controller.py
+F-132,susgrip_control/__init__.py,<module>,1,"from .controller import GripperController, Status, decode",susgrip_control.controller,local,F-133,susgrip_control/controller.py
+F-132,susgrip_control/__init__.py,<module>,2,from .rtu import ProtocolError,susgrip_control.rtu,local,F-134,susgrip_control/rtu.py
+F-133,susgrip_control/controller.py,<module>,2,"from dataclasses import dataclass, asdict",dataclasses,external/stdlib,,
+F-133,susgrip_control/controller.py,<module>,2,"from dataclasses import dataclass, asdict",dataclasses,external/stdlib,,
+F-133,susgrip_control/controller.py,<module>,3,from threading import RLock,threading,external/stdlib,,
+F-133,susgrip_control/controller.py,<module>,4,import time,time,external/stdlib,,
+F-133,susgrip_control/controller.py,<module>,5,"from .rtu import RTU, ProtocolError",susgrip_control.rtu,local,F-134,susgrip_control/rtu.py
+F-133,susgrip_control/controller.py,<module>,5,"from .rtu import RTU, ProtocolError",susgrip_control.rtu,local,F-134,susgrip_control/rtu.py
+F-134,susgrip_control/rtu.py,<module>,2,import struct,struct,external/stdlib,,
+F-134,susgrip_control/rtu.py,<module>,3,import threading,threading,external/stdlib,,
+F-134,susgrip_control/rtu.py,<module>,4,import time,time,external/stdlib,,
+F-134,susgrip_control/rtu.py,RTU.__init__,22,import serial,serial,external/stdlib,,
+F-139,tests/test_a0_commissioning.py,<module>,1,import unittest,unittest,external/stdlib,,
+F-139,tests/test_a0_commissioning.py,<module>,2,from unittest.mock import patch,unittest.mock,external/stdlib,,
+F-139,tests/test_a0_commissioning.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-139,tests/test_a0_commissioning.py,<module>,4,"from robot_controller import test_a0_motion as m, ur3e_driver",robot_controller.test_a0_motion,local,F-120,robot_controller/test_a0_motion.py
+F-139,tests/test_a0_commissioning.py,<module>,4,"from robot_controller import test_a0_motion as m, ur3e_driver",robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-140,tests/test_a0_focus.py,<module>,1,import unittest,unittest,external/stdlib,,
+F-140,tests/test_a0_focus.py,<module>,2,import numpy as np,numpy,external/stdlib,,
+F-140,tests/test_a0_focus.py,<module>,3,"from vision.a0_focus import highlight_a0, locked_diagram, RED",vision.a0_focus,local,F-180,vision/a0_focus.py
+F-140,tests/test_a0_focus.py,<module>,3,"from vision.a0_focus import highlight_a0, locked_diagram, RED",vision.a0_focus,local,F-180,vision/a0_focus.py
+F-140,tests/test_a0_focus.py,<module>,3,"from vision.a0_focus import highlight_a0, locked_diagram, RED",vision.a0_focus,local,F-180,vision/a0_focus.py
+F-141,tests/test_adaptive_corner_test.py,<module>,1,"import copy, json, tempfile, unittest",copy,external/stdlib,,
+F-141,tests/test_adaptive_corner_test.py,<module>,1,"import copy, json, tempfile, unittest",json,external/stdlib,,
+F-141,tests/test_adaptive_corner_test.py,<module>,1,"import copy, json, tempfile, unittest",tempfile,external/stdlib,,
+F-141,tests/test_adaptive_corner_test.py,<module>,1,"import copy, json, tempfile, unittest",unittest,external/stdlib,,
+F-141,tests/test_adaptive_corner_test.py,<module>,2,from contextlib import contextmanager,contextlib,external/stdlib,,
+F-141,tests/test_adaptive_corner_test.py,<module>,3,from pathlib import Path,pathlib,external/stdlib,,
+F-141,tests/test_adaptive_corner_test.py,<module>,4,from unittest.mock import patch,unittest.mock,external/stdlib,,
+F-141,tests/test_adaptive_corner_test.py,<module>,5,import numpy as np,numpy,external/stdlib,,
+F-141,tests/test_adaptive_corner_test.py,<module>,6,from robot_controller.adaptive_corner_test import AdaptiveCornerTest,robot_controller.adaptive_corner_test,local,F-094,robot_controller/adaptive_corner_test.py
+F-141,tests/test_adaptive_corner_test.py,<module>,7,"from robot_controller.offline_planner import HOME, fk",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-141,tests/test_adaptive_corner_test.py,<module>,7,"from robot_controller.offline_planner import HOME, fk",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-141,tests/test_adaptive_corner_test.py,<module>,8,"from test_adaptive_motion import SyntheticController, ClearModel",test_adaptive_motion,external/stdlib,,
+F-141,tests/test_adaptive_corner_test.py,<module>,8,"from test_adaptive_motion import SyntheticController, ClearModel",test_adaptive_motion,external/stdlib,,
+F-142,tests/test_adaptive_motion.py,<module>,1,"import json, unittest, tempfile",json,external/stdlib,,
+F-142,tests/test_adaptive_motion.py,<module>,1,"import json, unittest, tempfile",unittest,external/stdlib,,
+F-142,tests/test_adaptive_motion.py,<module>,1,"import json, unittest, tempfile",tempfile,external/stdlib,,
+F-142,tests/test_adaptive_motion.py,<module>,2,"from pathlib import Path, PureWindowsPath",pathlib,external/stdlib,,
+F-142,tests/test_adaptive_motion.py,<module>,2,"from pathlib import Path, PureWindowsPath",pathlib,external/stdlib,,
+F-142,tests/test_adaptive_motion.py,<module>,3,from unittest.mock import patch,unittest.mock,external/stdlib,,
+F-142,tests/test_adaptive_motion.py,<module>,4,import numpy as np,numpy,external/stdlib,,
+F-142,tests/test_adaptive_motion.py,<module>,5,"from robot_controller.adaptive_motion import choose_route, survey_for, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-142,tests/test_adaptive_motion.py,<module>,5,"from robot_controller.adaptive_motion import choose_route, survey_for, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-142,tests/test_adaptive_motion.py,<module>,5,"from robot_controller.adaptive_motion import choose_route, survey_for, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-142,tests/test_adaptive_motion.py,<module>,6,"from robot_controller.offline_planner import HOME, fk, load_candidates, ProxyModel",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-142,tests/test_adaptive_motion.py,<module>,6,"from robot_controller.offline_planner import HOME, fk, load_candidates, ProxyModel",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-142,tests/test_adaptive_motion.py,<module>,6,"from robot_controller.offline_planner import HOME, fk, load_candidates, ProxyModel",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-142,tests/test_adaptive_motion.py,<module>,6,"from robot_controller.offline_planner import HOME, fk, load_candidates, ProxyModel",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-142,tests/test_adaptive_motion.py,<module>,7,from robot_controller.adaptive_board_test import AdaptiveBoardTest,robot_controller.adaptive_board_test,local,F-093,robot_controller/adaptive_board_test.py
+F-142,tests/test_adaptive_motion.py,<module>,8,from robot_controller import motion_cycle as cycle,robot_controller.motion_cycle,local,F-109,robot_controller/motion_cycle.py
+F-143,tests/test_alternative_preview.py,<module>,1,"import tempfile, unittest, time",tempfile,external/stdlib,,
+F-143,tests/test_alternative_preview.py,<module>,1,"import tempfile, unittest, time",unittest,external/stdlib,,
+F-143,tests/test_alternative_preview.py,<module>,1,"import tempfile, unittest, time",time,external/stdlib,,
+F-143,tests/test_alternative_preview.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-143,tests/test_alternative_preview.py,<module>,3,from unittest.mock import patch,unittest.mock,external/stdlib,,
+F-143,tests/test_alternative_preview.py,<module>,4,import numpy as np,numpy,external/stdlib,,
+F-143,tests/test_alternative_preview.py,<module>,5,"from robot_controller.alternative_preview import AlternativePlanner, choose_alternative_preview, MarginModel, geometry_diagnostics",robot_controller.alternative_preview,local,F-096,robot_controller/alternative_preview.py
+F-143,tests/test_alternative_preview.py,<module>,5,"from robot_controller.alternative_preview import AlternativePlanner, choose_alternative_preview, MarginModel, geometry_diagnostics",robot_controller.alternative_preview,local,F-096,robot_controller/alternative_preview.py
+F-143,tests/test_alternative_preview.py,<module>,5,"from robot_controller.alternative_preview import AlternativePlanner, choose_alternative_preview, MarginModel, geometry_diagnostics",robot_controller.alternative_preview,local,F-096,robot_controller/alternative_preview.py
+F-143,tests/test_alternative_preview.py,<module>,5,"from robot_controller.alternative_preview import AlternativePlanner, choose_alternative_preview, MarginModel, geometry_diagnostics",robot_controller.alternative_preview,local,F-096,robot_controller/alternative_preview.py
+F-143,tests/test_alternative_preview.py,<module>,6,from robot_controller.adaptive_motion import RouteRejected,robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-143,tests/test_alternative_preview.py,<module>,7,"from robot_controller.offline_planner import HOME, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-143,tests/test_alternative_preview.py,<module>,7,"from robot_controller.offline_planner import HOME, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-143,tests/test_alternative_preview.py,<module>,8,"from test_adaptive_motion import SyntheticController, ClearModel",test_adaptive_motion,external/stdlib,,
+F-143,tests/test_alternative_preview.py,<module>,8,"from test_adaptive_motion import SyntheticController, ClearModel",test_adaptive_motion,external/stdlib,,
+F-143,tests/test_alternative_preview.py,<module>,9,import test_adaptive_corner_test as corner_fixture,test_adaptive_corner_test,external/stdlib,,
+F-144,tests/test_auto_hover_config.py,<module>,1,import json,json,external/stdlib,,
+F-144,tests/test_auto_hover_config.py,<module>,2,import unittest,unittest,external/stdlib,,
+F-144,tests/test_auto_hover_config.py,<module>,3,from pathlib import Path,pathlib,external/stdlib,,
+F-144,tests/test_auto_hover_config.py,<module>,4,import numpy as np,numpy,external/stdlib,,
+F-144,tests/test_auto_hover_config.py,<module>,5,from robot_controller import test_a0_motion as m,robot_controller.test_a0_motion,local,F-120,robot_controller/test_a0_motion.py
+F-145,tests/test_base_registration.py,<module>,1,"import json, tempfile, unittest, shutil",json,external/stdlib,,
+F-145,tests/test_base_registration.py,<module>,1,"import json, tempfile, unittest, shutil",tempfile,external/stdlib,,
+F-145,tests/test_base_registration.py,<module>,1,"import json, tempfile, unittest, shutil",unittest,external/stdlib,,
+F-145,tests/test_base_registration.py,<module>,1,"import json, tempfile, unittest, shutil",shutil,external/stdlib,,
+F-145,tests/test_base_registration.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-145,tests/test_base_registration.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-145,tests/test_base_registration.py,<module>,4,"from vision.fixed_camera import FixedCamera, CORNERS",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-145,tests/test_base_registration.py,<module>,4,"from vision.fixed_camera import FixedCamera, CORNERS",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-145,tests/test_base_registration.py,<module>,5,from vision.base_registration import BaseRegistration,vision.base_registration,local,F-181,vision/base_registration.py
+F-145,tests/test_base_registration.py,<module>,6,from vision.pendant_preview import MAPPINGS,vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-146,tests/test_board_test.py,<module>,1,"import tempfile, shutil, unittest, json",tempfile,external/stdlib,,
+F-146,tests/test_board_test.py,<module>,1,"import tempfile, shutil, unittest, json",shutil,external/stdlib,,
+F-146,tests/test_board_test.py,<module>,1,"import tempfile, shutil, unittest, json",unittest,external/stdlib,,
+F-146,tests/test_board_test.py,<module>,1,"import tempfile, shutil, unittest, json",json,external/stdlib,,
+F-146,tests/test_board_test.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-146,tests/test_board_test.py,<module>,3,from contextlib import contextmanager,contextlib,external/stdlib,,
+F-146,tests/test_board_test.py,<module>,4,from unittest.mock import patch,unittest.mock,external/stdlib,,
+F-146,tests/test_board_test.py,<module>,5,import numpy as np,numpy,external/stdlib,,
+F-146,tests/test_board_test.py,<module>,6,import cv2,cv2,external/stdlib,,
+F-146,tests/test_board_test.py,<module>,7,"from vision.fixed_camera import FixedCamera, CELLS, CORNERS",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-146,tests/test_board_test.py,<module>,7,"from vision.fixed_camera import FixedCamera, CELLS, CORNERS",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-146,tests/test_board_test.py,<module>,7,"from vision.fixed_camera import FixedCamera, CELLS, CORNERS",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-146,tests/test_board_test.py,<module>,8,from vision.base_registration import BaseRegistration,vision.base_registration,local,F-181,vision/base_registration.py
+F-146,tests/test_board_test.py,<module>,9,from vision.yolo_detector import PieceDetection,vision.yolo_detector,local,F-188,vision/yolo_detector.py
+F-146,tests/test_board_test.py,<module>,10,from robot_controller.registration_hover import RegistrationHover,robot_controller.registration_hover,local,F-117,robot_controller/registration_hover.py
+F-146,tests/test_board_test.py,<module>,11,"from robot_controller.board_test import BoardTest, motion, cycle",robot_controller.board_test,local,F-098,robot_controller/board_test.py
+F-146,tests/test_board_test.py,<module>,11,"from robot_controller.board_test import BoardTest, motion, cycle",robot_controller.board_test,local,F-098,robot_controller/board_test.py
+F-146,tests/test_board_test.py,<module>,11,"from robot_controller.board_test import BoardTest, motion, cycle",robot_controller.board_test,local,F-098,robot_controller/board_test.py
+F-146,tests/test_board_test.py,<module>,12,from test_a0_commissioning import FakeControl,test_a0_commissioning,external/stdlib,,
+F-147,tests/test_contact_reference.py,<module>,1,"import json, unittest",json,external/stdlib,,
+F-147,tests/test_contact_reference.py,<module>,1,"import json, unittest",unittest,external/stdlib,,
+F-147,tests/test_contact_reference.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-147,tests/test_contact_reference.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-147,tests/test_contact_reference.py,<module>,4,"from vision.contact_reference import fit_contact_reference, contact_z_mm",vision.contact_reference,local,F-182,vision/contact_reference.py
+F-147,tests/test_contact_reference.py,<module>,4,"from vision.contact_reference import fit_contact_reference, contact_z_mm",vision.contact_reference,local,F-182,vision/contact_reference.py
+F-147,tests/test_contact_reference.py,<module>,5,from robot_controller.pick_place import PickPlace,robot_controller.pick_place,local,F-111,robot_controller/pick_place.py
+F-148,tests/test_cycle_preflight.py,<module>,1,"import json, tempfile, unittest",json,external/stdlib,,
+F-148,tests/test_cycle_preflight.py,<module>,1,"import json, tempfile, unittest",tempfile,external/stdlib,,
+F-148,tests/test_cycle_preflight.py,<module>,1,"import json, tempfile, unittest",unittest,external/stdlib,,
+F-148,tests/test_cycle_preflight.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-148,tests/test_cycle_preflight.py,<module>,3,from unittest.mock import Mock,unittest.mock,external/stdlib,,
+F-148,tests/test_cycle_preflight.py,<module>,4,"from robot_controller.cycle_preflight import review, feedback_after_move, compare_contact_candidate",robot_controller.cycle_preflight,local,F-100,robot_controller/cycle_preflight.py
+F-148,tests/test_cycle_preflight.py,<module>,4,"from robot_controller.cycle_preflight import review, feedback_after_move, compare_contact_candidate",robot_controller.cycle_preflight,local,F-100,robot_controller/cycle_preflight.py
+F-148,tests/test_cycle_preflight.py,<module>,4,"from robot_controller.cycle_preflight import review, feedback_after_move, compare_contact_candidate",robot_controller.cycle_preflight,local,F-100,robot_controller/cycle_preflight.py
+F-148,tests/test_cycle_preflight.py,<module>,5,from robot_controller.grasp_verification import simulated_feedback,robot_controller.grasp_verification,local,F-104,robot_controller/grasp_verification.py
+F-148,tests/test_cycle_preflight.py,<module>,6,from robot_controller.cycle_preview import digest,robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-148,tests/test_cycle_preflight.py,<module>,7,"from robot_controller.piece_spec import PIECE_DIAMETER_MM, PIECE_HEIGHT_MM",robot_controller.piece_spec,local,F-112,robot_controller/piece_spec.py
+F-148,tests/test_cycle_preflight.py,<module>,7,"from robot_controller.piece_spec import PIECE_DIAMETER_MM, PIECE_HEIGHT_MM",robot_controller.piece_spec,local,F-112,robot_controller/piece_spec.py
+F-149,tests/test_cycle_preview.py,<module>,1,"import copy, json, unittest",copy,external/stdlib,,
+F-149,tests/test_cycle_preview.py,<module>,1,"import copy, json, unittest",json,external/stdlib,,
+F-149,tests/test_cycle_preview.py,<module>,1,"import copy, json, unittest",unittest,external/stdlib,,
+F-149,tests/test_cycle_preview.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-149,tests/test_cycle_preview.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-149,tests/test_cycle_preview.py,<module>,4,"from robot_controller.cycle_preview import begin, advance, audit, digest",robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-149,tests/test_cycle_preview.py,<module>,4,"from robot_controller.cycle_preview import begin, advance, audit, digest",robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-149,tests/test_cycle_preview.py,<module>,4,"from robot_controller.cycle_preview import begin, advance, audit, digest",robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-149,tests/test_cycle_preview.py,<module>,4,"from robot_controller.cycle_preview import begin, advance, audit, digest",robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-149,tests/test_cycle_preview.py,<module>,5,"from robot_controller.grasp_verification import classify, simulated_feedback",robot_controller.grasp_verification,local,F-104,robot_controller/grasp_verification.py
+F-149,tests/test_cycle_preview.py,<module>,5,"from robot_controller.grasp_verification import classify, simulated_feedback",robot_controller.grasp_verification,local,F-104,robot_controller/grasp_verification.py
+F-149,tests/test_cycle_preview.py,<module>,6,"from robot_controller.precision_model import supported_piece_center_hypothesis, PrecisionModel, Piece",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-149,tests/test_cycle_preview.py,<module>,6,"from robot_controller.precision_model import supported_piece_center_hypothesis, PrecisionModel, Piece",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-149,tests/test_cycle_preview.py,<module>,6,"from robot_controller.precision_model import supported_piece_center_hypothesis, PrecisionModel, Piece",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-150,tests/test_dashboard_camera.py,<module>,1,import ast,ast,external/stdlib,,
+F-150,tests/test_dashboard_camera.py,<module>,2,import tempfile,tempfile,external/stdlib,,
+F-150,tests/test_dashboard_camera.py,<module>,3,import time,time,external/stdlib,,
+F-150,tests/test_dashboard_camera.py,<module>,4,import unittest,unittest,external/stdlib,,
+F-150,tests/test_dashboard_camera.py,<module>,5,from pathlib import Path,pathlib,external/stdlib,,
+F-150,tests/test_dashboard_camera.py,<module>,6,from unittest.mock import Mock,unittest.mock,external/stdlib,,
+F-150,tests/test_dashboard_camera.py,<module>,7,import numpy as np,numpy,external/stdlib,,
+F-150,tests/test_dashboard_camera.py,<module>,8,from vision.fixed_camera import FixedCamera,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-150,tests/test_dashboard_camera.py,<module>,9,"from vision.dashboard_camera import camera_health, locked_camera_view",vision.dashboard_camera,local,F-183,vision/dashboard_camera.py
+F-150,tests/test_dashboard_camera.py,<module>,9,"from vision.dashboard_camera import camera_health, locked_camera_view",vision.dashboard_camera,local,F-183,vision/dashboard_camera.py
+F-151,tests/test_dashboard_layout.py,<module>,2,import ast,ast,external/stdlib,,
+F-151,tests/test_dashboard_layout.py,<module>,3,import unittest,unittest,external/stdlib,,
+F-151,tests/test_dashboard_layout.py,<module>,4,from pathlib import Path,pathlib,external/stdlib,,
+F-151,tests/test_dashboard_layout.py,<module>,5,from unittest.mock import Mock,unittest.mock,external/stdlib,,
+F-151,tests/test_dashboard_layout.py,LayoutTests.test_image_fullscreen_compatibility,31,import inspect,inspect,external/stdlib,,
+F-152,tests/test_dashboard_motion_ui.py,<module>,2,import ast,ast,external/stdlib,,
+F-152,tests/test_dashboard_motion_ui.py,<module>,3,import threading,threading,external/stdlib,,
+F-152,tests/test_dashboard_motion_ui.py,<module>,4,import unittest,unittest,external/stdlib,,
+F-152,tests/test_dashboard_motion_ui.py,<module>,5,from pathlib import Path,pathlib,external/stdlib,,
+F-152,tests/test_dashboard_motion_ui.py,<module>,6,from unittest.mock import Mock,unittest.mock,external/stdlib,,
+F-152,tests/test_dashboard_motion_ui.py,<module>,7,from robot_controller.adaptive_board_test import AdaptiveBoardTest,robot_controller.adaptive_board_test,local,F-093,robot_controller/adaptive_board_test.py
+F-153,tests/test_dashboard_presets.py,<module>,1,import ast,ast,external/stdlib,,
+F-153,tests/test_dashboard_presets.py,<module>,2,import json,json,external/stdlib,,
+F-153,tests/test_dashboard_presets.py,<module>,3,import unittest,unittest,external/stdlib,,
+F-153,tests/test_dashboard_presets.py,<module>,4,from pathlib import Path,pathlib,external/stdlib,,
+F-154,tests/test_game_cycle.py,<module>,1,import copy,copy,external/stdlib,,
+F-154,tests/test_game_cycle.py,<module>,2,import unittest,unittest,external/stdlib,,
+F-154,tests/test_game_cycle.py,<module>,3,from unittest.mock import Mock,unittest.mock,external/stdlib,,
+F-154,tests/test_game_cycle.py,<module>,4,"from robot_controller.game_cycle import decode_move, execute_game_move",robot_controller.game_cycle,local,F-103,robot_controller/game_cycle.py
+F-154,tests/test_game_cycle.py,<module>,4,"from robot_controller.game_cycle import decode_move, execute_game_move",robot_controller.game_cycle,local,F-103,robot_controller/game_cycle.py
+F-155,tests/test_gripper_session.py,<module>,1,import unittest,unittest,external/stdlib,,
+F-155,tests/test_gripper_session.py,<module>,2,from unittest.mock import Mock,unittest.mock,external/stdlib,,
+F-155,tests/test_gripper_session.py,<module>,3,from robot_controller.gripper_session import GripperSession,robot_controller.gripper_session,local,F-105,robot_controller/gripper_session.py
+F-155,tests/test_gripper_session.py,<module>,4,from susgrip_control import GripperController,susgrip_control,local,F-132,susgrip_control/__init__.py
+F-155,tests/test_gripper_session.py,<module>,5,from susgrip_control.controller import SimBus,susgrip_control.controller,local,F-133,susgrip_control/controller.py
+F-156,tests/test_hardware_cycle.py,<module>,1,import json,json,external/stdlib,,
+F-156,tests/test_hardware_cycle.py,<module>,2,import tempfile,tempfile,external/stdlib,,
+F-156,tests/test_hardware_cycle.py,<module>,3,import unittest,unittest,external/stdlib,,
+F-156,tests/test_hardware_cycle.py,<module>,4,from pathlib import Path,pathlib,external/stdlib,,
+F-156,tests/test_hardware_cycle.py,<module>,5,from threading import RLock,threading,external/stdlib,,
+F-156,tests/test_hardware_cycle.py,<module>,6,from contextlib import nullcontext,contextlib,external/stdlib,,
+F-156,tests/test_hardware_cycle.py,<module>,7,"from unittest.mock import Mock, patch",unittest.mock,external/stdlib,,
+F-156,tests/test_hardware_cycle.py,<module>,7,"from unittest.mock import Mock, patch",unittest.mock,external/stdlib,,
+F-156,tests/test_hardware_cycle.py,<module>,8,import numpy as np,numpy,external/stdlib,,
+F-156,tests/test_hardware_cycle.py,<module>,9,from robot_controller.hardware_cycle import HardwareCycle,robot_controller.hardware_cycle,local,F-106,robot_controller/hardware_cycle.py
+F-156,tests/test_hardware_cycle.py,<module>,10,from robot_controller.motion_cycle import Leg,robot_controller.motion_cycle,local,F-109,robot_controller/motion_cycle.py
+F-156,tests/test_hardware_cycle.py,<module>,11,from robot_controller.cycle_preview import LEG_NAMES,robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-156,tests/test_hardware_cycle.py,<module>,12,from robot_controller.grasp_verification import simulated_feedback,robot_controller.grasp_verification,local,F-104,robot_controller/grasp_verification.py
+F-157,tests/test_hardware_cycle_dashboard.py,<module>,1,import ast,ast,external/stdlib,,
+F-157,tests/test_hardware_cycle_dashboard.py,<module>,2,import threading,threading,external/stdlib,,
+F-157,tests/test_hardware_cycle_dashboard.py,<module>,3,import unittest,unittest,external/stdlib,,
+F-157,tests/test_hardware_cycle_dashboard.py,<module>,4,from pathlib import Path,pathlib,external/stdlib,,
+F-157,tests/test_hardware_cycle_dashboard.py,<module>,5,from unittest.mock import Mock,unittest.mock,external/stdlib,,
+F-158,tests/test_live_grasp_evidence.py,<module>,1,"import json, tempfile, unittest",json,external/stdlib,,
+F-158,tests/test_live_grasp_evidence.py,<module>,1,"import json, tempfile, unittest",tempfile,external/stdlib,,
+F-158,tests/test_live_grasp_evidence.py,<module>,1,"import json, tempfile, unittest",unittest,external/stdlib,,
+F-158,tests/test_live_grasp_evidence.py,<module>,2,from contextlib import nullcontext,contextlib,external/stdlib,,
+F-158,tests/test_live_grasp_evidence.py,<module>,3,from pathlib import Path,pathlib,external/stdlib,,
+F-158,tests/test_live_grasp_evidence.py,<module>,4,"from unittest.mock import Mock, patch",unittest.mock,external/stdlib,,
+F-158,tests/test_live_grasp_evidence.py,<module>,4,"from unittest.mock import Mock, patch",unittest.mock,external/stdlib,,
+F-158,tests/test_live_grasp_evidence.py,<module>,5,import numpy as np,numpy,external/stdlib,,
+F-158,tests/test_live_grasp_evidence.py,<module>,6,from robot_controller.live_grasp_evidence import capture,robot_controller.live_grasp_evidence,local,F-107,robot_controller/live_grasp_evidence.py
+F-158,tests/test_live_grasp_evidence.py,<module>,7,from robot_controller.grasp_verification import simulated_feedback,robot_controller.grasp_verification,local,F-104,robot_controller/grasp_verification.py
+F-158,tests/test_live_grasp_evidence.py,<module>,8,from vision.contact_reference import fit_contact_reference,vision.contact_reference,local,F-182,vision/contact_reference.py
+F-159,tests/test_live_telemetry.py,<module>,1,import unittest,unittest,external/stdlib,,
+F-159,tests/test_live_telemetry.py,<module>,2,from unittest.mock import patch,unittest.mock,external/stdlib,,
+F-159,tests/test_live_telemetry.py,<module>,3,from robot_controller.live_telemetry import LiveTelemetry,robot_controller.live_telemetry,local,F-108,robot_controller/live_telemetry.py
+F-159,tests/test_live_telemetry.py,<module>,4,"from robot_controller.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_CHOICES",robot_controller.adaptive_board_test,local,F-093,robot_controller/adaptive_board_test.py
+F-159,tests/test_live_telemetry.py,<module>,4,"from robot_controller.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_CHOICES",robot_controller.adaptive_board_test,local,F-093,robot_controller/adaptive_board_test.py
+F-159,tests/test_live_telemetry.py,<module>,4,"from robot_controller.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_CHOICES",robot_controller.adaptive_board_test,local,F-093,robot_controller/adaptive_board_test.py
+F-160,tests/test_manual_lock.py,<module>,2,import ast,ast,external/stdlib,,
+F-160,tests/test_manual_lock.py,<module>,3,import tempfile,tempfile,external/stdlib,,
+F-160,tests/test_manual_lock.py,<module>,4,import unittest,unittest,external/stdlib,,
+F-160,tests/test_manual_lock.py,<module>,5,from pathlib import Path,pathlib,external/stdlib,,
+F-160,tests/test_manual_lock.py,<module>,6,import numpy as np,numpy,external/stdlib,,
+F-160,tests/test_manual_lock.py,<module>,7,from vision.fixed_camera import FixedCamera,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-161,tests/test_motion_config_diagnostic.py,<module>,1,import unittest,unittest,external/stdlib,,
+F-161,tests/test_motion_config_diagnostic.py,<module>,2,from robot_controller import test_a0_motion as m,robot_controller.test_a0_motion,local,F-120,robot_controller/test_a0_motion.py
+F-162,tests/test_offline_planner.py,<module>,1,"import copy, json, unittest",copy,external/stdlib,,
+F-162,tests/test_offline_planner.py,<module>,1,"import copy, json, unittest",json,external/stdlib,,
+F-162,tests/test_offline_planner.py,<module>,1,"import copy, json, unittest",unittest,external/stdlib,,
+F-162,tests/test_offline_planner.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-162,tests/test_offline_planner.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-162,tests/test_offline_planner.py,<module>,4,"from robot_controller.offline_planner import Planner, HOME, CELLS, pose_error, edge, segment_distance, load_candidates, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-162,tests/test_offline_planner.py,<module>,4,"from robot_controller.offline_planner import Planner, HOME, CELLS, pose_error, edge, segment_distance, load_candidates, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-162,tests/test_offline_planner.py,<module>,4,"from robot_controller.offline_planner import Planner, HOME, CELLS, pose_error, edge, segment_distance, load_candidates, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-162,tests/test_offline_planner.py,<module>,4,"from robot_controller.offline_planner import Planner, HOME, CELLS, pose_error, edge, segment_distance, load_candidates, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-162,tests/test_offline_planner.py,<module>,4,"from robot_controller.offline_planner import Planner, HOME, CELLS, pose_error, edge, segment_distance, load_candidates, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-162,tests/test_offline_planner.py,<module>,4,"from robot_controller.offline_planner import Planner, HOME, CELLS, pose_error, edge, segment_distance, load_candidates, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-162,tests/test_offline_planner.py,<module>,4,"from robot_controller.offline_planner import Planner, HOME, CELLS, pose_error, edge, segment_distance, load_candidates, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-162,tests/test_offline_planner.py,<module>,4,"from robot_controller.offline_planner import Planner, HOME, CELLS, pose_error, edge, segment_distance, load_candidates, rrt_connect",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-162,tests/test_offline_planner.py,<module>,5,from robot_controller.planner_view import draw_route,robot_controller.planner_view,local,F-113,robot_controller/planner_view.py
+F-163,tests/test_pendant_preview.py,<module>,1,"import unittest, json",unittest,external/stdlib,,
+F-163,tests/test_pendant_preview.py,<module>,1,"import unittest, json",json,external/stdlib,,
+F-163,tests/test_pendant_preview.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-163,tests/test_pendant_preview.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-163,tests/test_pendant_preview.py,<module>,4,"from vision.pendant_preview import candidate_table, attach_pixels, MAPPINGS",vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-163,tests/test_pendant_preview.py,<module>,4,"from vision.pendant_preview import candidate_table, attach_pixels, MAPPINGS",vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-163,tests/test_pendant_preview.py,<module>,4,"from vision.pendant_preview import candidate_table, attach_pixels, MAPPINGS",vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-163,tests/test_pendant_preview.py,<module>,5,from vision.fixed_camera import matrix,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-164,tests/test_pick_place.py,<module>,1,"import tempfile, unittest, json",tempfile,external/stdlib,,
+F-164,tests/test_pick_place.py,<module>,1,"import tempfile, unittest, json",unittest,external/stdlib,,
+F-164,tests/test_pick_place.py,<module>,1,"import tempfile, unittest, json",json,external/stdlib,,
+F-164,tests/test_pick_place.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-164,tests/test_pick_place.py,<module>,3,from contextlib import nullcontext,contextlib,external/stdlib,,
+F-164,tests/test_pick_place.py,<module>,4,"from unittest.mock import Mock, patch",unittest.mock,external/stdlib,,
+F-164,tests/test_pick_place.py,<module>,4,"from unittest.mock import Mock, patch",unittest.mock,external/stdlib,,
+F-164,tests/test_pick_place.py,<module>,5,import numpy as np,numpy,external/stdlib,,
+F-164,tests/test_pick_place.py,<module>,6,from robot_controller.pick_place import PickPlace,robot_controller.pick_place,local,F-111,robot_controller/pick_place.py
+F-164,tests/test_pick_place.py,<module>,7,from robot_controller import motion_cycle as cycle,robot_controller.motion_cycle,local,F-109,robot_controller/motion_cycle.py
+F-164,tests/test_pick_place.py,PickPlaceTests.test_preview_never_moves_and_exact_low_pose,73,from robot_controller.cycle_preview import audit,robot_controller.cycle_preview,local,F-101,robot_controller/cycle_preview.py
+F-164,tests/test_pick_place.py,PickPlaceTests.test_alternate_transfer_is_preview_only,76,"from robot_controller.adaptive_motion import NativePlanner, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-164,tests/test_pick_place.py,PickPlaceTests.test_alternate_transfer_is_preview_only,76,"from robot_controller.adaptive_motion import NativePlanner, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-164,tests/test_pick_place.py,PickPlaceTests.test_missing_survey_native_query_only,89,from robot_controller.adaptive_motion import RouteRejected,robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-165,tests/test_precision_preview.py,<module>,1,"import unittest, tempfile",unittest,external/stdlib,,
+F-165,tests/test_precision_preview.py,<module>,1,"import unittest, tempfile",tempfile,external/stdlib,,
+F-165,tests/test_precision_preview.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-165,tests/test_precision_preview.py,<module>,3,"from unittest.mock import Mock, patch",unittest.mock,external/stdlib,,
+F-165,tests/test_precision_preview.py,<module>,3,"from unittest.mock import Mock, patch",unittest.mock,external/stdlib,,
+F-165,tests/test_precision_preview.py,<module>,4,from contextlib import nullcontext,contextlib,external/stdlib,,
+F-165,tests/test_precision_preview.py,<module>,5,import numpy as np,numpy,external/stdlib,,
+F-165,tests/test_precision_preview.py,<module>,6,"from robot_controller.precision_model import PrecisionModel, scene_from_snapshot, Piece, box_gap",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-165,tests/test_precision_preview.py,<module>,6,"from robot_controller.precision_model import PrecisionModel, scene_from_snapshot, Piece, box_gap",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-165,tests/test_precision_preview.py,<module>,6,"from robot_controller.precision_model import PrecisionModel, scene_from_snapshot, Piece, box_gap",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-165,tests/test_precision_preview.py,<module>,6,"from robot_controller.precision_model import PrecisionModel, scene_from_snapshot, Piece, box_gap",robot_controller.precision_model,local,F-114,robot_controller/precision_model.py
+F-165,tests/test_precision_preview.py,<module>,7,from robot_controller.precision_preview import PrecisionPreview,robot_controller.precision_preview,local,F-115,robot_controller/precision_preview.py
+F-165,tests/test_precision_preview.py,<module>,8,"from robot_controller.offline_planner import HOME, fk",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-165,tests/test_precision_preview.py,<module>,8,"from robot_controller.offline_planner import HOME, fk",robot_controller.offline_planner,local,F-110,robot_controller/offline_planner.py
+F-166,tests/test_project_datum.py,<module>,1,import unittest,unittest,external/stdlib,,
+F-166,tests/test_project_datum.py,<module>,2,"from vision.project_datum import project_datum, reference_z_mm",vision.project_datum,local,F-186,vision/project_datum.py
+F-166,tests/test_project_datum.py,<module>,2,"from vision.project_datum import project_datum, reference_z_mm",vision.project_datum,local,F-186,vision/project_datum.py
+F-166,tests/test_project_datum.py,<module>,3,from robot_controller.cycle_preflight import compare_contact_candidate,robot_controller.cycle_preflight,local,F-100,robot_controller/cycle_preflight.py
+F-167,tests/test_reachability.py,<module>,1,"import unittest, tempfile, shutil, json, csv",unittest,external/stdlib,,
+F-167,tests/test_reachability.py,<module>,1,"import unittest, tempfile, shutil, json, csv",tempfile,external/stdlib,,
+F-167,tests/test_reachability.py,<module>,1,"import unittest, tempfile, shutil, json, csv",shutil,external/stdlib,,
+F-167,tests/test_reachability.py,<module>,1,"import unittest, tempfile, shutil, json, csv",json,external/stdlib,,
+F-167,tests/test_reachability.py,<module>,1,"import unittest, tempfile, shutil, json, csv",csv,external/stdlib,,
+F-167,tests/test_reachability.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-167,tests/test_reachability.py,<module>,3,from contextlib import contextmanager,contextlib,external/stdlib,,
+F-167,tests/test_reachability.py,<module>,4,from unittest.mock import patch,unittest.mock,external/stdlib,,
+F-167,tests/test_reachability.py,<module>,5,import numpy as np,numpy,external/stdlib,,
+F-167,tests/test_reachability.py,<module>,6,from vision.fixed_camera import FixedCamera,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-167,tests/test_reachability.py,<module>,7,from vision.base_registration import BaseRegistration,vision.base_registration,local,F-181,vision/base_registration.py
+F-167,tests/test_reachability.py,<module>,8,from robot_controller.registration_hover import RegistrationHover,robot_controller.registration_hover,local,F-117,robot_controller/registration_hover.py
+F-167,tests/test_reachability.py,<module>,9,from robot_controller.board_test import BoardTest,robot_controller.board_test,local,F-098,robot_controller/board_test.py
+F-167,tests/test_reachability.py,<module>,10,"from robot_controller.reachability import ReachabilitySurvey, probe, HEIGHTS, motion",robot_controller.reachability,local,F-116,robot_controller/reachability.py
+F-167,tests/test_reachability.py,<module>,10,"from robot_controller.reachability import ReachabilitySurvey, probe, HEIGHTS, motion",robot_controller.reachability,local,F-116,robot_controller/reachability.py
+F-167,tests/test_reachability.py,<module>,10,"from robot_controller.reachability import ReachabilitySurvey, probe, HEIGHTS, motion",robot_controller.reachability,local,F-116,robot_controller/reachability.py
+F-167,tests/test_reachability.py,<module>,10,"from robot_controller.reachability import ReachabilitySurvey, probe, HEIGHTS, motion",robot_controller.reachability,local,F-116,robot_controller/reachability.py
+F-167,tests/test_reachability.py,<module>,11,from test_a0_commissioning import FakeControl,test_a0_commissioning,external/stdlib,,
+F-167,tests/test_reachability.py,SurveyTests.test_corner_revision_requires_new_survey,66,"from robot_controller.adaptive_motion import survey_for, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-167,tests/test_reachability.py,SurveyTests.test_corner_revision_requires_new_survey,66,"from robot_controller.adaptive_motion import survey_for, RouteRejected",robot_controller.adaptive_motion,local,F-095,robot_controller/adaptive_motion.py
+F-168,tests/test_rectangle_mapping.py,<module>,1,"import json, tempfile, unittest, shutil",json,external/stdlib,,
+F-168,tests/test_rectangle_mapping.py,<module>,1,"import json, tempfile, unittest, shutil",tempfile,external/stdlib,,
+F-168,tests/test_rectangle_mapping.py,<module>,1,"import json, tempfile, unittest, shutil",unittest,external/stdlib,,
+F-168,tests/test_rectangle_mapping.py,<module>,1,"import json, tempfile, unittest, shutil",shutil,external/stdlib,,
+F-168,tests/test_rectangle_mapping.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-168,tests/test_rectangle_mapping.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-168,tests/test_rectangle_mapping.py,<module>,4,"from vision.fixed_camera import FixedCamera, CORNERS, transform",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-168,tests/test_rectangle_mapping.py,<module>,4,"from vision.fixed_camera import FixedCamera, CORNERS, transform",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-168,tests/test_rectangle_mapping.py,<module>,4,"from vision.fixed_camera import FixedCamera, CORNERS, transform",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-168,tests/test_rectangle_mapping.py,<module>,5,"from vision.pendant_preview import candidate_table, MAPPINGS, fit_rectangle",vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-168,tests/test_rectangle_mapping.py,<module>,5,"from vision.pendant_preview import candidate_table, MAPPINGS, fit_rectangle",vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-168,tests/test_rectangle_mapping.py,<module>,5,"from vision.pendant_preview import candidate_table, MAPPINGS, fit_rectangle",vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-168,tests/test_rectangle_mapping.py,<module>,6,"from vision.base_registration import BaseRegistration, fingerprint",vision.base_registration,local,F-181,vision/base_registration.py
+F-168,tests/test_rectangle_mapping.py,<module>,6,"from vision.base_registration import BaseRegistration, fingerprint",vision.base_registration,local,F-181,vision/base_registration.py
+F-168,tests/test_rectangle_mapping.py,<module>,7,from vision.yolo_detector import PieceDetection,vision.yolo_detector,local,F-188,vision/yolo_detector.py
+F-169,tests/test_registration_hover.py,<module>,1,"import json, tempfile, unittest, shutil",json,external/stdlib,,
+F-169,tests/test_registration_hover.py,<module>,1,"import json, tempfile, unittest, shutil",tempfile,external/stdlib,,
+F-169,tests/test_registration_hover.py,<module>,1,"import json, tempfile, unittest, shutil",unittest,external/stdlib,,
+F-169,tests/test_registration_hover.py,<module>,1,"import json, tempfile, unittest, shutil",shutil,external/stdlib,,
+F-169,tests/test_registration_hover.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-169,tests/test_registration_hover.py,<module>,3,from contextlib import contextmanager,contextlib,external/stdlib,,
+F-169,tests/test_registration_hover.py,<module>,4,from unittest.mock import patch,unittest.mock,external/stdlib,,
+F-169,tests/test_registration_hover.py,<module>,5,import numpy as np,numpy,external/stdlib,,
+F-169,tests/test_registration_hover.py,<module>,6,from vision.fixed_camera import FixedCamera,vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-169,tests/test_registration_hover.py,<module>,7,from vision.base_registration import BaseRegistration,vision.base_registration,local,F-181,vision/base_registration.py
+F-169,tests/test_registration_hover.py,<module>,8,"from robot_controller.registration_hover import RegistrationHover, candidate",robot_controller.registration_hover,local,F-117,robot_controller/registration_hover.py
+F-169,tests/test_registration_hover.py,<module>,8,"from robot_controller.registration_hover import RegistrationHover, candidate",robot_controller.registration_hover,local,F-117,robot_controller/registration_hover.py
+F-169,tests/test_registration_hover.py,<module>,9,"from robot_controller import ur3e_driver as motion, cartesian_motion, motion_settings",robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-169,tests/test_registration_hover.py,<module>,9,"from robot_controller import ur3e_driver as motion, cartesian_motion, motion_settings",robot_controller.cartesian_motion,local,F-189,robot_controller/cartesian_motion.py
+F-169,tests/test_registration_hover.py,<module>,9,"from robot_controller import ur3e_driver as motion, cartesian_motion, motion_settings",robot_controller.motion_settings,local,F-192,robot_controller/motion_settings.py
+F-169,tests/test_registration_hover.py,<module>,10,from test_a0_commissioning import FakeControl,test_a0_commissioning,external/stdlib,,
+F-169,tests/test_registration_hover.py,Tests.test_speed_one_reaches_native_moveL,155,from unittest.mock import Mock,unittest.mock,external/stdlib,,
+F-170,tests/test_robot_controller.py,<module>,1,import unittest,unittest,external/stdlib,,
+F-170,tests/test_robot_controller.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-170,tests/test_robot_controller.py,<module>,4,from robot_controller.board_geometry import BoardGeometry,robot_controller.board_geometry,local,F-097,robot_controller/board_geometry.py
+F-170,tests/test_robot_controller.py,<module>,5,from robot_controller.ur3e_rtde_adapter import UR3eRTDEAdapter,robot_controller.ur3e_rtde_adapter,local,F-121,robot_controller/ur3e_rtde_adapter.py
+F-171,tests/test_susgrip_driver.py,<module>,1,"import unittest, struct",unittest,external/stdlib,,
+F-171,tests/test_susgrip_driver.py,<module>,1,"import unittest, struct",struct,external/stdlib,,
+F-171,tests/test_susgrip_driver.py,<module>,2,"from susgrip_control import GripperController, decode, ProtocolError",susgrip_control,local,F-132,susgrip_control/__init__.py
+F-171,tests/test_susgrip_driver.py,<module>,2,"from susgrip_control import GripperController, decode, ProtocolError",susgrip_control,local,F-132,susgrip_control/__init__.py
+F-171,tests/test_susgrip_driver.py,<module>,2,"from susgrip_control import GripperController, decode, ProtocolError",susgrip_control,local,F-132,susgrip_control/__init__.py
+F-171,tests/test_susgrip_driver.py,<module>,3,from susgrip_control.controller import SimBus,susgrip_control.controller,local,F-133,susgrip_control/controller.py
+F-171,tests/test_susgrip_driver.py,<module>,4,"from susgrip_control.rtu import RTU, frame, crc16",susgrip_control.rtu,local,F-134,susgrip_control/rtu.py
+F-171,tests/test_susgrip_driver.py,<module>,4,"from susgrip_control.rtu import RTU, frame, crc16",susgrip_control.rtu,local,F-134,susgrip_control/rtu.py
+F-171,tests/test_susgrip_driver.py,<module>,4,"from susgrip_control.rtu import RTU, frame, crc16",susgrip_control.rtu,local,F-134,susgrip_control/rtu.py
+F-195,tests/test_t02_core_boundaries.py,<module>,2,import ast,ast,external/stdlib,,
+F-195,tests/test_t02_core_boundaries.py,<module>,3,import sys,sys,external/stdlib,,
+F-195,tests/test_t02_core_boundaries.py,<module>,4,import unittest,unittest,external/stdlib,,
+F-195,tests/test_t02_core_boundaries.py,<module>,5,from pathlib import Path,pathlib,external/stdlib,,
+F-195,tests/test_t02_core_boundaries.py,<module>,6,from types import ModuleType,types,external/stdlib,,
+F-195,tests/test_t02_core_boundaries.py,<module>,7,"from unittest.mock import Mock, patch",unittest.mock,external/stdlib,,
+F-195,tests/test_t02_core_boundaries.py,<module>,7,"from unittest.mock import Mock, patch",unittest.mock,external/stdlib,,
+F-195,tests/test_t02_core_boundaries.py,<module>,8,import numpy as np,numpy,external/stdlib,,
+F-195,tests/test_t02_core_boundaries.py,<module>,9,from robot_controller import ur3e_driver as driver,robot_controller.ur3e_driver,local,F-194,robot_controller/ur3e_driver.py
+F-195,tests/test_t02_core_boundaries.py,<module>,10,"from robot_controller.pose_math import vec, angle, arrived",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-195,tests/test_t02_core_boundaries.py,<module>,10,"from robot_controller.pose_math import vec, angle, arrived",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-195,tests/test_t02_core_boundaries.py,<module>,10,"from robot_controller.pose_math import vec, angle, arrived",robot_controller.pose_math,local,F-193,robot_controller/pose_math.py
+F-195,tests/test_t02_core_boundaries.py,<module>,11,from robot_controller.registration_hover import RegistrationHover,robot_controller.registration_hover,local,F-117,robot_controller/registration_hover.py
+F-172,tests/test_temporal_stabilizer.py,<module>,1,import unittest,unittest,external/stdlib,,
+F-172,tests/test_temporal_stabilizer.py,<module>,3,"from vision.temporal_stabilizer import TemporalBoardStabilizer, UNKNOWN",vision.temporal_stabilizer,local,F-187,vision/temporal_stabilizer.py
+F-172,tests/test_temporal_stabilizer.py,<module>,3,"from vision.temporal_stabilizer import TemporalBoardStabilizer, UNKNOWN",vision.temporal_stabilizer,local,F-187,vision/temporal_stabilizer.py
+F-173,tests/test_uploaded_yolo_model_map.py,<module>,1,import unittest,unittest,external/stdlib,,
+F-173,tests/test_uploaded_yolo_model_map.py,<module>,2,"from vision.yolo_detector import PieceDetection, MODEL_CLASS_TO_PIECE_CODE",vision.yolo_detector,local,F-188,vision/yolo_detector.py
+F-173,tests/test_uploaded_yolo_model_map.py,<module>,2,"from vision.yolo_detector import PieceDetection, MODEL_CLASS_TO_PIECE_CODE",vision.yolo_detector,local,F-188,vision/yolo_detector.py
+F-174,tests/test_v7_fixed_camera.py,<module>,1,"import tempfile, unittest",tempfile,external/stdlib,,
+F-174,tests/test_v7_fixed_camera.py,<module>,1,"import tempfile, unittest",unittest,external/stdlib,,
+F-174,tests/test_v7_fixed_camera.py,<module>,2,from pathlib import Path,pathlib,external/stdlib,,
+F-174,tests/test_v7_fixed_camera.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-174,tests/test_v7_fixed_camera.py,<module>,4,"from vision.fixed_camera import FixedCamera, matrix, grid_pixels, transform, rc, FIT, CHECK, CORNERS, assess",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-174,tests/test_v7_fixed_camera.py,<module>,4,"from vision.fixed_camera import FixedCamera, matrix, grid_pixels, transform, rc, FIT, CHECK, CORNERS, assess",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-174,tests/test_v7_fixed_camera.py,<module>,4,"from vision.fixed_camera import FixedCamera, matrix, grid_pixels, transform, rc, FIT, CHECK, CORNERS, assess",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-174,tests/test_v7_fixed_camera.py,<module>,4,"from vision.fixed_camera import FixedCamera, matrix, grid_pixels, transform, rc, FIT, CHECK, CORNERS, assess",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-174,tests/test_v7_fixed_camera.py,<module>,4,"from vision.fixed_camera import FixedCamera, matrix, grid_pixels, transform, rc, FIT, CHECK, CORNERS, assess",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-174,tests/test_v7_fixed_camera.py,<module>,4,"from vision.fixed_camera import FixedCamera, matrix, grid_pixels, transform, rc, FIT, CHECK, CORNERS, assess",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-174,tests/test_v7_fixed_camera.py,<module>,4,"from vision.fixed_camera import FixedCamera, matrix, grid_pixels, transform, rc, FIT, CHECK, CORNERS, assess",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-174,tests/test_v7_fixed_camera.py,<module>,4,"from vision.fixed_camera import FixedCamera, matrix, grid_pixels, transform, rc, FIT, CHECK, CORNERS, assess",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-174,tests/test_v7_fixed_camera.py,<module>,4,"from vision.fixed_camera import FixedCamera, matrix, grid_pixels, transform, rc, FIT, CHECK, CORNERS, assess",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-174,tests/test_v7_fixed_camera.py,<module>,5,from vision.yolo_detector import PieceDetection,vision.yolo_detector,local,F-188,vision/yolo_detector.py
+F-174,tests/test_v7_fixed_camera.py,V7Test.test_export_and_reload,39,import json,json,external/stdlib,,
+F-175,tests/test_v7_perspective_preview.py,<module>,2,import ast,ast,external/stdlib,,
+F-175,tests/test_v7_perspective_preview.py,<module>,3,from pathlib import Path,pathlib,external/stdlib,,
+F-175,tests/test_v7_perspective_preview.py,<module>,4,import tempfile,tempfile,external/stdlib,,
+F-175,tests/test_v7_perspective_preview.py,<module>,5,import time,time,external/stdlib,,
+F-175,tests/test_v7_perspective_preview.py,<module>,6,import unittest,unittest,external/stdlib,,
+F-175,tests/test_v7_perspective_preview.py,<module>,7,from unittest.mock import Mock,unittest.mock,external/stdlib,,
+F-175,tests/test_v7_perspective_preview.py,<module>,8,import cv2,cv2,external/stdlib,,
+F-175,tests/test_v7_perspective_preview.py,<module>,9,import numpy as np,numpy,external/stdlib,,
+F-175,tests/test_v7_perspective_preview.py,<module>,10,from core.helper_4_kpt import extract_chessboard,core.helper_4_kpt,local,F-049,core/helper_4_kpt.py
+F-175,tests/test_v7_perspective_preview.py,<module>,11,from vision.a0_focus import highlight_a0,vision.a0_focus,local,F-180,vision/a0_focus.py
+F-175,tests/test_v7_perspective_preview.py,<module>,12,"from vision.fixed_camera import FixedCamera, CORNERS, CELLS, grid_pixels, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-175,tests/test_v7_perspective_preview.py,<module>,12,"from vision.fixed_camera import FixedCamera, CORNERS, CELLS, grid_pixels, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-175,tests/test_v7_perspective_preview.py,<module>,12,"from vision.fixed_camera import FixedCamera, CORNERS, CELLS, grid_pixels, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-175,tests/test_v7_perspective_preview.py,<module>,12,"from vision.fixed_camera import FixedCamera, CORNERS, CELLS, grid_pixels, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-175,tests/test_v7_perspective_preview.py,<module>,12,"from vision.fixed_camera import FixedCamera, CORNERS, CELLS, grid_pixels, matrix",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-176,tests/test_v7_pose_occlusion.py,<module>,2,import ast,ast,external/stdlib,,
+F-176,tests/test_v7_pose_occlusion.py,<module>,3,import sys,sys,external/stdlib,,
+F-176,tests/test_v7_pose_occlusion.py,<module>,4,import tempfile,tempfile,external/stdlib,,
+F-176,tests/test_v7_pose_occlusion.py,<module>,5,import threading,threading,external/stdlib,,
+F-176,tests/test_v7_pose_occlusion.py,<module>,6,import time,time,external/stdlib,,
+F-176,tests/test_v7_pose_occlusion.py,<module>,7,import types,types,external/stdlib,,
+F-176,tests/test_v7_pose_occlusion.py,<module>,8,import unittest,unittest,external/stdlib,,
+F-176,tests/test_v7_pose_occlusion.py,<module>,9,from pathlib import Path,pathlib,external/stdlib,,
+F-176,tests/test_v7_pose_occlusion.py,<module>,10,"from unittest.mock import Mock, patch",unittest.mock,external/stdlib,,
+F-176,tests/test_v7_pose_occlusion.py,<module>,10,"from unittest.mock import Mock, patch",unittest.mock,external/stdlib,,
+F-176,tests/test_v7_pose_occlusion.py,<module>,11,import numpy as np,numpy,external/stdlib,,
+F-176,tests/test_v7_pose_occlusion.py,<module>,12,import yaml,yaml,external/stdlib,,
+F-176,tests/test_v7_pose_occlusion.py,<module>,13,"from vision.fixed_camera import FixedCamera, FIT, CHECK, rc",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-176,tests/test_v7_pose_occlusion.py,<module>,13,"from vision.fixed_camera import FixedCamera, FIT, CHECK, rc",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-176,tests/test_v7_pose_occlusion.py,<module>,13,"from vision.fixed_camera import FixedCamera, FIT, CHECK, rc",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-176,tests/test_v7_pose_occlusion.py,<module>,13,"from vision.fixed_camera import FixedCamera, FIT, CHECK, rc",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-180,vision/a0_focus.py,<module>,2,import cv2,cv2,external/stdlib,,
+F-180,vision/a0_focus.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-181,vision/base_registration.py,<module>,2,import csv,csv,external/stdlib,,
+F-181,vision/base_registration.py,<module>,3,import hashlib,hashlib,external/stdlib,,
+F-181,vision/base_registration.py,<module>,4,import json,json,external/stdlib,,
+F-181,vision/base_registration.py,<module>,5,import numpy as np,numpy,external/stdlib,,
+F-181,vision/base_registration.py,<module>,6,import cv2,cv2,external/stdlib,,
+F-181,vision/base_registration.py,<module>,7,import yaml,yaml,external/stdlib,,
+F-181,vision/base_registration.py,<module>,8,from pathlib import Path,pathlib,external/stdlib,,
+F-181,vision/base_registration.py,<module>,9,"from vision.fixed_camera import atomic_json, CELLS, CORNERS, transform, matrix, rc",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-181,vision/base_registration.py,<module>,9,"from vision.fixed_camera import atomic_json, CELLS, CORNERS, transform, matrix, rc",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-181,vision/base_registration.py,<module>,9,"from vision.fixed_camera import atomic_json, CELLS, CORNERS, transform, matrix, rc",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-181,vision/base_registration.py,<module>,9,"from vision.fixed_camera import atomic_json, CELLS, CORNERS, transform, matrix, rc",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-181,vision/base_registration.py,<module>,9,"from vision.fixed_camera import atomic_json, CELLS, CORNERS, transform, matrix, rc",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-181,vision/base_registration.py,<module>,9,"from vision.fixed_camera import atomic_json, CELLS, CORNERS, transform, matrix, rc",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-181,vision/base_registration.py,<module>,10,"from vision.contact_reference import fit_contact_reference, contact_z_mm",vision.contact_reference,local,F-182,vision/contact_reference.py
+F-181,vision/base_registration.py,<module>,10,"from vision.contact_reference import fit_contact_reference, contact_z_mm",vision.contact_reference,local,F-182,vision/contact_reference.py
+F-181,vision/base_registration.py,<module>,11,from vision.project_datum import project_datum,vision.project_datum,local,F-186,vision/project_datum.py
+F-181,vision/base_registration.py,<module>,12,"from vision.pendant_preview import candidate_table, attach_pixels, MAPPINGS, fit_rectangle",vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-181,vision/base_registration.py,<module>,12,"from vision.pendant_preview import candidate_table, attach_pixels, MAPPINGS, fit_rectangle",vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-181,vision/base_registration.py,<module>,12,"from vision.pendant_preview import candidate_table, attach_pixels, MAPPINGS, fit_rectangle",vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-181,vision/base_registration.py,<module>,12,"from vision.pendant_preview import candidate_table, attach_pixels, MAPPINGS, fit_rectangle",vision.pendant_preview,local,F-185,vision/pendant_preview.py
+F-182,vision/contact_reference.py,<module>,2,import numpy as np,numpy,external/stdlib,,
+F-183,vision/dashboard_camera.py,<module>,2,import time,time,external/stdlib,,
+F-183,vision/dashboard_camera.py,<module>,3,import numpy as np,numpy,external/stdlib,,
+F-183,vision/dashboard_camera.py,<module>,4,"from vision.a0_focus import highlight_a0, locked_diagram",vision.a0_focus,local,F-180,vision/a0_focus.py
+F-183,vision/dashboard_camera.py,<module>,4,"from vision.a0_focus import highlight_a0, locked_diagram",vision.a0_focus,local,F-180,vision/a0_focus.py
+F-184,vision/fixed_camera.py,<module>,4,from __future__ import annotations,__future__,external/stdlib,,
+F-184,vision/fixed_camera.py,<module>,5,"import json, time, csv, uuid",json,external/stdlib,,
+F-184,vision/fixed_camera.py,<module>,5,"import json, time, csv, uuid",time,external/stdlib,,
+F-184,vision/fixed_camera.py,<module>,5,"import json, time, csv, uuid",csv,external/stdlib,,
+F-184,vision/fixed_camera.py,<module>,5,"import json, time, csv, uuid",uuid,external/stdlib,,
+F-184,vision/fixed_camera.py,<module>,6,from pathlib import Path,pathlib,external/stdlib,,
+F-184,vision/fixed_camera.py,<module>,7,from collections import deque,collections,external/stdlib,,
+F-184,vision/fixed_camera.py,<module>,8,import cv2,cv2,external/stdlib,,
+F-184,vision/fixed_camera.py,<module>,9,import numpy as np,numpy,external/stdlib,,
+F-184,vision/fixed_camera.py,<module>,10,from robot_controller.board_geometry import BoardGeometry,robot_controller.board_geometry,local,F-097,robot_controller/board_geometry.py
+F-185,vision/pendant_preview.py,<module>,4,import numpy as np,numpy,external/stdlib,,
+F-185,vision/pendant_preview.py,<module>,5,import cv2,cv2,external/stdlib,,
+F-185,vision/pendant_preview.py,<module>,6,"from vision.fixed_camera import CORNERS, CELLS, rc, grid_pixels",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-185,vision/pendant_preview.py,<module>,6,"from vision.fixed_camera import CORNERS, CELLS, rc, grid_pixels",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-185,vision/pendant_preview.py,<module>,6,"from vision.fixed_camera import CORNERS, CELLS, rc, grid_pixels",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-185,vision/pendant_preview.py,<module>,6,"from vision.fixed_camera import CORNERS, CELLS, rc, grid_pixels",vision.fixed_camera,local,F-184,vision/fixed_camera.py
+F-186,vision/project_datum.py,<module>,2,import json,json,external/stdlib,,
+F-186,vision/project_datum.py,<module>,3,import math,math,external/stdlib,,
+F-186,vision/project_datum.py,<module>,4,from pathlib import Path,pathlib,external/stdlib,,
+F-187,vision/temporal_stabilizer.py,<module>,11,"from collections import Counter, deque",collections,external/stdlib,,
+F-187,vision/temporal_stabilizer.py,<module>,11,"from collections import Counter, deque",collections,external/stdlib,,
+F-187,vision/temporal_stabilizer.py,<module>,12,import json,json,external/stdlib,,
+F-187,vision/temporal_stabilizer.py,<module>,13,import time,time,external/stdlib,,
+F-187,vision/temporal_stabilizer.py,<module>,14,"from typing import Any, Optional",typing,external/stdlib,,
+F-187,vision/temporal_stabilizer.py,<module>,14,"from typing import Any, Optional",typing,external/stdlib,,
+F-188,vision/yolo_detector.py,<module>,7,from __future__ import annotations,__future__,external/stdlib,,
+F-188,vision/yolo_detector.py,<module>,8,from dataclasses import dataclass,dataclasses,external/stdlib,,
+F-188,vision/yolo_detector.py,<module>,9,from pathlib import Path,pathlib,external/stdlib,,
+F-188,vision/yolo_detector.py,<module>,10,from typing import Iterable,typing,external/stdlib,,
+F-188,vision/yolo_detector.py,YoloPieceDetector.__init__,62,from ultralytics import YOLO,ultralytics,external/stdlib,,

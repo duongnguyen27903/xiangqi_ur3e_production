@@ -1,0 +1,35 @@
+# ARCHITECTURE — C01–C14
+
+Bảng trách nhiệm từ tracker T02 accepted. Các đường dẫn đích là đề xuất, không phải code đã triển khai. T02 tách 6 module nhưng chưa tách toàn bộ test, camera, cấu hình và lập tuyến.
+
+| ID | Thành phần | Đích đề xuất | Trách nhiệm | Ranh giới | Ticket |
+| --- | --- | --- | --- | --- | --- |
+| C01 | Điều khiển UR3e | Hiện tại: robot_controller/ur3e_driver.py; đích: robot/ur3e_driver.py | Kết nối, trạng thái, TCP, Dashboard | Không lập tuyến hoặc gọi UI | T02 |
+| C02 | Tay gắp | robot/gripper_driver.py | Kết nối, lệnh và phản hồi SUSGRIP | Không tự quyết định nước đi | T03 |
+| C03 | Tài nguyên và trạng thái | robot/resource_manager.py | Quyền tác vụ, khóa, lỗi, hủy | Không thay thế interlock phần cứng | T03 |
+| C04 | Hiệu chuẩn và cấu hình | calibration/ | Registration, Home, TCP, mẫu gắp, nguồn dữ liệu | Không thực thi motion khi nạp dữ liệu | T04 |
+| C05 | Hình học và động học | planning/geometry.py; kinematics.py | Pose, IK, mô hình robot/quân | Không cấp quyền motion | T05 |
+| C06 | Lập tuyến | planning/planner.py | RoutePlan và thuật toán lựa chọn tuyến | Preview không có quyền thực thi | T06 |
+| C07 | Thực thi motion | Hiện tại: robot_controller/cartesian_motion.py; motion_cycle.py; đích: robot/motion_executor.py | Thực thi từng Leg, kiểm tra đến đích, dừng | Không tự cấp quyền hoặc đổi tuyến | T02; T06 |
+| C08 | An toàn và cấp tuyến | safety/; planning/route_authority.py | Preflight, route authority, kiểm tra môi trường | Không tự nghiệm thu; thiếu bằng chứng thì chặn | T07; T12 |
+| C09 | Nhận dạng/camera | vision/service.py | Ảnh, nhận dạng, snapshot có thời gian | Không nắm khóa điều khiển suốt chu trình | T08 |
+| C10 | Gắp–đặt | pick_place/service.py; cycle.py | Điều phối request, xác minh gắp/đặt, kết quả | Không phụ thuộc game, UI, test | T09 |
+| C11 | Game và giao thức | game/; server/ | Nước đi, phiên game, revision và kết quả | Không trực tiếp điều khiển driver | T10 |
+| C12 | Giao diện/khởi động | ui/; main.py | Hiển thị, gửi request, composition root | Không chứa thuật toán hay cấp quyền motion | T11 |
+| C13 | Kiểm thử/nghiệm thu | tests/; tools/ | Kiểm thử lõi, mô phỏng, hiệu chuẩn hỗ trợ | Không là phụ thuộc runtime | T02; T13 |
+| C14 | Dữ liệu và tài nguyên | config/; data/; models/; onnx/ | Cấu hình, dữ liệu đo, model và cache | Không dùng báo cáo cũ như dữ liệu hiện hành | T04; T13 |
+
+## Chiều phụ thuộc mục tiêu
+
+UI/Game → PickPlaceService → planning, safety, geometry, vision, resource manager → driver/data. Kiểm thử sử dụng lõi; lõi không import test hoặc UI. C03 điều phối quyền, C01/C02 chỉ giao tiếp thiết bị. T03 không thay đổi thuật toán lập quỹ đạo hoặc thông số vật lý.
+
+## Luồng gọi
+
+| ID | Luồng | Chuỗi gọi | Vị trí source | Vấn đề | Ticket |
+| --- | --- | --- | --- | --- | --- |
+| L01 | Manual gắp–đặt | app → HardwareCycle.run → authority.prepare → motion_cycle.execute / grip.move; PickPlace.driver → UR3eDriver | app.py:1018–1038; hardware_cycle.py:33–155 | Chặn nếu authority=None | T07; T09 |
+| L02 | Game thật | SupervisedGameBridge.execute → self.cycle.run; game_cycle.py xử lý request | supervised_game.py:207–248; game_cycle.py:61 | Chung HardwareCycle nhưng còn kiểm tra riêng | T10 |
+| L03 | Preview | PickPlace.preview → NativePlanner / ProxyModel / AlternativePlanner | pick_place.py:106+; imports:12–16 | Chỉ truy vấn, không phải quyền chạy | T06 |
+| L04 | Camera | detect_frame → work_lock → nhận dạng/cập nhật | app.py:310–312 | Chờ khóa trong hardware cycle | T08 |
+| L05 | Test/hiệu chuẩn | RegistrationHover → UR3eDriver / hover_config / hover_route / cartesian_motion; A0 CLI dùng chung lõi | robot_controller/registration_hover.py; test_a0_motion.py; ur3e_driver.py | Lõi tách khỏi A0; công cụ hiệu chuẩn vẫn giữ workflow riêng | T02; T04 |
+| L06 | Startup | run_all/setup_once → kiểm fixtures → app và server | run_all.bat:11–12; setup_once.bat:12–13 | Fixtures là điều kiện khởi động | T11 |

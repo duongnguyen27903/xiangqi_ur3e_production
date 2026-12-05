@@ -1,0 +1,22 @@
+# D10 — Quy tắc rà soát điều kiện chặn vận hành
+
+Ngày: 2026-12-05 | Liên quan: T03, T04, T06, T07, T08, T09, T12 | Trạng thái: ghi nhận yêu cầu, chờ rà soát/triển khai.
+
+Yêu cầu A Đông: loại bỏ điều kiện chặn tự đặt không có căn cứ từ thiết bị hoặc nhà sản xuất. Setup chỉ cài đặt/cấu hình; test do bên phát triển quản lý riêng (D09).
+
+Nguyên tắc triển khai: giữ chức năng an toàn của thiết bị, các điều kiện có căn cứ từ đánh giá rủi ro ứng dụng, và tính hợp lệ của tác vụ; bỏ điều kiện chỉ phục vụ kiểm thử, báo cáo, trạng thái UI hoặc quy trình cũ khi không còn cần thiết. Không coi cờ phần mềm là chức năng an toàn được chứng nhận. Không tự động cấp phép chuyển động chỉ vì robot READY. Điều kiện chưa rõ căn cứ giữ nguyên cho đến khi được đánh giá.
+
+| ID | Vị trí | Xử lý dự kiến | Ticket |
+|---|---|---|---|
+| B01 | setup_once.bat, run_all.bat | Không chạy test/đòi fixture; đã tách trong T02 | T02/D09 |
+| B02 | gripper_session.py:blocks_arm; pick_place.py:preview | Tách kết nối khỏi quyền sở hữu thiết bị; thay khóa blanket bằng cơ chế điều phối có xác minh; chưa sửa | T03 |
+| B03 | supervised_game.py:blockers; config/ur3e_real.yaml | Rà soát cờ enable_motion, tcp_payload_verified, collision_review_verified; thay kiểm tra trùng lặp bằng dữ liệu và kiểm tra có căn cứ, không bỏ xác minh vật lý | T04/T07 |
+| B04 | hardware_cycle.py:run; supervised_game.py:blockers | Thiếu authority là thiếu nhà cung cấp tuyến hợp lệ, không chỉ là cờ. Hoàn thiện bộ lập/cấp tuyến và xác minh ứng dụng, không nối preview trực tiếp sang executor | T06/T07/T12 |
+| B05 | hardware_cycle.py:run; gripper_session.py:move | Rà soát confirmed/publishing để phân tách quyền tác vụ khỏi trạng thái UI/game, giữ xác nhận cần thiết và loại trừ lệnh đồng thời | T03/T09 |
+| B06 | supervised_game.py:blockers | Rà soát live_camera_check, top_check_complete, ngưỡng 3 mm và các điểm kiểm tra; dùng dữ liệu hiệu chuẩn hiện hành và yêu cầu chính xác phù hợp tác vụ, không đòi chạy test UI trước mỗi lần | T04/T08 |
+| B07 | hardware_cycle.py:device_check, ur3e_driver.py, motion_cycle.py | Giữ kiểm tra trạng thái thiết bị, stop/fault, điều kiện quỹ đạo, xác minh đầu cuối và phản hồi tay gắp; kiểm tra căn cứ từng ngưỡng | T07/T12 |
+| B08 | hardware_cycle.py:run | Home là tiền điều kiện của tuyến hiện tại. Chỉ thay nếu có chiến lược xuất phát khác đã được xác minh; không bỏ kiểm tra hiện trạng | T06/T07 |
+
+Nguồn nhà sản xuất: https://www.universal-robots.com/insights/faq/ ; https://www.universal-robots.com/manuals/EN/HTML/SW5_20/Content/prod-joint_replace/e-series/intended_use.htm ; https://www.universal-robots.com/manuals/EN/HTML/SW5_25_1/Content/prod-usr-man/complianceUR12e/H_g5_sections/safety_g5/risk_assessment.htm (hướng dẫn chung về trách nhiệm tích hợp; chưa đối chiếu đầy đủ phiên bản firmware thực tế của UR3e/SUSGRIP).
+
+D10 là phụ lục tracking, chưa đồng bộ vào workbook. Không thay đổi code điều khiển chuyển động theo D10 trong bản T02. Gói runtime chưa vận hành được gắp–đặt thật vì thiếu route authority. Chưa nghiệm thu phần cứng.

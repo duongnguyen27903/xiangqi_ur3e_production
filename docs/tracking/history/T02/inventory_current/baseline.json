@@ -1,0 +1,14 @@
+{
+  "source": "xiangqi_ur3e_V8_T02_dev.zip",
+  "sha256": "67a833e00f5768e2e51fba182316256709ef3ce646fc4143aecbcea6223f4d28",
+  "files": 196,
+  "generated_cache_excluded": 0,
+  "python_files": 100,
+  "symbols": 1074,
+  "call_expressions": 7783,
+  "local_import_edges": 242,
+  "imports": 903,
+  "ui_callback_candidates": 96,
+  "js_import_candidates": 14,
+  "parse_errors": 0
+}

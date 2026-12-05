@@ -1,0 +1,29 @@
+﻿Old file,Old symbol,New file,New symbol,Note
+robot_controller/test_a0_motion.py,vec,robot_controller/pose_math.py,vec,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,angle,robot_controller/pose_math.py,angle,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,arrived,robot_controller/pose_math.py,arrived,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,inside,robot_controller/pose_math.py,inside,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,registered,robot_controller/hover_config.py,registered,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,target_for,robot_controller/hover_config.py,target_for,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,configuration_issues,robot_controller/hover_config.py,configuration_issues,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,resolve_config,robot_controller/hover_config.py,resolve_config,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,checked_bounds,robot_controller/hover_config.py,checked_bounds,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,SPEED,robot_controller/motion_settings.py,SPEED,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,ACCEL,robot_controller/motion_settings.py,ACCEL,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,DEFAULT_TCP,robot_controller/motion_settings.py,DEFAULT_TCP,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,state,robot_controller/ur3e_driver.py,state,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,dashboard,robot_controller/ur3e_driver.py,dashboard,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,PlanRejected,robot_controller/cartesian_motion.py,PlanRejected,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,segment,robot_controller/cartesian_motion.py,segment,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,execute,robot_controller/cartesian_motion.py,execute,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,plan,robot_controller/hover_route.py,plan,CLI re-exports existing public helper where applicable; mock patch target moved
+robot_controller/test_a0_motion.py,main,robot_controller/test_a0_motion.py,main,Retained
+robot_controller/test_a0_motion.py,ROOT,robot_controller/test_a0_motion.py,ROOT,Retained
+robot_controller/registration_hover.py,RegistrationHover.receive,robot_controller/ur3e_driver.py,UR3eDriver.receive,Delegation retained for commissioning
+robot_controller/registration_hover.py,RegistrationHover.control,robot_controller/ur3e_driver.py,UR3eDriver.control,Delegation retained for commissioning
+robot_controller/registration_hover.py,RegistrationHover.check_tcp,robot_controller/ur3e_driver.py,UR3eDriver.check_tcp,Delegation retained for commissioning
+robot_controller/registration_hover.py,RegistrationHover.robot_snapshot,robot_controller/ur3e_driver.py,UR3eDriver.robot_snapshot,Delegation retained for commissioning
+robot_controller/registration_hover.py,RegistrationHover.direct_config_status,robot_controller/ur3e_driver.py,UR3eDriver.direct_config_status,Delegation retained for commissioning
+robot_controller/registration_hover.py,DIRECT_SPEED_DEFAULT,robot_controller/motion_settings.py,DIRECT_SPEED_DEFAULT,Re-export retained
+robot_controller/registration_hover.py,DIRECT_SPEED_OPTIONS,robot_controller/motion_settings.py,DIRECT_SPEED_OPTIONS,Re-export retained
+robot_controller/registration_hover.py,RegistrationHover.direct_config_status,robot_controller/motion_settings.py,direct_config_status,Driver delegates to existing configuration semantics; T04 consolidates

@@ -1,0 +1,22 @@
+# AGENTS — Quy tắc phát triển Xiangqi UR3e
+
+## Nguồn duy nhất
+
+Repository: https://github.com/duongnguyen27903/xiangqi_ur3e_production. Trước mỗi nhiệm vụ đọc GitHub, xác định nhánh, HEAD, commit ổn định gần nhất và đọc AGENTS.md, ROADMAP.md, PROJECT_STATE.md, ARCHITECTURE.md, docs/tracking/decisions.md. Kiểm tra trạng thái Git sạch và commit thực tế; không mặc định HEAD là bản ổn định. Nếu không truy cập hoặc không xác định được mốc, báo rõ, không sửa dựa trên ZIP/lịch sử cũ.
+
+## Cách triển khai
+
+- Mỗi ticket Txx có phạm vi, điều kiện tiên quyết, trách nhiệm Cxx, file F-xxx, vấn đề Rxx, quyết định Dxx, luồng Lxx, tiêu chí Gxx, bằng chứng Exx. Tạo nhánh riêng từ nền đã xác minh; không force push, không ghi đè thay đổi người dùng. Nếu có xung đột, dừng để rà soát.
+- Giữ hành vi đã nghiệm thu và thông số vật lý. Không thêm module/lớp chỉ để chuyển tiếp; giảm phụ thuộc sai; không xóa legacy khi chưa xác minh caller, cấu hình và data consumer. Giữ mapping ID khi di chuyển file.
+- D09: setup chỉ cài môi trường, chuẩn bị model, tạo config thiếu. Startup chỉ khởi động và kiểm tra tài nguyên cần thiết. Không chạy test, đòi fixture hoặc import thử toàn bộ module. Bộ unit test, mock, fixture và runner được lưu riêng trong ZIP Development Assets của Project ChatGPT `KLTN_production`; không commit vào GitHub Production và không đưa vào runtime. Các công cụ khảo sát/hiệu chuẩn thực tế khác unit test.
+- D10: xem docs/tracking/D10_motion_gate_policy.md; giữ điều kiện từ thiết bị/nhà sản xuất và các yêu cầu an toàn ứng dụng có căn cứ. Không vượt interlock, không coi READY là đủ cho tuyến an toàn; thiếu authority không phát lệnh. Không đổi tốc độ/TCP/Home/giới hạn hoặc thông số vật lý nếu chưa có căn cứ và nghiệm thu. Không tự chạy lại/về Home khi trạng thái gắp không xác định.
+- Chỉ chạy kiểm thử offline (mock) trong môi trường không kết nối robot/camera/tay gắp thật; không chạy test_a0.bat hoặc CLI nghiệm thu phần cứng tự động. Xem docs/tracking/README.md và README_DEVELOPMENT_ASSETS.md trong ZIP riêng. Không thực thi thiết bị từ quá trình phát triển.
+- Ghi kết quả test, lỗi có sẵn và lỗi mới; chưa test phải nói rõ. Kiểm chứng phụ thuộc bằng AST và rà soát runtime callbacks, WebSocket, JS. Cập nhật PROJECT_STATE.md, ROADMAP.md, các file tracking liên quan và CHANGELOG.md trong cùng thay đổi. Excel phải cùng trạng thái; nếu chưa cập nhật đánh dấu stale rõ ràng.
+- Chỉ đánh dấu ổn định sau khi người dùng nghiệm thu thực tế. Phân biệt nghiệm thu phần mềm với nghiệm thu chuyển động thật; T12 còn chặn. Không tự commit/push nếu chưa được yêu cầu.
+- Không đưa secret, token, .env thực hoặc thông tin kết nối nhạy cảm vào commit mới; không xóa hoặc thay đổi dữ liệu hiệu chuẩn người dùng đang dùng. Rà soát quyền truy cập repo và các file đã được track trước khi công khai.
+
+## Tài nguyên kiểm thử riêng
+
+- Trước kiểm thử, lấy ZIP Development Assets tương ứng với commit từ nguồn chung Project; đối chiếu manifest và mốc trong docs/tracking/development_assets.md. Nếu không truy xuất/giải nén được, báo rõ và yêu cầu đính kèm; không suy diễn kết quả test.
+- Chỉ chép test vào bản sao phát triển tạm thời, không commit hoặc đưa vào bản phân phối. Không xóa các công cụ kỹ thuật đang được UI sử dụng chỉ vì tên có chữ test.
+- Sau nhiệm vụ, xuất bộ test cập nhật tương ứng commit và báo cáo kết quả trong tracking; người dùng thay ZIP trong Project. Không tự nhận đã đồng bộ khi chưa thực hiện.

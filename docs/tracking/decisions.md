@@ -1,0 +1,16 @@
+# Quyet_dinh — T02 accepted
+
+Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để biết mốc hiện hành.
+
+| ID | Trạng thái | Quyết định | Ticket | Ghi chú |
+| --- | --- | --- | --- | --- |
+| D01 | Đề xuất | Gắp–đặt là service độc lập; game/UI là adapter | T09; T10; T11 | Không thay thuật toán chỉ vì đổi kiến trúc |
+| D02 | Áp dụng T02 | Kiểm thử phụ thuộc lõi, không ngược lại | T02 | Giữ shim tạm, xóa sau khi caller đã chuyển |
+| D03 | Đề xuất | Một nguồn cấu hình; dữ liệu đo không tự đổi | T04 | ID/hash/đơn vị phải rõ |
+| D04 | Bắt buộc | Giữ fail-closed và nghiệm thu độc lập; không lấy preview làm authority | T07; T12 | Không bypass interlock, không tự chứng nhận an toàn |
+| D05 | Đề xuất | Một tác vụ ghi thiết bị; camera dùng khóa riêng | T03; T08 | Không gỡ khóa trước khi có kiểm chứng thay thế |
+| D06 | Đề xuất | Archive trước, xóa sau khi kiểm caller | T13 | Giữ lịch sử hiệu chuẩn và đường rollback |
+| D07 | Đề xuất | Mỗi phiên sửa một ticket; workbook là trạng thái chính | T01 | ID không tái sử dụng; log theo phiên bản |
+| D08 | Áp dụng T02 | Giữ layout robot_controller/ ở bước đầu; di chuyển chức năng trước, thư mục sau | T02; T13 | 6 module mới; giữ A0 CLI; không đổi tham số và quy tắc motion; chưa hợp nhất planner |
+| D09 | Bắt buộc | Setup chỉ cài đặt/cấu hình; startup chỉ khởi động; test giữ riêng | T02; T11; T13 | Kiểm tra tương thích Python và SHA model là chuẩn bị môi trường; không chạy suite hoặc lệnh robot |
+| D10 | Áp dụng khi rà soát | Mỗi điều kiện chặn phải có căn cứ; giữ bảo vệ nhà sản xuất và rủi ro ứng dụng, bỏ chặn dư thừa | T03; T04; T07; T09 | Theo D10_motion_gate_policy.md; không bỏ interlock hoặc kiểm tra vật lý thiết yếu |

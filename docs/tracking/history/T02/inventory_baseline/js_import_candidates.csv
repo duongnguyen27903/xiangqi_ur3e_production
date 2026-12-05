@@ -1,0 +1,15 @@
+﻿Path,Line,Specifier
+server.js,2,./server/server.js
+server/game_manager.js,3,crypto
+server/game_manager.js,4,../public/js/xiangqi.js
+server/game_manager.js,5,./robot_adapter
+server/server.js,3,express
+server/server.js,4,http
+server/server.js,5,ws
+server/server.js,6,path
+server/server.js,7,dotenv
+server/server.js,8,./game_manager
+server/server.js,9,../public/js/xiangqi.js
+tests/smoke_test.js,2,node:assert/strict
+tests/smoke_test.js,4,../public/js/xiangqi.js
+tests/smoke_test.js,5,../server/game_manager.js

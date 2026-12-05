@@ -1,0 +1,16 @@
+# Nghiem_thu — T02 accepted
+
+Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để biết mốc hiện hành.
+
+| ID | Tiêu chí | Ticket | Trạng thái | Bằng chứng yêu cầu |
+| --- | --- | --- | --- | --- |
+| G01 | Kiểm kê baseline | T01 | Đạt | E01: SHA256, AST, inventory |
+| G02 | Tách dependency test khỏi runtime | T02; T04; T09 | Chưa kiểm | E04: 11→0 import A0; E08: bỏ test khỏi setup/startup; vẫn còn BoardTest, G02 chưa đạt toàn bộ |
+| G03 | Cấu hình/hiệu chuẩn nhất quán | T04 | Chưa kiểm | Schema + test mismatch ID |
+| G04 | Độc quyền ghi robot và gripper; camera độc lập | T03; T08 | Chưa kiểm | Concurrency tests; freshness tests |
+| G05 | Không authority thì không motion | T07 | Chưa kiểm | E05: test_no_authority_no_writes vẫn đạt; T07 kiểm chứng lại |
+| G06 | Gắp–đặt chạy độc lập bằng mock | T09 | Chưa kiểm | Không UI/game/test runtime; chu trình & fault paths |
+| G07 | Game/manual gọi chung service | T10; T11 | Chưa kiểm | Integration tests |
+| G08 | Nghiệm thu phần cứng và tuyến thật | T12 | Chặn | Cần thiết bị thật và xác nhận có thẩm quyền |
+| G09 | Dọn legacy không mất chức năng | T13 | Chưa kiểm | Import/caller review, manifest & regression |
+| G10 | Release V8 | T14 | Chưa kiểm | G01–G09 đạt; release log |

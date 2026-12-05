@@ -1,0 +1,19 @@
+# Van_de — T02 accepted
+
+Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để biết mốc hiện hành.
+
+| ID | Ưu tiên | Trạng thái | Vấn đề | Bằng chứng source | Ảnh hưởng | Ticket |
+| --- | --- | --- | --- | --- | --- | --- |
+| R01 | P0 | Mở | Thiếu production route authority | app.py:104–112; hardware_cycle.py:50–51 | Không có đường vận hành thật | T07; T12 |
+| R02 | P0 | Đã xử lý | Runtime import test_a0_motion | E04: 11 → 0 caller ngoài tests; AST; 8 test mới | Đã tách import A0; T02 đạt | T02 |
+| R03 | P0 | Mở | PickPlace lấy chức năng từ lớp test | E04: đã tách driver; PickPlace.board.home_q và cấu hình còn phụ thuộc BoardTest | Còn cấu hình và Home, xử lý T04/T09 | T04; T09 |
+| R04 | P0 | Mở | Khóa lớn dùng chung camera và robot | app.py:310–312; hardware_cycle.py:45 | Camera bị chờ; rủi ro freshness/khóa chết chưa chứng minh | T03; T08 |
+| R05 | P0 | Mở | Preview yêu cầu ngắt tay gắp thật | pick_place.py:106–108; hardware_cycle.py:59–60 | Quy tắc session không phù hợp mọi tác vụ | T03; T06 |
+| R06 | P0 | Mở | Preview không tương thích quyền và kiểu route | hardware_cycle.py:73–83; alternative_preview.py | Không được promote preview thành route đã duyệt | T06; T07 |
+| R07 | P0 | Mở | Dữ liệu hiệu chuẩn/báo cáo có thể khác ID | calibration_v7/; pick_place.py:29–35 | Dữ liệu cũ phải được đối chiếu, không tự tái sử dụng | T04 |
+| R08 | P1 | Đã xử lý | Startup từng phụ thuộc fixtures và import/check | E08: setup/run_all không gọi test; demo ngoại tuyến chuyển resources; runtime ZIP không chứa tests | Startup Windows chạy theo báo cáo; chưa xác nhận cài mới setup | T02; T11 |
+| R09 | P1 | Mở | Robot client cũ có thể tranh vai trò | README_GAME_V7_33.md; robot_controller/robot_client.py | Giữ ngoài luồng vận hành sau kiểm tra caller | T10; T13 |
+| R10 | P0 | Mở | Chưa có nghiệm thu robot thật trong môi trường này | E02: mock tests; không có thiết bị | Không thể công bố READY thật | T12 |
+| R11 | P1 | Mở | Test cũ lệch mốc Z và kỳ vọng transit | E05: 4 BoardTest + 1 Reachability fail trên cả hai bản | Không đổi số đo để làm test đạt; rà schema/fixtures | T04 |
+| R12 | P1 | Mở | Test UI/vision thiếu biến giả lập | E05: 16 lỗi NameError (game_bridge, reset_game_vision, full_consensus) | Test harness lỗi ở baseline; rà tách UI/camera | T08; T11 |
+| R13 | P2 | Mở | Gradio: 4 cảnh báo API deprecated; nhãn UI V7.27 | E09: app.py:1115, 1134, 1138, 1388; gradio>=4.44,<6 | Không chặn khởi động; nâng cấp API đồng bộ phiên bản | T11 |

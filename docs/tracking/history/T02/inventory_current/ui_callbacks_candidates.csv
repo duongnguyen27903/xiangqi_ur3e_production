@@ -1,0 +1,97 @@
+﻿Path,Line,Binding,Callback candidate
+app.py,632,json.load,response
+app.py,1099,button.click,None
+app.py,1134,gr.Button('Đọc task đang chờ').click,game_bridge.describe
+app.py,1138,"gr.Button('Xác nhận thực hiện task', variant='primary', interactive=hardware_cycle.authority is not None).click",game_bridge.execute
+app.py,1140,demo.load,arm_access_status
+app.py,1158,live_timer.tick,dashboard_telemetry
+app.py,1159,live_enabled.change,dashboard_telemetry
+app.py,1161,camera_timer.tick,dashboard_camera_status
+app.py,1183,yolo_btn.click,inspect_yolo
+app.py,1187,gr.Button('Chụp ảnh nguồn').click,raw_snapshot
+app.py,1191,top_img.select,select_pixel
+app.py,1195,gr.Button('Ghi điểm mặt trên').click,record_top
+app.py,1205,lock_btn.click,lock_board
+app.py,1211,a0_refresh.click,show_locked_a0
+app.py,1212,demo.load,show_locked_a0
+app.py,1213,lock_event.then,show_locked_a0
+app.py,1223,hpercent.change,corner_frame
+app.py,1233,hdirect.click,corner_plan
+app.py,1234,hexecute.click,corner_execute
+app.py,1235,component.input,reset_corner
+app.py,1236,lock_event.then,reset_corner
+app.py,1237,pbtn.click,confirm_hover
+app.py,1238,gr.Button('Xuất bảng 90 điểm').click,export_reference
+app.py,1239,demo.load,registration_status
+app.py,1240,lock_event.then,registration_status
+app.py,1261,gpercent.change,grid_route_frame
+app.py,1276,component.change,grid_preview
+app.py,1277,demo.load,grid_preview
+app.py,1278,demo.load,grid_progress
+app.py,1281,"go.click(grid_run, [gcell, gz, gs, gjs, publish_game], plan_outputs).then",reset_corner
+app.py,1281,go.click,grid_run
+app.py,1282,"gh.click(grid_home, [gcell, gz, gs, gjs, publish_game], plan_outputs).then",reset_corner
+app.py,1282,gh.click,grid_home
+app.py,1283,"gcycle.click(grid_cycle, [gcell, gdest, gz, gs, gjs, publish_game], plan_outputs).then",reset_corner
+app.py,1283,gcycle.click,grid_cycle
+app.py,1284,gexecute.click,grid_execute
+app.py,1285,gv.click,grid_verify
+app.py,1286,component.input,reset_grid
+app.py,1287,"lock_event.then(reset_grid, None, plan_outputs).then",grid_progress
+app.py,1287,lock_event.then,reset_grid
+app.py,1288,"bind_event.then(reset_grid, None, plan_outputs).then(grid_progress, None, progress).then",grid_preview
+app.py,1288,"bind_event.then(reset_grid, None, plan_outputs).then",grid_progress
+app.py,1288,bind_event.then,reset_grid
+app.py,1289,p_plan_event.then,reset_grid
+app.py,1290,p_move_event.then,reset_grid
+app.py,1330,component.change,"lambda: (False, False)"
+app.py,1331,"grip_connect.click(lambda *a: grip_action('connect', *a), [grip_mode, grip_port, grip_id, grip_baud], grip_outputs).then",arm_access_status
+app.py,1331,grip_connect.click,"lambda *a: grip_action('connect', *a)"
+app.py,1332,"grip_read.click(lambda: grip_action('read'), None, grip_outputs).then",arm_access_status
+app.py,1332,grip_read.click,lambda: grip_action('read')
+app.py,1333,"grip_disconnect.click(lambda x: grip_action('disconnect', x), grip_empty, grip_outputs).then(arm_access_status, None, arm_access).then",lambda: False
+app.py,1333,"grip_disconnect.click(lambda x: grip_action('disconnect', x), grip_empty, grip_outputs).then",arm_access_status
+app.py,1333,grip_disconnect.click,"lambda x: grip_action('disconnect', x)"
+app.py,1334,release_arm.click,release_arm_access
+app.py,1336,"btn.click(lambda *a: grip_action('move', *a), [target, grip_ok, grip_os, grip_speed, grip_of, grip_force, publish_game, grip_mode, grip_port, grip_id, grip_baud], grip_outputs).then(arm_access_status, None, arm_access).then(reset_grid, None, plan_outputs).then",reset_corner
+app.py,1336,"btn.click(lambda *a: grip_action('move', *a), [target, grip_ok, grip_os, grip_speed, grip_of, grip_force, publish_game, grip_mode, grip_port, grip_id, grip_baud], grip_outputs).then(arm_access_status, None, arm_access).then",reset_grid
+app.py,1336,"btn.click(lambda *a: grip_action('move', *a), [target, grip_ok, grip_os, grip_speed, grip_of, grip_force, publish_game, grip_mode, grip_port, grip_id, grip_baud], grip_outputs).then",arm_access_status
+app.py,1336,btn.click,"lambda *a: grip_action('move', *a)"
+app.py,1352,precision_btn.click,preview_precision
+app.py,1354,comp.change,"lambda: ('Thông số thay đổi; kiểm tra lại.', {})"
+app.py,1371,teach_save.click,teach_grasp
+app.py,1372,"teach_read.click(read_grasp, None, [teach_summary, teach_json]).then",read_teach_defaults
+app.py,1372,teach_read.click,read_grasp
+app.py,1373,"demo.load(read_grasp, None, [teach_summary, teach_json]).then",read_teach_defaults
+app.py,1373,demo.load,read_grasp
+app.py,1388,hardware_btn.click,run_hardware_cycle
+app.py,1397,pp_btn.click,preview_grasp
+app.py,1398,pp_slider.change,grid_route_frame
+app.py,1400,comp.change,clear_grasp_preview
+app.py,1416,cy_start.click,"lambda p, s, c, r: cycle_ui('start', p, s, c, r)"
+app.py,1417,cy_next.click,"lambda p, s, c, r: cycle_ui('next', p, s, c, r)"
+app.py,1418,cy_clear.click,cycle_reset
+app.py,1419,cy_scenario.change,cycle_reset
+app.py,1420,cy_source.change,cycle_reset
+app.py,1421,pp_state.change,cycle_reset
+app.py,1429,evidence_read.click,read_grasp_evidence
+app.py,1430,"teach_event.then(clear_grasp_preview, None, pp_outputs).then(reset_grid, None, plan_outputs).then",reset_corner
+app.py,1430,"teach_event.then(clear_grasp_preview, None, pp_outputs).then",reset_grid
+app.py,1430,teach_event.then,clear_grasp_preview
+app.py,1431,"pp_event.then(reset_grid, None, plan_outputs).then",reset_corner
+app.py,1431,pp_event.then,reset_grid
+app.py,1432,"lock_event.then(clear_grasp_preview, None, pp_outputs).then",read_grasp
+app.py,1432,lock_event.then,clear_grasp_preview
+app.py,1433,"bind_event.then(clear_grasp_preview, None, pp_outputs).then",read_grasp
+app.py,1433,bind_event.then,clear_grasp_preview
+app.py,1450,rscan.click,reach_scan
+app.py,1451,rmark.click,reach_mark
+app.py,1452,component.change,reach_view
+app.py,1453,demo.load,reach_view
+app.py,1454,lock_event.then,reach_view
+app.py,1455,bind_event.then,reach_view
+app.py,1473,mplan.click,preview_plan
+app.py,1474,mslider.change,preview_frame
+app.py,1475,mcover.click,preview_coverage
+app.py,1477,nav_tab.select,nav_handler(page_id)
+app.py,1478,webcam.stream,detect_frame

@@ -1,0 +1,15 @@
+# Nhat_ky — T02 accepted
+
+Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để biết mốc hiện hành.
+
+| Evidence ID | Ngày | Ticket | Nội dung | Kết quả | Giới hạn |
+| --- | --- | --- | --- | --- | --- |
+| E01 | 2026-12-05 | T01 | Quét ZIP gốc, fingerprint và AST | 188 file; 93 Python; 199 cạnh import; 0 lỗi parse | Static, không resolve dynamic dispatch |
+| E02 | 2026-12-05 | T01 | unittest: hardware_cycle, game_cycle, cycle_preflight | 9 + 8 + 6 = 23 đạt | Mock; không chứng minh an toàn phần cứng |
+| E03 | 2026-12-05 | T01 | Thiết lập tracker V8.0-baseline | T02 sẵn sàng; T12 chặn | Chưa sửa code gốc; thiết kế đích là đề xuất |
+| E04 | 2026-12-05 | T02 | Migration + static inventory + T02.patch | 11→0 caller A0; 17 file sửa; 7 thêm; 0 lỗi AST | Không phân giải dynamic call; còn BoardTest, UI và fixtures |
+| E05 | 2026-12-05 | T02 | So sánh 312 test cũ trước/sau; offline guard | 291 đạt; 5 fail; 16 error trên cả hai; danh sách trùng | Không có robot thật; R11/R12 là lỗi cũ |
+| E06 | 2026-12-05 | T02 | 8 test ranh giới và driver mới | 8/8 đạt; test_t02_core_boundaries.py | Mock; không chứng nhận an toàn phần cứng |
+| E07 | 2026-12-05 | T02 | Đóng gói V8.1-T02-review và bảo toàn dữ liệu | SHA256 trong T02_summary.json; không đổi file phi Python | T02 chờ review; T12 vẫn chặn |
+| E08 | 2026-12-05 | T02 | Tách setup/startup khỏi test; đóng dev và runtime | 320 test chạy riêng: 299 đạt, 21 lỗi gốc; 152 file runtime; AST và SHA model đạt | Chưa chạy batch Windows, chưa nghiệm thu robot; demo offline không cấp quyền motion |
+| E09 | 2026-12-05 | T02 | Người dùng chạy runtime Windows; nhận diện, khóa tọa độ, test tay gắp và khảo sát bình thường | ONNX ready; WS connected; Gradio chạy local; 4 DeprecationWarning | Báo cáo người dùng + log; chưa xác nhận setup mới, gắp–đặt thật hoặc nghiệm thu toàn bộ thiết bị |

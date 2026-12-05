@@ -1,0 +1,13 @@
+test_control_cleanup_even_when_stop_fails (test_t02_core_boundaries.CoreBoundaries.test_control_cleanup_even_when_stop_fails) ... ok
+test_control_rejects_busy_program (test_t02_core_boundaries.CoreBoundaries.test_control_rejects_busy_program) ... ok
+test_dashboard_rejects_write_without_connecting (test_t02_core_boundaries.CoreBoundaries.test_dashboard_rejects_write_without_connecting) ... ok
+test_direct_runtime_driver_injection (test_t02_core_boundaries.CoreBoundaries.test_direct_runtime_driver_injection) ... ok
+test_no_runtime_import_of_a0_cli (test_t02_core_boundaries.CoreBoundaries.test_no_runtime_import_of_a0_cli) ... ok
+test_pose_math_contract (test_t02_core_boundaries.CoreBoundaries.test_pose_math_contract) ... ok
+test_receive_cleanup_on_error (test_t02_core_boundaries.CoreBoundaries.test_receive_cleanup_on_error) ... ok
+test_tcp_mismatch_rejected_and_hover_delegates (test_t02_core_boundaries.CoreBoundaries.test_tcp_mismatch_rejected_and_hover_delegates) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.187s
+
+OK

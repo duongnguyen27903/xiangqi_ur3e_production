@@ -1,0 +1,137 @@
+{
+  "version": "V8.1-T02-review",
+  "task": "T02",
+  "status": "Chờ review",
+  "before": {
+    "source": "xiangqi_ur3e.zip",
+    "sha256": "db8e879b939cf47111176db40a1ecc47ff5906a2480c3b16f0f44844ce1b53a2",
+    "files": 188,
+    "generated_cache_excluded": 44,
+    "python_files": 93,
+    "symbols": 1057,
+    "call_expressions": 7702,
+    "local_import_edges": 199,
+    "imports": 816,
+    "ui_callback_candidates": 96,
+    "js_import_candidates": 14,
+    "parse_errors": 0
+  },
+  "after": {
+    "source": "xiangqi_ur3e_V8_T02.zip",
+    "sha256": "37a33a72fee3f57c4812529f805ab3bcf3048811e5bcf7c8ec294e516ac828de",
+    "files": 195,
+    "generated_cache_excluded": 0,
+    "python_files": 100,
+    "symbols": 1074,
+    "call_expressions": 7783,
+    "local_import_edges": 242,
+    "imports": 903,
+    "ui_callback_candidates": 96,
+    "js_import_candidates": 14,
+    "parse_errors": 0
+  },
+  "changed": 17,
+  "added": 7,
+  "runtime_a0_callers_before": [
+    "app.py",
+    "robot_controller/adaptive_motion.py",
+    "robot_controller/alternative_preview.py",
+    "robot_controller/board_test.py",
+    "robot_controller/hardware_cycle.py",
+    "robot_controller/live_grasp_evidence.py",
+    "robot_controller/motion_cycle.py",
+    "robot_controller/pick_place.py",
+    "robot_controller/precision_preview.py",
+    "robot_controller/reachability.py",
+    "robot_controller/registration_hover.py"
+  ],
+  "runtime_a0_callers_after": [],
+  "removed_edges": 13,
+  "added_edges": 56,
+  "before_tests": {
+    "total": 312,
+    "passed": 291,
+    "failures": 5,
+    "errors": 16
+  },
+  "after_existing_tests": {
+    "total": 312,
+    "passed": 291,
+    "failures": 5,
+    "errors": 16
+  },
+  "new_tests": {
+    "total": 8,
+    "passed": 8
+  },
+  "new_failures": 0,
+  "existing_failed_tests": [
+    "test_all_540_no_motion (test_reachability.SurveyTests.test_all_540_no_motion)",
+    "test_all_90_targets (test_board_test.BoardTestCases.test_all_90_targets)",
+    "test_bad_geometry_still_rejected (test_v7_perspective_preview.PerspectivePreviewTest.test_bad_geometry_still_rejected)",
+    "test_board_low_to_low_lift_transfer_lower (test_board_test.BoardTestCases.test_board_low_to_low_lift_transfer_lower)",
+    "test_classifier_failure_keeps_perspective (test_v7_perspective_preview.PerspectivePreviewTest.test_classifier_failure_keeps_perspective)",
+    "test_confirmed_valid_route_delegates_exactly_once (test_dashboard_motion_ui.DashboardMotionTests.test_confirmed_valid_route_delegates_exactly_once)",
+    "test_drift_keeps_fixed_preview_but_blocks_game_and_base (test_v7_perspective_preview.PerspectivePreviewTest.test_drift_keeps_fixed_preview_but_blocks_game_and_base)",
+    "test_exception_not_misreported_as_no_motion (test_hardware_cycle_dashboard.HardwareCycleDashboardTests.test_exception_not_misreported_as_no_motion)",
+    "test_fixed_warp_and_classifier_with_jitter (test_v7_perspective_preview.PerspectivePreviewTest.test_fixed_warp_and_classifier_with_jitter)",
+    "test_gripper_interlock_preserves_grid_and_corner (test_dashboard_motion_ui.DashboardMotionTests.test_gripper_interlock_preserves_grid_and_corner)",
+    "test_height_projection_with_intrinsics (test_board_test.BoardTestCases.test_height_projection_with_intrinsics)",
+    "test_home_to_e8_uses_joint_not_cartesian (test_board_test.BoardTestCases.test_home_to_e8_uses_joint_not_cartesian)",
+    "test_lock_required_even_high_scores (test_v7_perspective_preview.PerspectivePreviewTest.test_lock_required_even_high_scores)",
+    "test_low_score_after_lock_does_not_block_base (test_v7_perspective_preview.PerspectivePreviewTest.test_low_score_after_lock_does_not_block_base)",
+    "test_preview_collects_but_blocks_game_until_lock (test_v7_perspective_preview.PerspectivePreviewTest.test_preview_collects_but_blocks_game_until_lock)",
+    "test_resolution_change_allows_preview_and_relock (test_v7_perspective_preview.PerspectivePreviewTest.test_resolution_change_allows_preview_and_relock)",
+    "test_stale_token_no_motion (test_dashboard_motion_ui.DashboardMotionTests.test_stale_token_no_motion)",
+    "test_trusted_provider_delegation (test_hardware_cycle_dashboard.HardwareCycleDashboardTests.test_trusted_provider_delegation)",
+    "test_unchecked_corner_preserves_plan_and_no_motion (test_dashboard_motion_ui.DashboardMotionTests.test_unchecked_corner_preserves_plan_and_no_motion)",
+    "test_unchecked_grid_preserves_plan_and_no_motion (test_dashboard_motion_ui.DashboardMotionTests.test_unchecked_grid_preserves_plan_and_no_motion)",
+    "test_very_low_score_can_lock (test_v7_perspective_preview.PerspectivePreviewTest.test_very_low_score_can_lock)"
+  ],
+  "unchanged_non_python_files_verified": true,
+  "setup_revision": {
+    "decision": "D09",
+    "status": "Chờ review",
+    "dev_source": "xiangqi_ur3e_V8_T02_dev.zip",
+    "dev_sha256": "67a833e00f5768e2e51fba182316256709ef3ce646fc4143aecbcea6223f4d28",
+    "runtime_source": "xiangqi_ur3e_V8_T02_runtime.zip",
+    "runtime_sha256": "4c2fd8cd317ae7ea93c7eb233c7def82af47a9380bbdca89feb08077d5eefed3",
+    "runtime_files": 152,
+    "tests": {
+      "total": 320,
+      "passed": 299,
+      "failures": 5,
+      "errors": 16,
+      "same_failure_ids_as_original": true
+    },
+    "changed_since_T02": [
+      "setup_once.bat",
+      "run_all.bat",
+      "app.py",
+      "README.md",
+      "README_GAME_V7_33.md"
+    ],
+    "added_since_T02": [
+      "resources/simulation_examples/v727/taught.json",
+      "resources/simulation_examples/v727/last_preview.json"
+    ],
+    "removed_since_T02": [
+      ".setup_v7_complete"
+    ],
+    "runtime_only_exclusions": [
+      "tests/",
+      "robot_controller/test_a0_motion.py",
+      "test_a0.bat"
+    ],
+    "runtime_package_json_scripts": [
+      "start",
+      "dev"
+    ],
+    "limitations": [
+      "Windows batch execution not verified in Linux",
+      "No hardware connection or physical commissioning",
+      "BoardTest and other engineering tools remain because runtime still calls them",
+      "No dependency install or service launch performed"
+    ]
+  }
+}

@@ -1,0 +1,324 @@
+MOVING A0_HOVER [0.2, -0.2, 0.15, 0.0, -3.14, 0.0]
+REACHED A0_HOVER [0.2, -0.2, 0.15, 0.0, -3.14, 0.0]
+........MOVING HOME [0.0, 0.0, 0.15, 0.0, -3.14, 0.0]
+...................................................FF..F...F.......................................E..E..EEE.................................E.E...............................................F...................MOVING A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+.....MOVING A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+REACHED A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+.MOVING A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+REACHED A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+MOVING A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+REACHED A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+MOVING A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+REACHED A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+.MOVING A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+REACHED A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+..........MOVING A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+REACHED A0_HOVER [0.19237, -0.48572000000000004, 0.10654000000000001, -0.0, 3.139, 0.003]
+...................................................................EEEEE.EEEE.......
+======================================================================
+ERROR: test_confirmed_valid_route_delegates_exactly_once (test_dashboard_motion_ui.DashboardMotionTests.test_confirmed_valid_route_delegates_exactly_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_dashboard_motion_ui.py", line 64, in test_confirmed_valid_route_delegates_exactly_once
+    r=self.env['grid_execute']('valid',True,False)
+  File "app.py", line 803, in grid_execute
+    if publishing or game_bridge.reserved():
+                     ^^^^^^^^^^^
+NameError: name 'game_bridge' is not defined
+
+======================================================================
+ERROR: test_gripper_interlock_preserves_grid_and_corner (test_dashboard_motion_ui.DashboardMotionTests.test_gripper_interlock_preserves_grid_and_corner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_dashboard_motion_ui.py", line 43, in test_gripper_interlock_preserves_grid_and_corner
+    r=self.env[kind+'_execute'](token,True,False)
+  File "app.py", line 803, in grid_execute
+    if publishing or game_bridge.reserved():
+                     ^^^^^^^^^^^
+NameError: name 'game_bridge' is not defined
+
+======================================================================
+ERROR: test_stale_token_no_motion (test_dashboard_motion_ui.DashboardMotionTests.test_stale_token_no_motion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_dashboard_motion_ui.py", line 48, in test_stale_token_no_motion
+    r=self.env['grid_execute']('stale',True,False)
+  File "app.py", line 803, in grid_execute
+    if publishing or game_bridge.reserved():
+                     ^^^^^^^^^^^
+NameError: name 'game_bridge' is not defined
+
+======================================================================
+ERROR: test_unchecked_corner_preserves_plan_and_no_motion (test_dashboard_motion_ui.DashboardMotionTests.test_unchecked_corner_preserves_plan_and_no_motion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_dashboard_motion_ui.py", line 37, in test_unchecked_corner_preserves_plan_and_no_motion
+    r=self.env['corner_execute']('pvalid',False,False)
+  File "app.py", line 674, in corner_execute
+    if publishing or game_bridge.reserved():
+                     ^^^^^^^^^^^
+NameError: name 'game_bridge' is not defined
+
+======================================================================
+ERROR: test_unchecked_grid_preserves_plan_and_no_motion (test_dashboard_motion_ui.DashboardMotionTests.test_unchecked_grid_preserves_plan_and_no_motion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_dashboard_motion_ui.py", line 33, in test_unchecked_grid_preserves_plan_and_no_motion
+    r=self.env['grid_execute']('valid',False,False)
+  File "app.py", line 803, in grid_execute
+    if publishing or game_bridge.reserved():
+                     ^^^^^^^^^^^
+NameError: name 'game_bridge' is not defined
+
+======================================================================
+ERROR: test_exception_not_misreported_as_no_motion (test_hardware_cycle_dashboard.HardwareCycleDashboardTests.test_exception_not_misreported_as_no_motion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_hardware_cycle_dashboard.py", line 33, in test_exception_not_misreported_as_no_motion
+    _,r,_=self.run_ui('E4','E5',True,False)
+          ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "app.py", line 1023, in run_hardware_cycle
+    if hardware_cycle.authority is None or not confirmed or publishing or game_bridge.reserved():
+                                                                          ^^^^^^^^^^^
+NameError: name 'game_bridge' is not defined
+
+======================================================================
+ERROR: test_trusted_provider_delegation (test_hardware_cycle_dashboard.HardwareCycleDashboardTests.test_trusted_provider_delegation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_hardware_cycle_dashboard.py", line 27, in test_trusted_provider_delegation
+    msg,r,confirmed=self.run_ui('E4','E5',True,False)
+                    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "app.py", line 1023, in run_hardware_cycle
+    if hardware_cycle.authority is None or not confirmed or publishing or game_bridge.reserved():
+                                                                          ^^^^^^^^^^^
+NameError: name 'game_bridge' is not defined
+
+======================================================================
+ERROR: test_bad_geometry_still_rejected (test_v7_perspective_preview.PerspectivePreviewTest.test_bad_geometry_still_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "app.py", line 384, in _detect_frame
+    raise ValueError(live_error or "Invalid corner prediction")
+ValueError: Invalid/too small board quadrilateral
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_v7_perspective_preview.py", line 100, in test_bad_geometry_still_rejected
+    out=self.run_frame(self.frame,False)
+  File "app.py", line 437, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+======================================================================
+ERROR: test_classifier_failure_keeps_perspective (test_v7_perspective_preview.PerspectivePreviewTest.test_classifier_failure_keeps_perspective)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "app.py", line 410, in _detect_frame
+    rectified_img, labels_text, scores = detector.extract_chessboard_and_classifier_layout(frame,used_corners)
+                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/unittest/mock.py", line 1169, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/unittest/mock.py", line 1173, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/unittest/mock.py", line 1228, in _execute_mock_call
+    raise effect
+RuntimeError: classifier failure
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_v7_perspective_preview.py", line 82, in test_classifier_failure_keeps_perspective
+    out=self.run_frame(self.frame,True)
+  File "app.py", line 437, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+======================================================================
+ERROR: test_drift_keeps_fixed_preview_but_blocks_game_and_base (test_v7_perspective_preview.PerspectivePreviewTest.test_drift_keeps_fixed_preview_but_blocks_game_and_base)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "app.py", line 425, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_v7_perspective_preview.py", line 62, in test_drift_keeps_fixed_preview_but_blocks_game_and_base
+    out=self.run_frame(self.frame,True)
+  File "app.py", line 437, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+======================================================================
+ERROR: test_fixed_warp_and_classifier_with_jitter (test_v7_perspective_preview.PerspectivePreviewTest.test_fixed_warp_and_classifier_with_jitter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "app.py", line 425, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_v7_perspective_preview.py", line 52, in test_fixed_warp_and_classifier_with_jitter
+    a=self.run_frame(self.frame,False)
+  File "app.py", line 437, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+======================================================================
+ERROR: test_lock_required_even_high_scores (test_v7_perspective_preview.PerspectivePreviewTest.test_lock_required_even_high_scores)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "app.py", line 425, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_v7_perspective_preview.py", line 44, in test_lock_required_even_high_scores
+    self.run_frame(self.frame,True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "app.py", line 437, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+======================================================================
+ERROR: test_low_score_after_lock_does_not_block_base (test_v7_perspective_preview.PerspectivePreviewTest.test_low_score_after_lock_does_not_block_base)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "app.py", line 414, in _detect_frame
+    strict = full_consensus.observe(board, received_ms)
+             ^^^^^^^^^^^^^^
+NameError: name 'full_consensus' is not defined
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_v7_perspective_preview.py", line 69, in test_low_score_after_lock_does_not_block_base
+    out=self.run_frame(self.frame,True)
+  File "app.py", line 437, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+======================================================================
+ERROR: test_preview_collects_but_blocks_game_until_lock (test_v7_perspective_preview.PerspectivePreviewTest.test_preview_collects_but_blocks_game_until_lock)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "app.py", line 425, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_v7_perspective_preview.py", line 35, in test_preview_collects_but_blocks_game_until_lock
+    out=self.run_frame(self.frame,True)
+  File "app.py", line 437, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+======================================================================
+ERROR: test_resolution_change_allows_preview_and_relock (test_v7_perspective_preview.PerspectivePreviewTest.test_resolution_change_allows_preview_and_relock)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "app.py", line 425, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_v7_perspective_preview.py", line 87, in test_resolution_change_allows_preview_and_relock
+    out=self.run_frame(np.zeros((620,820,3),np.uint8),True)
+  File "app.py", line 437, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+======================================================================
+ERROR: test_very_low_score_can_lock (test_v7_perspective_preview.PerspectivePreviewTest.test_very_low_score_can_lock)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "app.py", line 425, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_v7_perspective_preview.py", line 75, in test_very_low_score_can_lock
+    out=self.run_frame(self.frame,True)
+  File "app.py", line 437, in _detect_frame
+    reset_game_vision()
+    ^^^^^^^^^^^^^^^^^
+NameError: name 'reset_game_vision' is not defined
+
+======================================================================
+FAIL: test_all_90_targets (test_board_test.BoardTestCases.test_all_90_targets)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_board_test.py", line 32, in test_all_90_targets
+    t,_=self.test.target(cell,100);self.assertAlmostEqual(t[2],.10675);self.assertAlmostEqual(self.reg.cell(cell)['reference_xyz_mm'][2],6.75)
+                                   ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: np.float64(0.10575000000000001) != 0.10675 within 7 places (np.float64(0.000999999999999987) difference)
+
+======================================================================
+FAIL: test_board_low_to_low_lift_transfer_lower (test_board_test.BoardTestCases.test_board_low_to_low_lift_transfer_lower)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_board_test.py", line 85, in test_board_low_to_low_lift_transfer_lower
+    self.assertAlmostEqual(data['calls'][0][1][2],.10675);self.assertAlmostEqual(data['calls'][1][1][2],.10675)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0.03075 != 0.10675 within 7 places (0.076 difference)
+
+======================================================================
+FAIL: test_height_projection_with_intrinsics (test_board_test.BoardTestCases.test_height_projection_with_intrinsics)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_board_test.py", line 111, in test_height_projection_with_intrinsics
+    self.assertEqual(p['mapping_mode'],'calibrated_piece_height');self.assertLess(p['source']['offset_xy_mm'],.001);self.assertAlmostEqual(p['source']['nominal_piece_top_xyz_mm'][2],16.75)
+                                                                                                                    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 15.75 != 16.75 within 7 places (1.0 difference)
+
+======================================================================
+FAIL: test_home_to_e8_uses_joint_not_cartesian (test_board_test.BoardTestCases.test_home_to_e8_uses_joint_not_cartesian)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_board_test.py", line 79, in test_home_to_e8_uses_joint_not_cartesian
+    self.assertAlmostEqual(data['calls'][0][1][2],.10675)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0.03075 != 0.10675 within 7 places (0.076 difference)
+
+======================================================================
+FAIL: test_all_540_no_motion (test_reachability.SurveyTests.test_all_540_no_motion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/t02_work/xiangqi_ur3e/tests/test_reachability.py", line 35, in test_all_540_no_motion
+    for row in d['rows']:self.assertAlmostEqual(row['pose_m_rad'][2],(6.75+row['z_add_mm'])/1000)
+                         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0.025750000000000002 != 0.02675 within 7 places (0.0009999999999999974 difference)
+
+----------------------------------------------------------------------
+Ran 320 tests in 16.320s
+
+FAILED (failures=5, errors=16)
