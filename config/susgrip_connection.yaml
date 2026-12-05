@@ -1,0 +1,7 @@
+# Explicit startup configuration, copied from the existing T10.01 UI defaults.
+# Opening a session sends only Modbus read queries. No movement or reset.
+# Set auto_connect: false to retain manual connect / native-planning workflow.
+auto_connect: true
+port: COM3
+slave: 2
+baud: 115200

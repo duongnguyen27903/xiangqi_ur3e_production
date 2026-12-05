@@ -151,10 +151,30 @@ def verify_historical_profile(data, reg, key, binding, old=None, old_binding=Non
                 raise ValueError('Dữ liệu vật lý khác: ' + field)
         if _poses(old) != _poses(reg) or previous['board_id'] != current['board_id']:
             raise ValueError('90 pose tham chiếu không khớp')
-        source = 'archived_registration'
-    return {'source': source, 'board_id': current['board_id'],
-            'original_registration_id': data['registration_id'],
-            'original_profile_digest': digest(data), 'motion_authorized': False}
+        reconstructed = old.get('historical_reconstruction')
+        if reconstructed is not None:
+            if (not isinstance(reconstructed, dict) or reconstructed.get('source') != 'saved_camera_backup'
+                    or reconstructed.get('registration_id') != data['registration_id']):
+                raise ValueError('Invalid reconstruction provenance')
+            # Match the originally recorded teaching offsets against the recomputed
+            # geometry. 1e-6 mm is numerical equality only, NOT a physical tolerance.
+            poses = _poses(old)
+            for role, sample in data['samples'].items():
+                ref = poses[sample['cell']]
+                expected = [(sample['tcp_m_rad'][i]-ref[i])*1000 for i in range(3)]
+                if (len(sample['offset_xyz_mm']) != 3 or
+                        any(not math.isclose(a,b,rel_tol=0,abs_tol=1e-6)
+                            for a,b in zip(expected,sample['offset_xyz_mm']))):
+                    raise ValueError('Taught offset does not match recovered geometry: '+role)
+            source = 'reconstructed_camera_backup'
+        else:
+            source = 'archived_registration'
+    evidence = {'source': source, 'board_id': current['board_id'],
+                'original_registration_id': data['registration_id'],
+                'original_profile_digest': digest(data), 'motion_authorized': False}
+    if source == 'reconstructed_camera_backup':
+        evidence['reconstruction'] = reconstructed
+    return evidence
 
 
 def historical_preview(data, reg, key, binding, old=None, old_binding=None):

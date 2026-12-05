@@ -19,7 +19,8 @@ from pathlib import Path
 import gradio as gr
 import cv2
 import numpy as np
-from project_config import camera_config, camera_intrinsics, robot_config, home_q
+from project_config import (camera_config, camera_intrinsics, robot_config, home_q,
+                            susgrip_connection, DEFAULT_SUSGRIP_CONNECTION)
 from vision.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json, rc, matrix
 import websocket
 from dotenv import load_dotenv
@@ -43,6 +44,7 @@ from robot_controller.pick_place import PickPlace
 from robot_controller.hardware_cycle import PickPlaceService
 from vision.service import VisionService
 from robot_controller.supervised_game import SupervisedGameBridge, FullBoardConsensus
+from robot_controller.system_status import SystemStatus
 from robot_controller.piece_spec import PIECE_DIAMETER_MM
 from robot_controller.cycle_preflight import review as review_cycle, feedback_after_move
 from robot_controller.precision_preview import PrecisionPreview
@@ -102,6 +104,12 @@ def check_arm_stationary():
         arm_motion.state(rr,True)
 
 gripper=GripperSession(check_arm_stationary, resources=device_resources)
+gripper_settings = dict(DEFAULT_SUSGRIP_CONNECTION)
+gripper_config_error = None
+try:
+    gripper_settings = susgrip_connection(ROOT)
+except Exception as exc:
+    gripper_config_error = str(exc)  # no fallback auto-connect on invalid configuration
 atexit.register(gripper.close)
 pick_place=PickPlace(registration,robot_driver,gripper=gripper)
 # Explicit in-process composition; no optional Python file loaded from disk.
@@ -278,7 +286,11 @@ def reset_game_vision():
 def invalidate_manual_plans():
     board_test.clear(); corner_test.clear(); hover.last_reached=None
 
-game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, full_consensus, reset_game_vision, resources=device_resources, invalidate_manual=invalidate_manual_plans)
+system_status = SystemStatus(work_lock, robot_driver.connection_status,
+                             gripper.connection_status, hardware_cycle.admission_report)
+game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, full_consensus, reset_game_vision,
+                                   resources=device_resources, invalidate_manual=invalidate_manual_plans,
+                                   status_provider=system_status.collect)
 
 
 
@@ -953,6 +965,19 @@ def grip_action(action,*args):
             return 'Lỗi: '+str(e)+' | Không tự thử lại. Nếu lệnh đã gửi, không suy ra đã dừng.',None,'--',{'error':str(e),'arm_blocked':gripper.blocks_arm(),'grasp_verified':False}
 
 
+def initial_gripper_status():
+    session = gripper.session_status()
+    if session['driver_initialized']:
+        return grip_action('read')
+    note = session['blocker'] or 'Chưa kết nối'
+    return note, None, '--', {'session': session}
+
+
+def read_connection_diagnostics():
+    report = system_status.collect()
+    return report if report is not None else {'busy': True, 'note': 'Thiết bị đang bận; không đọc trạng thái chồng lên tác vụ.'}
+
+
 def release_arm_access(confirmed_empty):
     with work_lock:
         if gripper.config is None and not gripper.blocks_arm():
@@ -975,9 +1000,10 @@ def grasp_summary(data):
 
 def read_grasp():
     with work_lock:
+        status = pick_place.profile_status()
         try: data=pick_place.load_preview()
         except Exception as e:data={'error':str(e)}
-        return grasp_summary(data),data
+        return grasp_summary(data),{**data, 'profile_status':status}
 
 
 def teach_grasp(role,cell,op,cl,ok,publishing):
@@ -1205,6 +1231,9 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                 game_note=gr.Markdown("Đợi Game Server gửi task. Cần route đã nghiệm thu.")
                 game_info=gr.JSON(label="Task hiện tại")
                 gr.Button("Đọc task đang chờ").click(game_bridge.describe,None,[game_note,game_info],api_name=False)
+                gr.Markdown("**Chẩn đoán độc lập: dữ liệu thiết bị và điều kiện thực thi (chỉ đọc)**")
+                connection_diagnostics=gr.JSON(label="RTDE / SUSGRIP / calibration / authority")
+                gr.Button("Đọc trạng thái chi tiết").click(read_connection_diagnostics,None,connection_diagnostics,api_name=False)
                 game_id=gr.Textbox(label="Nhập đúng taskId đang hiển thị")
                 game_ok=gr.Checkbox(label="Đã xác nhận bàn, Home, tay gắp, vùng làm việc an toàn; giám sát trực tiếp",value=False)
                 game_result=gr.JSON(label="Nhật ký chu trình thật")
@@ -1368,9 +1397,9 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         gr.Markdown("Thử độc lập khi cánh tay đứng yên. Kết nối chỉ đọc, không tự đóng/mở. Tắt AUC/GUI driver cũ để giải phóng COM. Trong phiên tay gắp thật, nút chạy cánh tay bị chặn ở backend; ngắt phiên khi tay gắp rỗng, đứng yên. Dừng vật lý phải sẵn sàng; ngắt COM không phải lệnh dừng.")
                         with gr.Row():
                             grip_mode=gr.Dropdown(choices=[('Robot thật','hardware'),('Mô phỏng','simulation')],value='hardware',label='Chế độ')
-                            grip_port=gr.Textbox(value='COM3',label='Cổng COM')
-                            grip_id=gr.Number(value=2,precision=0,label='ID Modbus')
-                            grip_baud=gr.Number(value=115200,precision=0,label='Baud')
+                            grip_port=gr.Textbox(value=gripper_settings['port'],label='Cổng COM')
+                            grip_id=gr.Number(value=gripper_settings['slave'],precision=0,label='ID Modbus')
+                            grip_baud=gr.Number(value=gripper_settings['baud'],precision=0,label='Baud')
                         with gr.Row():
                             grip_connect=gr.Button('Kết nối',variant='primary')
                             grip_read=gr.Button('Đọc trạng thái')
@@ -1399,6 +1428,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                             gr.Markdown('Không đánh dấu = giữ nguyên tham số đang có trên thiết bị. Không tự ghi offset, mode hoặc cấu hình bảo vệ.')
                             grip_json=gr.JSON(label='Dữ liệu driver / lỗi')
                         grip_outputs=[grip_note,grip_position,grip_obj,grip_json]
+                        demo.load(initial_gripper_status,None,grip_outputs).then(arm_access_status,None,arm_access)
                         for component in (grip_mode,grip_port,grip_id,grip_baud):
                             component.change(lambda: (False,False),None,[grip_ok,grip_empty])
                         grip_connect.click(lambda *a:grip_action('connect',*a),[grip_mode,grip_port,grip_id,grip_baud],grip_outputs).then(arm_access_status,None,arm_access)
@@ -1564,6 +1594,8 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
     webcam.stream(fn=detect_frame,inputs=[webcam,publish_game],outputs=[keypoints_output,rectified_output,labels_output,board_output,timing_output,socket_output],stream_every=0.5,concurrency_limit=1)
 
 if __name__ == "__main__":
+    gripper.connect_at_startup(gripper_settings, config_error=gripper_config_error)
+    print('SUSGRIP startup:', gripper.session_status(), flush=True)
     game_bridge.start()
     demo.queue()
     demo.launch(server_name="127.0.0.1",server_port=int(os.getenv("GRADIO_PORT","7860")), **({"css": DASHBOARD_CSS} if CSS_AT_LAUNCH else {}))

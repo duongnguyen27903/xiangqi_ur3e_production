@@ -74,3 +74,23 @@ def camera_config(root):
 def camera_intrinsics(root, cfg):
     path = cfg.get('intrinsics_file')
     return json.loads((Path(root)/path).read_text(encoding='utf-8')) if path else None
+
+
+# Defaults preserve the original UI values; only a valid explicit file enables
+# startup connection. No calibration or device imports in this reader.
+DEFAULT_SUSGRIP_CONNECTION = {'auto_connect': False, 'port': 'COM3', 'slave': 2, 'baud': 115200}
+
+
+def susgrip_connection(root):
+    cfg = read_yaml_mapping(Path(root)/'config/susgrip_connection.yaml')
+    if set(cfg) != set(DEFAULT_SUSGRIP_CONNECTION):
+        raise ValueError('Invalid SUSGRIP connection configuration fields')
+    if type(cfg['auto_connect']) is not bool:
+        raise ValueError('auto_connect must be boolean')
+    port = cfg['port']
+    if not isinstance(port, str) or not port.strip():
+        raise ValueError('SUSGRIP port must be nonempty')
+    for key, maximum in (('slave', 247), ('baud', 10000000)):
+        if type(cfg[key]) is not int or not 1 <= cfg[key] <= maximum:
+            raise ValueError('Invalid SUSGRIP '+key)
+    return {**cfg, 'port': port.strip()}

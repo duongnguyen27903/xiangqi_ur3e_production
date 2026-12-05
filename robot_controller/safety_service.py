@@ -17,6 +17,18 @@ class RouteAuthority(Protocol):
 
 class SafetyService:
     @staticmethod
+    def authority_status(authority):
+        """Describe exact callable contracts; capability is not route approval."""
+        capabilities = {name: callable(getattr(authority, name, None))
+                        for name in ('prepare', 'prepare_candidate', 'prepare_observed_candidate')}
+        return {'configured': authority is not None,
+                'type': type(authority).__name__ if authority is not None else None,
+                **capabilities,
+                'game_blocker': None if capabilities['prepare'] else
+                    ('Chưa lắp bộ xét duyệt tuyến thực tế (authority=None).' if authority is None else
+                     'Bộ xét duyệt tuyến chưa hỗ trợ hợp đồng game prepare().')}
+
+    @staticmethod
     def admit(resources, game_owner, cancelled, confirmed, publishing, authority):
         if resources is not None:
             resources.require_cycle_access(game_owner)
@@ -25,7 +37,8 @@ class SafetyService:
         if cancelled(): raise RuntimeError('Game task cancelled before start')
         if not confirmed or publishing:
             raise RuntimeError('Supervised cycle confirmation required; game publishing must be off')
-        if authority is None or not any(callable(getattr(authority,name,None)) for name in ('prepare','prepare_observed_candidate')):
+        status = SafetyService.authority_status(authority)
+        if not (status['prepare'] or status['prepare_observed_candidate']):
             raise RuntimeError('No commissioned loaded-route authority; preview cannot execute')
 
     @staticmethod

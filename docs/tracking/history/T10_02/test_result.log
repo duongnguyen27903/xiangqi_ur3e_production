@@ -1,0 +1,44 @@
+test_authority_exact_paths (__main__.AdmissionTests.test_authority_exact_paths) ... ok
+test_camera_checks_independent (__main__.AdmissionTests.test_camera_checks_independent) ... ok
+test_independent_failures (__main__.AdmissionTests.test_independent_failures) ... ok
+test_connected_ready (__main__.ArmTests.test_connected_ready) ... ok
+test_dashboard_independent (__main__.ArmTests.test_dashboard_independent) ... ok
+test_program_playing (__main__.ArmTests.test_program_playing) ... ok
+test_rtde_fault_not_masked_by_dashboard (__main__.ArmTests.test_rtde_fault_not_masked_by_dashboard) ... ok
+test_actual_read_required (__main__.GripperTests.test_actual_read_required) ... ok
+test_failure_no_retry (__main__.GripperTests.test_failure_no_retry) ... ok
+test_invalid_or_disabled_config (__main__.GripperTests.test_invalid_or_disabled_config) ... ok
+test_pending_and_device_fault (__main__.GripperTests.test_pending_and_device_fault) ... ok
+test_read_failure_and_simulation (__main__.GripperTests.test_read_failure_and_simulation) ... ok
+test_single_attempt (__main__.GripperTests.test_single_attempt) ... ok
+test_uncertain_does_not_mean_disconnected (__main__.GripperTests.test_uncertain_does_not_mean_disconnected) ... ok
+test_matching (__main__.ProfileTests.test_matching) ... ok
+test_mismatch_and_reuse_evidence (__main__.ProfileTests.test_mismatch_and_reuse_evidence) ... ok
+test_missing_profile (__main__.ProfileTests.test_missing_profile) ... ok
+test_no_archive (__main__.ProfileTests.test_no_archive) ... ok
+test_busy_does_not_read_gripper (__main__.SystemTests.test_busy_does_not_read_gripper) ... ok
+test_dedup_and_readiness (__main__.SystemTests.test_dedup_and_readiness) ... ok
+test_errors_fail_closed (__main__.SystemTests.test_errors_fail_closed) ... ok
+test_status_without_game (__main__.SystemTests.test_status_without_game) ... ok
+test_apply_and_rollback (__main__.UpdaterTests.test_apply_and_rollback) ... ok
+test_apply_refuses_conflict (__main__.UpdaterTests.test_apply_refuses_conflict) ... ok
+test_git_blob_crlf (__main__.UpdaterTests.test_git_blob_crlf) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.023s
+
+OK
+
+test_actual_github_hashes (__main__.RecoveryTests.test_actual_github_hashes) ... ok
+test_actual_taught_offsets_and_recovery (__main__.RecoveryTests.test_actual_taught_offsets_and_recovery) ... ok
+test_changed_physical_settings_rejected (__main__.RecoveryTests.test_changed_physical_settings_rejected) ... ok
+test_exact_archive_not_overwritten (__main__.RecoveryTests.test_exact_archive_not_overwritten) ... ok
+test_wrong_backup_fails_closed (__main__.RecoveryTests.test_wrong_backup_fails_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.022s
+
+OK
+
+T10.02 HF01 packaging verification:
+19/19 SHA pins match GitHub Contents metadata at base; malformed SHA rejection and mismatched source rejection 2/2; runtime edits/config unchanged; existing 25+5 offline tests re-run PASS. Local Windows and hardware not tested.

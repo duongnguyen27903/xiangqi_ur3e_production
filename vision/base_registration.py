@@ -6,7 +6,7 @@ import json
 import numpy as np
 import cv2
 from project_config import board_settings
-from calibration_store import read_mapping, write_mapping, archive_registration_pair
+from calibration_store import read_mapping, write_mapping, archive_registration_pair, historical_registration
 from pathlib import Path
 from vision.fixed_camera import atomic_json, CELLS, CORNERS, transform, matrix, rc
 from vision.contact_reference import fit_contact_reference, contact_z_mm
@@ -84,6 +84,87 @@ class BaseRegistration:
         self._archive_registration()
         for p in (self.binding,self.json_path,self.csv_path):
             if p.exists(): p.replace(p.with_name(p.name+'.backup'))
+
+    def historical_pair(self, target_id, reg, binding):
+        """Prefer original archives; otherwise reconstruct from an exact old camera lock.
+
+        The fallback proves identity of the original binding inputs and reruns
+        the current versioned geometry. It is not an original historical table,
+        physical continuity proof, a calibration write or motion permission.
+        """
+        try:
+            return historical_registration(self.json_path, self.binding, target_id)
+        except (FileNotFoundError, ValueError) as original_error:
+            if (not isinstance(target_id, str) or len(target_id) != 64
+                    or any(c not in '0123456789abcdef' for c in target_id)):
+                raise
+            archive = self.binding.parent/'history'/('registration_'+target_id+'.json')
+            if archive.exists():
+                raise  # do not replace or silently bypass an invalid exact archive
+            # This is the existing saved backup, not a guessed camera pose.
+            backup_path = self.fixed.path.with_name(self.fixed.path.stem+'_backup.json')
+            try:
+                backup = read_mapping(backup_path)
+                fields = ('corners', 'image_wh', 'corner_source', 'profile_id', 'lock_id')
+                lock = {k: backup[k] for k in fields}
+                if lock['corner_source'] != 'onnx' or any(
+                        lock[k] != binding['image_lock'][k]
+                        for k in ('image_wh', 'corner_source', 'profile_id')):
+                    raise ValueError('Historical camera context differs')
+                if not isinstance(lock['lock_id'], str) or not lock['lock_id']:
+                    raise ValueError('Missing historical camera lock ID')
+                current = registration_scopes(reg, binding)
+                if reg.get('calibration_ids') != current:
+                    raise ValueError('Current calibration scopes differ')
+                old_binding = {**binding, 'image_lock': lock}
+                settings = {k: reg[k] for k in ('contact_z_mm', 'piece_height_mm')}
+                if registration_id(old_binding, reg['geometry_version'], settings) != target_id:
+                    raise ValueError('Backup camera lock does not reproduce original registration ID')
+                data = self.dataset()
+                if fingerprint(data) != binding['dataset_sha256'] or self.board_settings() != settings:
+                    raise ValueError('Dataset or settings changed during reconstruction')
+                w, h = lock['image_wh']
+                homography = matrix(lock['corners'], (h, w))
+                old = attach_pixels(self.flat_table(data, binding['a0']), homography)
+                if old['geometry_version'] != reg['geometry_version']:
+                    raise ValueError('Historical geometry version differs')
+                old.update(pixel_to_grid_h=homography.tolist(), image_lock=lock,
+                           registration_id=target_id, mode='READ_ONLY_REFERENCE',
+                           measured_contact_reference=fit_contact_reference(data), project_datum=project_datum(),
+                           motion_authorized=False, coordinate_validation_pass=False,
+                           datum_verified=False, live_camera_check=False,
+                           historical_reconstruction={'source': 'saved_camera_backup',
+                               'backup_digest': fingerprint(backup),
+                               'registration_id': target_id})
+                old['calibration_ids'] = registration_scopes(old, old_binding)
+                if old['calibration_ids']['board_id'] != current['board_id']:
+                    raise ValueError('Recomputed physical geometry differs')
+                return old, old_binding
+            except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+                raise ValueError('Không có cặp lịch sử và không thể tái tạo từ khóa ảnh backup: '+str(exc)) from original_error
+
+    def camera_status(self):
+        """Separate registered camera diagnostics; never open a robot driver."""
+        result = {'live_camera_check': None, 'mapping_mode': None,
+                  'top_check_complete': None, 'top_check_errors_mm': None, 'reasons': []}
+        try:
+            reg = self.load()
+            result['live_camera_check'] = bool(reg.get('live_camera_check'))
+            if not result['live_camera_check']:
+                result['reasons'].append('Camera lock chưa được xác nhận trực tiếp.')
+                result['live_camera_warning'] = reg.get('live_camera_warning')
+        except Exception as exc:
+            result['reasons'].append('Camera registration: '+str(exc))
+        try:
+            top = self.piece_preview([], 'A0', 'A1')
+            for key in ('mapping_mode', 'top_check_complete', 'top_check_errors_mm'):
+                result[key] = top.get(key)
+            if (top.get('mapping_mode') != 'piece_top_plane' or not top.get('top_check_complete')
+                    or max(top.get('top_check_errors_mm', {}).values(), default=999) > 3):
+                result['reasons'].append('Chưa kiểm chứng ánh xạ mặt trên quân YOLO (E4/B7/I1).')
+        except Exception as exc:
+            result['reasons'].append('Camera piece-top mapping: '+str(exc))
+        return result
 
     def load(self):
         identity = self.identity()

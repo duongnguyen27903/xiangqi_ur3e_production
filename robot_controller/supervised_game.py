@@ -10,10 +10,8 @@ import time
 from urllib.parse import urlparse
 
 import websocket
-from project_config import robot_config
 from robot_controller.game_cycle import decode_move
 from robot_controller.resource_manager import ResourceManager
-from robot_controller import ur3e_driver as arm_motion
 
 PROTOCOL = 'supervised-cycle-v1'
 
@@ -50,11 +48,15 @@ class FullBoardConsensus:
 
 
 class SupervisedGameBridge:
-    def __init__(self, url, cycle, consensus, reset_vision, *, resources=None, invalidate_manual=None):
+    def __init__(self, url, cycle, consensus, reset_vision, *, resources=None, invalidate_manual=None,
+                 status_provider):
         parsed = urlparse(url)
         if parsed.scheme != 'ws' or parsed.hostname not in ('127.0.0.1','localhost','::1'):
             raise ValueError('Game hardware bridge requires local WebSocket')
         self.url, self.cycle = url, cycle
+        if not callable(status_provider):
+            raise TypeError('System status provider required')
+        self.status_provider = status_provider
         self.consensus, self.reset_vision = consensus, reset_vision
         self.invalidate_manual = invalidate_manual
         self.lock = threading.RLock()
@@ -102,90 +104,22 @@ class SupervisedGameBridge:
                 self._revoke_locked(); return False
 
     def blockers(self):
-        pp = self.cycle.pp
-        reasons = []
-        if not callable(getattr(self.cycle.authority,'prepare',None)):
-            reasons.append('Thiếu commissioned route authority cho robot mang quân.')
-        try:
-            safety = robot_config(pp.reg.root)['safety']
-            if any(safety.get(k) is not True for k in ('enable_motion','tcp_payload_verified','collision_review_verified')):
-                reasons.append('Chưa nghiệm thu và cấp quyền motion/TCP-payload/collision trong cấu hình robot.')
-            reg, key = pp.context()
-            taught = pp.load()
-            if set(taught.get('samples', {})) != {'pick','place'}:
-                reasons.append('Chưa có đủ mẫu gắp và đặt cùng registration.')
-            if not reg.get('live_camera_check'):
-                reasons.append('Camera lock chưa được xác nhận trực tiếp.')
-            top = pp.reg.piece_preview([], 'A0', 'A1')
-            if (top.get('mapping_mode') != 'piece_top_plane' or not top.get('top_check_complete') or max(top.get('top_check_errors_mm',{}).values(), default=999) > 3):
-                reasons.append('Chưa kiểm chứng ánh xạ mặt trên quân YOLO (E4/B7/I1).')
-        except Exception as exc:
-            reasons.append(str(exc))
-        if not pp.grip.config or pp.grip.config[0] != 'hardware' or pp.grip.uncertain:
-            reasons.append('Chưa có phiên SUSGRIP thật ổn định.')
-        return reasons
+        return self.cycle.admission_report()['reasons']
 
     def readiness(self):
-        # RTDE Receive + Dashboard queries only, separate from execution permission.
-        # A slow network read must not hold the camera/work lock.
         with self.lock:
             if self.active or self.ws is None:
                 return
             serial = self.serial
-        pp = self.cycle.pp
-        ip = None
-        arm = {'connected': False, 'ready': False}
-        grip = {'connected': False, 'ready': False}
-        try:
-            ip = pp.driver.direct_config_status()['robot_ip']
-            with pp.driver.receive(ip) as rr:
-                arm['connected'] = bool(rr.isConnected())
-                if not arm['connected']:
-                    raise RuntimeError('RTDE chưa kết nối')
-                arm['telemetry'] = pp.driver.robot_snapshot(rr)
-                arm_motion.state(rr, True)
-            arm['remote_control'] = arm_motion.dashboard(ip, 'is in remote control').lower() == 'true'
-            arm['program_state'] = arm_motion.dashboard(ip, 'programState')
-            arm['ready'] = arm['remote_control'] and arm['program_state'].upper().startswith('STOPPED')
-            if not arm['ready']:
-                arm['note'] = 'Cần Remote Control và không có chương trình khác đang chạy.'
-        except Exception as exc:
-            arm['error'] = str(exc)
-        if not self.cycle.work_lock.acquire(blocking=False):
+        report = self.status_provider()
+        if report is None:
             return
-        try:
-            with self.lock:
-                if self.active or self.ws is None or serial != self.serial:
-                    return
-            reasons = self.blockers()  # retain all current physical admission checks
-            if not arm['ready']:
-                reasons.append('UR3e: '+arm.get('error', arm.get('note', 'Chưa sẵn sàng.')))
-            try:
-                if pp.grip.config and pp.grip.config[0] == 'hardware':
-                    info = pp.grip.inspect()
-                    grip['connected'] = True
-                    status = info['status']
-                    grip['telemetry'] = status
-                    grip['ready'] = bool(not pp.grip.uncertain and info['verified'] and info['normal_mode'] and status['ready'] and not status['moving'] and not status['emcy'] and status['error'] == 0)
-                    if not grip['ready']:
-                        grip['note'] = 'SUSGRIP chưa READY.'
-                else:
-                    grip['note'] = 'Chưa mở phiên SUSGRIP thật.'
-            except Exception as exc:
-                grip['error'] = str(exc)
-            if not grip['ready']:
-                reasons.append(grip.get('error', grip.get('note', 'SUSGRIP chưa sẵn sàng.')))
-            reasons = list(dict.fromkeys(reasons))
-            ready = not reasons and arm['ready'] and grip['ready']
-            with self.lock:
-                if self.active or self.ws is None or serial != self.serial:
-                    return
-                self.send({'type':'ROBOT_READY','protocol':PROTOCOL,'ready':ready,'connected':arm['connected'],
-                           'robot_ip':ip,'armed':self.armed,'backend':'supervised HardwareCycle','reasons':reasons,
-                           'status':{'arm':arm,'gripper':grip},
-                           'capabilities':{'rtde_motion_control':arm['ready'],'gripper_control':grip['ready'],'pick_place':ready}})
-        finally:
-            self.cycle.work_lock.release()
+        with self.lock:
+            if self.active or self.ws is None or serial != self.serial:
+                return
+            self.send({'type':'ROBOT_READY', 'protocol':PROTOCOL, 'armed':self.armed,
+                       'backend':'supervised HardwareCycle', **report})
+
 
     def _open(self, ws):
         with self.lock:
@@ -327,8 +261,6 @@ class SupervisedGameBridge:
             try:
                 if self.invalidate_manual is not None:
                     self.invalidate_manual()
-                elif getattr(self.cycle.pp, "board", None) is not None:
-                    self.cycle.pp.board.clear()
                 self.reset_vision()  # no buffered game evidence during a cycle
                 with self.lock:
                     if serial != self.serial or self.cancel.is_set() or not self.send({'type':'ROBOT_STATUS','taskId':p['taskId'],'phase':'EXECUTING','message':'Đang thực hiện chu trình thật có giám sát.'}):

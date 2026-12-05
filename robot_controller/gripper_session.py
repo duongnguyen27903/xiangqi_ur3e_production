@@ -12,6 +12,8 @@ class GripperSession:
         self.lock = self.resources.work_lock
         self._owner = self.resources.bind_gripper()
         self.driver = None
+        self.startup_attempted = False
+        self.startup_error = None
 
     @property
     def config(self):
@@ -50,6 +52,7 @@ class GripperSession:
                 raise
             self.resources.connected(self._owner, (mode, port, slave, baud))
             self.driver = g
+            self.startup_error = None
             return self._report(info, limits=limits, outcome='connected_read_only')
 
     def _require(self):
@@ -63,6 +66,62 @@ class GripperSession:
     def inspect(self):
         with self.lock:
             return self._report(self._require().inspect())
+
+    def connect_at_startup(self, settings, *, config_error=None):
+        """One read-only startup attempt, no actuation, retry or fault reset."""
+        with self.lock:
+            if self.startup_attempted:
+                return
+            self.startup_attempted = True
+            self.startup_error = config_error
+            if config_error or not settings['auto_connect']:
+                return
+            try:
+                self.connect('hardware', settings['port'], settings['slave'], settings['baud'])
+            except Exception as exc:
+                self.startup_error = str(exc)
+
+    def session_status(self):
+        """Application-owned session state only, no serial request."""
+        with self.lock:
+            state = self.resources.gripper_state()
+            config = state.config
+            result = {'config': list(config) if config else None,
+                      'driver_initialized': self.driver is not None,
+                      'uncertain': state.uncertain, 'command_pending': state.command_pending,
+                      'startup_attempted': self.startup_attempted,
+                      'startup_error': self.startup_error, 'blocker': None}
+            if not config or config[0] != 'hardware' or self.driver is None:
+                result['blocker'] = ('SUSGRIP: '+self.startup_error if self.startup_error else
+                                     'SUSGRIP: chưa mở phiên hardware trong ứng dụng.')
+            elif state.uncertain:
+                result['blocker'] = 'SUSGRIP: trạng thái lệnh chưa được xác minh (uncertain=True).'
+            return result
+
+    def connection_status(self):
+        """Read the real device if a hardware session exists; never open or write."""
+        with self.lock:
+            session = self.session_status()
+            result = {'connected': False, 'ready': False, 'session': session}
+            config = session['config']
+            if not config or config[0] != 'hardware' or not session['driver_initialized']:
+                result['note'] = session['blocker']
+                return result
+            try:
+                info = self.inspect()
+                result['connected'] = True
+                status = info['status']
+                result.update(telemetry=status, firmware=info['firmware'],
+                              verified=info['verified'], normal_mode=info['normal_mode'],
+                              offset_mm=info['offset_mm'], motion=info['motion'])
+                result['ready'] = bool(not session['uncertain'] and not session['command_pending']
+                                       and info['verified'] and info['normal_mode'] and status['ready']
+                                       and not status['moving'] and not status['emcy'] and status['error'] == 0)
+                if not result['ready']:
+                    result['note'] = session['blocker'] or 'SUSGRIP: chưa READY; xem telemetry.'
+            except Exception as exc:
+                result['error'] = 'SUSGRIP: '+str(exc)
+            return result
 
     def move(self, target, *, confirmed, speed=None, force=None, publishing=False, game_owner=None):
         with self.lock:

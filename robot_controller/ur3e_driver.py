@@ -65,6 +65,44 @@ class UR3eDriver:
             raise ValueError('Active TCP offset differs from verified configuration')
 
 
+    def connection_status(self):
+        """Independent read-only RTDE and Dashboard report; no RTDEControl."""
+        result = {'connected': False, 'ready': False, 'robot_ip': None,
+                  'rtde_state_ok': False, 'remote_control': None, 'program_state': None}
+        try:
+            ip = self.direct_config_status()['robot_ip']
+            result['robot_ip'] = ip
+        except Exception as exc:
+            result['error'] = str(exc)
+            return result
+        errors = []
+        try:
+            with self.receive(ip) as rr:
+                result['connected'] = bool(rr.isConnected())
+                if not result['connected']:
+                    raise RuntimeError('RTDE chưa kết nối')
+                result['telemetry'] = self.robot_snapshot(rr)
+                state(rr, True)
+                result['rtde_state_ok'] = True
+        except Exception as exc:
+            errors.append('RTDE: '+str(exc))
+        # Keep dashboard diagnostics independent of the RTDE readiness gate.
+        for key, command in (('remote_control', 'is in remote control'),
+                             ('program_state', 'programState')):
+            try:
+                value = dashboard(ip, command)
+                result[key] = value.lower() == 'true' if key == 'remote_control' else value
+            except Exception as exc:
+                errors.append('Dashboard '+command+': '+str(exc))
+        result['ready'] = bool(not errors and result['connected'] and result['rtde_state_ok']
+                               and result['remote_control'] is True
+                               and (result['program_state'] or '').upper().startswith('STOPPED'))
+        if errors:
+            result['error'] = '; '.join(errors)
+        elif not result['ready']:
+            result['note'] = 'Cần Remote Control và không có chương trình khác đang chạy.'
+        return result
+
     @staticmethod
     def robot_snapshot(rr):
         result={}

@@ -15,7 +15,7 @@ from robot_controller import motion_cycle as motion
 from robot_controller import ur3e_driver as arm
 from robot_controller import motion_settings
 from robot_controller import pose_math
-from project_config import home_q
+from project_config import home_q, robot_config
 from robot_controller.route_plan import LEG_NAMES, Leg, RoutePlan, RouteCandidate
 from calibration_identity import digest
 from robot_controller.grasp_verification import classify
@@ -44,6 +44,32 @@ class PickPlaceService:
         if resources is not None and (resources.work_lock is not work_lock or
                                       pick_place.grip.resources is not resources):
             raise ValueError('HardwareCycle and gripper must share ResourceManager')
+
+    def admission_report(self):
+        """Independent application gates, not a hardware readiness or motion permit."""
+        with self.work_lock:
+            reasons = []
+            authority = SafetyService.authority_status(self.authority)
+            if authority['game_blocker']:
+                reasons.append(authority['game_blocker'])
+            flags = {}
+            try:
+                safety = robot_config(self.pp.reg.root)['safety']
+                flags = {k: safety.get(k) for k in ('enable_motion', 'tcp_payload_verified', 'collision_review_verified')}
+                if any(v is not True for v in flags.values()):
+                    reasons.append('Chưa nghiệm thu và cấp quyền motion/TCP-payload/collision trong cấu hình robot.')
+            except Exception as exc:
+                reasons.append('Cấu hình robot: '+str(exc))
+            profile = self.pp.profile_status()
+            camera = self.pp.reg.camera_status()
+            session = self.pp.grip.session_status()
+            reasons.extend(profile['reasons'])
+            reasons.extend(camera['reasons'])
+            if session['blocker']:
+                reasons.append(session['blocker'])
+            return {'reasons': list(dict.fromkeys(reasons)), 'authority': authority,
+                    'safety_flags': flags, 'calibration': profile, 'camera': camera,
+                    'gripper_session': session}
 
     def discard_prepared(self):
         """Invalidate a pending manual candidate; no hardware operation."""
