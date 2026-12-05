@@ -1,0 +1,36 @@
+HF05 focused offline development evidence
+Base: main 1916dd7fe161c01c9b7a7db6d9f95327836efc56 (HF04)
+Last fully accepted: T02 27206b46c60dab9e6e8c384290ec768c32951b1a
+Exact GitHub blob verification performed on cached precision_model.py, phase_geometry.py, work_height.py, nominal_kinematics.py, proxy_geometry.py before/while transforming. The two transformed geometry modules compiled and ran. Other caller patch anchors checked against GitHub source; updater compiles all changed Python files and verifies actual Git tree and working blobs before writing. Full repository checkout/integration not exercised. No hardware or device connection.
+The complete matching Development Assets suite was unavailable; focused separate supplement only. Excel STALE. No commit/push.
+Replay uses user HF04 route joint/pose samples, source/destination E4/E5, nominal 36x10 piece, 40 mm open and 36 mm observed grasp, assumed 39 mm release for focused tests; no occupancy snapshot. 4.8 mm hypothetical support, not verified surface. No authorization or hardware commands.
+test_height_unchanged (__main__.Tests.test_height_unchanged) ... ok
+test_missing_source_anchor (__main__.Tests.test_missing_source_anchor) ... ok
+test_no_default_tilt_in_active_phase (__main__.Tests.test_no_default_tilt_in_active_phase) ... ok
+test_open_too_narrow (__main__.Tests.test_open_too_narrow) ... ok
+test_other_pairs_not_exempt (__main__.Tests.test_other_pairs_not_exempt) ... ok
+test_pick_contact (__main__.Tests.test_pick_contact) ... ok
+test_place_not_clamped (__main__.Tests.test_place_not_clamped) ... ok
+test_real_orientation_change (__main__.Tests.test_real_orientation_change) ... ok
+test_route_read_only (__main__.Tests.test_route_read_only) ... ok
+test_translation_preserves_axis (__main__.Tests.test_translation_preserves_axis) ... ok
+test_upright_source (__main__.Tests.test_upright_source) ... ok
+test_zero_and_negative (__main__.Tests.test_zero_and_negative) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.570s
+
+OK
+
+Replay:
+approach_source: TCP min 30.731448 mm, lower-plane min 14.149 mm; height pass=True
+lower_pick: TCP min 5.735573 mm, lower-plane min 0.831 mm; height pass=True
+lift_with_piece: TCP min 5.735573 mm, lower-plane min 0.000 mm; height pass=True
+  requested endpoint gap 0.000000000 mm; nominal FK endpoint 0.000000000 mm; other minimum 0.832197178 mm (finger_left/table); expected zero count 1
+transfer_with_piece: TCP min 30.672748 mm, lower-plane min 24.933 mm; height pass=True
+lower_place: TCP min 5.681176 mm, lower-plane min -0.063 mm; height pass=True
+  requested endpoint gap 0.003044424 mm; nominal FK endpoint -0.063443655 mm; other minimum -0.063443655 mm (held/table); expected zero count 0
+lift_empty: TCP min 5.681176 mm, lower-plane min 0.767 mm; height pass=True
+home_J: TCP min 30.672748 mm, lower-plane min 15.802 mm; height pass=True
+
+No motion authority added. Geometry estimates and unknown physical support remain review-only. T12/R01 remain blocked.

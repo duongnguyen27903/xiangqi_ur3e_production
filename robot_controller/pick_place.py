@@ -19,7 +19,7 @@ from robot_controller.planning_context import planning_context
 from robot_controller.adaptive_motion import NativePlanner, HEIGHTS, RouteRejected
 from robot_controller.proxy_geometry import ProxyModel
 from robot_controller.alternative_preview import AlternativePlanner, SearchBudget
-from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot, Piece, supported_piece_center_hypothesis, nominal_held_center
+from robot_controller.precision_model import PrecisionModel, PROFILE, scene_from_snapshot, Piece, nominal_held_center
 from calibration_identity import (digest, profile_mismatches, verify_profile_scopes,
                                   historical_preview, profile_scopes)
 from robot_controller.piece_spec import PIECE_DIAMETER_MM
@@ -199,7 +199,7 @@ class PickPlace:
              'work_z_policy':'taught absolute Z + measured P1-P4 slope' if reg.get('measured_contact_reference') is not None else 'legacy flat reference (no measured contact metadata)',
              'legacy_proxy_plane_mm':board['contact_z_mm']+board['piece_height_mm'],
              'notice':'Native IK and estimated empty-tool screening only; low grasp poses and loaded geometry require validation. No execution.',
-             'xy_policy':'YOLO snapshot XY preview only' if use_yolo_xy else 'nominal grid center', 'scene':scene,'geometry_profile':PROFILE}
+             'xy_policy':'YOLO snapshot XY preview only' if use_yolo_xy else 'nominal grid center', 'scene':scene,'geometry_profile':{**PROFILE,'held_piece_model':'upright source cylinder; rigid grasp transform','held_transform_basis':'unverified support plane and source pose, with separate nominal FK anchor'}}
         # Report both references; do not silently replace the measured plane,
         # rewrite the taught poses, or grant contact permission.
         measured=reg.get('measured_contact_reference')
@@ -269,12 +269,12 @@ class PickPlace:
                             if held is None:
                                 held=Piece(src,tuple(a[:2]),float(diameter_mm)/2000,board['piece_height_mm']/1000)
                             closed=data['samples']['pick']['position_mm']
-                            hypothesis=supported_piece_center_hypothesis(a,board['contact_z_mm']/1000,held.height,held.xy)
                             log['held_geometry_nominal']={'shape':'cylinder','radius_mm':held.radius*1000,
                                 'height_mm':held.height*1000,'center_tcp_mm':(nominal_held_center(held.height)*1000).tolist(),
                                 'basis':'Operator-declared TCP at bottom of upright piece; not measured grasp transform',
                                 'validated':False,'motion_authorized':False}
-                            log['held_center_hypothesis']={'center_tcp_mm':(hypothesis*1000).tolist(),'basis':'Nominal support plane, assumed upright piece and source XY; not measured','validated':False}
+                            log['held_geometry_nominal']['basis']='Reference dimensions only; active grasp transform is upright at source, see phase_clearance'
+                            log['held_geometry_nominal']['used_for_phase_geometry']=False
                             opened=data['device']['open_mm']
                             for r in route:
                                 name=r['name']; carrying=name in ('lift_with_piece','transfer_with_piece','lower_place')
@@ -284,12 +284,9 @@ class PickPlace:
                                     obstacles=[p for p in pieces if p.cell!=src]+[Piece(dst,tuple(b[:2]),held.radius,held.height)]
                                 elif not carrying and not any(p.cell==src for p in obstacles):
                                     obstacles.append(held)
-                                gm=PrecisionModel(board['contact_z_mm']/1000,board['piece_height_mm']/1000,obstacles,closed if carrying else opened)
                                 contact_endpoint={'lower_pick':'source_end','lift_with_piece':'source_start',
                                     'lower_place':'destination_end','lift_empty':'destination_start'}.get(name)
-                                r['precision_geometry']=gm.diagnose(r['sampled_q_rad'],target=src if name=='lower_pick' else None,allow_finger_contact=name=='lower_pick',held=held if carrying else None,contact_endpoint=contact_endpoint)
-                                if carrying:
-                                    r['held_offset_hypothesis']=gm.diagnose(r['sampled_q_rad'],held=held,held_center_local=hypothesis,contact_endpoint=contact_endpoint)
+
                                 if released:
                                     observed=PrecisionModel(board['contact_z_mm']/1000,board['piece_height_mm']/1000,obstacles,data['samples']['place']['position_mm'])
                                     r['observed_release_opening_hypothesis']=observed.diagnose(r['sampled_q_rad'],contact_endpoint=contact_endpoint)
@@ -299,8 +296,11 @@ class PickPlace:
                                         'lower_place':'destination_end','lift_empty':'destination_start'}.get(name),
                                     'legacy_proxy_plane_scope':'transit screening; low-Z values diagnostic only',
                                     'contact_exemption_applied':False}
-                                r['phase_clearance']=diagnose_phase(r,work_z_mm=datum,pieces=pieces,held=held,pick=a,place=b,src=src,dst=dst,open_mm=opened,observed_grasp_mm=closed,observed_release_mm=data['samples']['place']['position_mm'])
-                                r['geometry_note']='Diagnostic cylinder and existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and accessories not validated.'
+                                r['phase_clearance']=diagnose_phase(r,work_z_mm=datum,pieces=pieces,held=held,pick=a,place=b,src=src,dst=dst,open_mm=opened,observed_grasp_mm=closed,observed_release_mm=data['samples']['place']['position_mm'],grasp_q=route[1]['target_q_rad'])
+                                r['precision_geometry']=r['phase_clearance']['working_plane_comparison']
+                                if carrying:
+                                    r['held_offset_hypothesis']=r['phase_clearance']['lower_plane_hypothesis']
+                                r['geometry_note']='Upright source cylinder with rigid grasp transform; support plane, jaw sweep and accessories unverified. Working-plane comparison is reference only.'
                             for r in route:
                                 r['screening_scope']='native IK + diagnostic proxy only' if r['name'] in ('lower_pick','lift_with_piece','lower_place','lift_empty') else 'native + empty-tool proxy only'
                                 r['motion_authorized']=False

@@ -114,7 +114,7 @@ class PrecisionModel:
         for sign,name in [(-1,'finger_left'),(1,'finger_right')]:
             parts.append((name,[sign*(self.opening/2+.006),0,-.0275],[.012,.024,.055]))
         return [(n,box_bounds(T,c,s)) for n,c,s in parts]
-    def check(self,q,*,target=None,allow_finger_contact=False,held=None,held_center_local=None):
+    def pair_gaps(self,q,*,target=None,allow_finger_contact=False,held=None,held_center_local=None,held_rotation_local=None):
         q=vec(q); caps=self.arm.capsules(q)[:-1]; boxes=self.tool_boxes(q); gaps=[]
         for i,(n,a,b,r) in enumerate(caps):
             if i>=2:gaps.append((min(a[2],b[2])-r-self.floor,n+'/table'))
@@ -128,7 +128,15 @@ class PrecisionModel:
         if held is not None:
             T=frames(q)[-1]
             center=nominal_held_center(held.height) if held_center_local is None else held_center_local
-            carried=cylinder_bounds(T,center,held.radius,held.height)
+            if held_rotation_local is None:
+                carried=cylinder_bounds(T,center,held.radius,held.height)
+            else:
+                # Center and orientation form ONE rigid grasp transform. A standing
+                # source piece is upright in Base, not automatically tilted with TCP.
+                C=T.copy()
+                C[:3,3]=T[:3,:3]@np.asarray(center,float)+T[:3,3]
+                C[:3,:3]=T[:3,:3]@np.asarray(held_rotation_local,float)
+                carried=cylinder_bounds(C,np.zeros(3),held.radius,held.height)
             gaps.append((float(carried[0][2]-self.floor),'held/table'))
             for m,a,b,r in caps[:5]:gaps.append((capsule_box_lower(a,b,r,carried),m+'/held'))
         for p in self.pieces:
@@ -140,7 +148,10 @@ class PrecisionModel:
                 gaps.append((box_gap(box,ob),n+'/piece_'+p.cell))
             for m,a,b,r0 in caps[2:]:gaps.append((capsule_box_lower(a,b,r0,ob),m+'/piece_'+p.cell))
             if held is not None:gaps.append((box_gap(carried,ob),'held/piece_'+p.cell))
-        gap,pair=min(gaps,key=lambda x:x[0]);return float(gap),pair
+        return gaps
+
+    def check(self,q,**kwargs):
+        gap,pair=min(self.pair_gaps(q,**kwargs),key=lambda x:x[0]);return float(gap),pair
 
     def diagnose(self,qs,*,contact_endpoint=None,**kwargs):
         # Diagnostics only: do not exempt contact samples, clip negative gaps,

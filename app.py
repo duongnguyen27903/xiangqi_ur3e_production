@@ -1078,8 +1078,18 @@ def preview_grasp(src,dst,ok,publishing,use_snapshot=False,diameter=PIECE_DIAMET
         msg+=f"\n\nSo sánh theo mặt phẳng làm việc cũ: {len(warnings)}/{len(data['planned_route'])} chặng có chồng lấn ước lượng. Đây không phải kết luận va chạm mặt bàn vật lý; xem phase_clearance."
         if data.get('preview_compatibility'):
             msg+='\n\n**Mẫu lịch sử đã đối chiếu 90 pose: chỉ xem trước/mô phỏng. Không có quyền chuyển động thật.**'
-        msg+=f"\n\n**Chưa đủ điều kiện chạy thật ({len(a['blockers'])} mục).**"
-        msg+="\n"+"\n".join("- "+x for x in a['blockers'])
+        readiness=a.get('readiness_blockers',a['blockers'])
+        findings=a.get('geometry_findings',[])
+        msg+=f"\n\n**Điều kiện thực thi chưa xác minh ({len(readiness)} mục).**"
+        msg+="\n"+"\n".join("- "+x for x in readiness)
+        if findings:
+            msg+=f"\n\n**Chẩn đoán hình học cần rà soát ({len(findings)} chặng; không phải lỗi robot).**"
+            msg+="\n"+"\n".join("- "+x for x in findings)
+        for leg in data['planned_route']:
+            c0=leg.get('phase_clearance',{}).get('support_contact')
+            if c0 and c0['contact_sample_index'] is not None:
+                gap=c0['commanded_endpoint_gap_mm']; fk=c0['nominal_fk_endpoint']['gap_mm']
+                msg+=f"\n\n{leg_labels[leg['name']]}: đáy quân đứng thẳng tại nguồn; khe hở theo pose đích {gap:.3f} mm, theo FK danh định {fk:.3f} mm. Tiếp xúc 0 mm là bình thường; số âm vẫn cần rà soát."
         c=review['contact_candidate']
         policy=data.get('working_height_policy')
         if policy:

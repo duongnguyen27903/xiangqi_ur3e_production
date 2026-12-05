@@ -166,6 +166,18 @@
       }
     },
     "physical_surface_validated": false,
+    "motion_authorized": false,
+    "measured_reference_scope": "operator-taught approach observations; slope reference only, not physical surface"
+  },
+  "working_height_policy": {
+    "working_reference_mm": 5.75,
+    "minimum_tcp_z_mm": 4.8,
+    "working_to_limit_mm": 0.95,
+    "legacy_transit_screen_mm": 15.75,
+    "p1_p4_scope": "operator-taught approach observations; slope reference only, not physical surface",
+    "physical_surface_z_mm": null,
+    "physical_surface_validated": false,
+    "low_pose_evidence": "operator reported 4.8 mm without collision alarm; not surface measurement",
     "motion_authorized": false
   },
   "preview_compatibility": {
@@ -222,478 +234,478 @@
       ],
       "start_q_rad": [
         -1.889864076787262e-05,
-        -1.5708075962462367,
-        -5.953326308372198e-06,
-        -1.5708056888976039,
-        -9.838734762013246e-06,
-        2.061412851617206e-05
+        -1.570788936024048,
+        -1.06336701719556e-05,
+        -1.5707516351979685,
+        9.424461495655123e-06,
+        1.430511474609375e-06
       ],
       "start_m_rad": [
-        0.0010785547115812794,
-        -0.3992204833782961,
-        0.6920319063185687,
-        -0.0036824998949804765,
-        2.225974681964428,
-        -2.2135706100319776
+        0.001070414247180465,
+        -0.39922047658581244,
+        0.6920319206537169,
+        -0.003649545667373709,
+        2.2259405581924416,
+        -2.2135366241831202
       ],
       "min_proxy_gap_mm": 14.981,
       "closest_proxy_pair": "tool/plane",
       "sampled_q_rad": [
         [
           -1.889864076787262e-05,
-          -1.5708075962462367,
-          -5.953326308372198e-06,
-          -1.5708056888976039,
-          -9.838734762013246e-06,
-          2.061412851617206e-05
+          -1.570788936024048,
+          -1.06336701719556e-05,
+          -1.5707516351979685,
+          9.424461495655123e-06,
+          1.430511474609375e-06
         ],
         [
           0.01882462545747035,
-          -1.5695731841250748,
-          0.03465168427446906,
-          -1.5792501097804914,
-          -0.027518391940192042,
-          -0.008622377232240564
+          -1.5695548512752053,
+          0.03464708604190133,
+          -1.579197004391376,
+          -0.02749946669474591,
+          -0.008641224294597188
         ],
         [
           0.037668149555708574,
-          -1.5683387720039133,
-          0.0693093218752465,
-          -1.587694530663379,
-          -0.05502694514562207,
-          -0.0172653685929973
+          -1.5683207665263628,
+          0.06930480575397462,
+          -1.5876423735847833,
+          -0.055008357850987476,
+          -0.017283879100668986
         ],
         [
           0.056511673653946805,
-          -1.5671043598827514,
-          0.10396695947602393,
-          -1.5961389515462665,
-          -0.0825354983510521,
-          -0.02590835995375404
+          -1.56708668177752,
+          0.10396252546604791,
+          -1.5960877427781908,
+          -0.08251724900722905,
+          -0.02592653390674078
         ],
         [
           0.07535519775218502,
-          -1.5658699477615898,
-          0.13862459707680136,
-          -1.604583372429154,
-          -0.11004405155648213,
-          -0.03455135131451077
+          -1.5658525970286774,
+          0.1386202451781212,
+          -1.6045331119715984,
+          -0.1100261401634706,
+          -0.03456918871281258
         ],
         [
           0.09419872185042326,
-          -1.564635535640428,
-          0.1732822346775788,
-          -1.6130277933120416,
-          -0.13755260476191217,
-          -0.04319434267526751
+          -1.5646185122798348,
+          0.17327796489019448,
+          -1.6129784811650059,
+          -0.13753503131971218,
+          -0.04321184351888438
         ],
         [
           0.11304224594866148,
-          -1.5634011235192664,
-          0.20793987227835622,
-          -1.6214722141949292,
-          -0.1650611579673422,
-          -0.05183733403602425
+          -1.5633844275309923,
+          0.20793568460226777,
+          -1.6214238503584133,
+          -0.16504392247595376,
+          -0.05185449832495617
         ],
         [
           0.1318857700468997,
-          -1.5621667113981046,
-          0.24259750987913367,
-          -1.6299166350778167,
-          -0.1925697111727722,
-          -0.060480325396780985
+          -1.5621503427821495,
+          0.24259340431434107,
+          -1.6298692195518207,
+          -0.19255281363219529,
+          -0.06049715313102797
         ],
         [
           0.15072929414513792,
-          -1.560932299276943,
-          0.2772551474799111,
-          -1.6383610559607042,
-          -0.22007826437820224,
-          -0.06912331675753772
+          -1.560916258033307,
+          0.27725112402641433,
+          -1.6383145887452282,
+          -0.22006170478843687,
+          -0.06913980793709977
         ],
         [
           0.16957281824337614,
-          -1.5596978871557812,
-          0.3119127850806886,
-          -1.6468054768435918,
-          -0.2475868175836323,
-          -0.07776630811829446
+          -1.5596821732844643,
+          0.31190884373848765,
+          -1.6467599579386356,
+          -0.24757059594467845,
+          -0.07778246274317156
         ],
         [
           0.1884163423416144,
-          -1.5584634750346196,
-          0.346570422681466,
-          -1.6552498977264793,
-          -0.2750953707890623,
-          -0.0864092994790512
+          -1.5584480885356218,
+          0.3465665634505609,
+          -1.655205327132043,
+          -0.27507948710092,
+          -0.08642511754924337
         ],
         [
           0.2072598664398526,
-          -1.5572290629134578,
-          0.3812280602822434,
-          -1.663694318609367,
-          -0.3026039239944923,
-          -0.09505229083980793
+          -1.557214003786779,
+          0.3812242831626342,
+          -1.6636506963254507,
+          -0.30258837825716156,
+          -0.09506777235531516
         ],
         [
           0.22610339053809084,
-          -1.555994650792296,
-          0.4158856978830208,
-          -1.6721387394922544,
-          -0.33011247719992237,
-          -0.10369528220056468
+          -1.5559799190379364,
+          0.4158820028747075,
+          -1.6720960655188581,
+          -0.33009726941340317,
+          -0.10371042716138695
         ],
         [
           0.24494691463632906,
-          -1.5547602386711343,
-          0.4505433354837983,
-          -1.680583160375142,
-          -0.3576210304053524,
-          -0.11233827356132141
+          -1.5547458342890939,
+          0.4505397225867808,
+          -1.6805414347122656,
+          -0.3576061605696447,
+          -0.11235308196745876
         ],
         [
           0.26379043873456726,
-          -1.5535258265499725,
-          0.4852009730845757,
-          -1.6890275812580295,
-          -0.38512958361078237,
-          -0.12098126492207814
+          -1.5535117495402513,
+          0.4851974422988541,
+          -1.688986803905673,
+          -0.3851150517258862,
+          -0.12099573677353055
         ],
         [
           0.2826339628328055,
-          -1.552291414428811,
-          0.5198586106853531,
-          -1.697472002140917,
-          -0.4126381368162124,
-          -0.1296242562828349
+          -1.5522776647914087,
+          0.5198551620109273,
+          -1.6974321730990805,
+          -0.41262394288212784,
+          -0.12963839157960236
         ],
         [
           0.3014774869310437,
-          -1.551057002307649,
-          0.5545162482861306,
-          -1.7059164230238046,
-          -0.4401466900216425,
-          -0.1382672476435916
+          -1.551043580042566,
+          0.5545128817230006,
+          -1.705877542292488,
+          -0.4401328340383694,
+          -0.13828104638567415
         ],
         [
           0.3203210110292819,
-          -1.5498225901864875,
-          0.589173885886908,
-          -1.7143608439066922,
-          -0.4676552432270725,
-          -0.14691023900434835
+          -1.5498094952937234,
+          0.5891706014350739,
+          -1.7143229114858953,
+          -0.467641725194611,
+          -0.14692370119174594
         ],
         [
           0.33916453512752015,
-          -1.5485881780653257,
-          0.6238315234876856,
-          -1.7228052647895797,
-          -0.4951637964325026,
-          -0.1555532303651051
+          -1.5485754105448808,
+          0.6238283211471473,
+          -1.7227682806793028,
+          -0.49515061635085256,
+          -0.15556635599781773
         ],
         [
           0.35800805922575846,
-          -1.547353765944164,
-          0.6584891610884629,
-          -1.7312496856724673,
-          -0.5226723496379325,
-          -0.16419622172586182
+          -1.5473413257960382,
+          0.6584860408592205,
+          -1.7312136498727104,
+          -0.5226595075070941,
+          -0.16420901080388953
         ],
         [
           0.37685158332399665,
-          -1.5461193538230023,
-          0.6931467986892403,
-          -1.7396941065553548,
-          -0.5501809028433626,
-          -0.17283921308661856
+          -1.5461072410471954,
+          0.6931437605712938,
+          -1.7396590190661179,
+          -0.5501683986633357,
+          -0.17285166560996135
         ],
         [
           0.3956951074222348,
-          -1.5448849417018407,
-          0.7278044362900178,
-          -1.7481385274382424,
-          -0.5776894560487926,
-          -0.1814822044473753
+          -1.5448731562983529,
+          0.7278014802833671,
+          -1.7481043882595253,
+          -0.5776772898195772,
+          -0.18149432041603314
         ],
         [
           0.4145386315204731,
-          -1.5436505295806788,
-          0.7624620738907951,
-          -1.75658294832113,
-          -0.6051980092542226,
-          -0.19012519580813203
+          -1.5436390715495103,
+          0.7624591999954403,
+          -1.7565497574529327,
+          -0.6051861809758188,
+          -0.19013697522210493
         ],
         [
           0.43338215561871135,
-          -1.542416117459517,
-          0.7971197114915726,
-          -1.7650273692040175,
-          -0.6327065624596527,
-          -0.19876818716888878
+          -1.5424049868006677,
+          0.7971169197075136,
+          -1.7649951266463402,
+          -0.6326950721320604,
+          -0.19877963002817672
         ],
         [
           0.45222567971694955,
-          -1.5411817053383554,
-          0.83177734909235,
-          -1.773471790086905,
-          -0.6602151156650827,
-          -0.20741117852964552
+          -1.5411709020518252,
+          0.831774639419587,
+          -1.7734404958397476,
+          -0.660203963288302,
+          -0.20742228483424852
         ],
         [
           0.47106920381518774,
-          -1.5399472932171936,
-          0.8664349866931276,
-          -1.7819162109697926,
-          -0.6877236688705127,
-          -0.21605416989040224
+          -1.5399368173029824,
+          0.8664323591316603,
+          -1.7818858650331553,
+          -0.6877128544445434,
+          -0.2160649396403203
         ],
         [
           0.489912727913426,
-          -1.538712881096032,
-          0.901092624293905,
-          -1.7903606318526801,
-          -0.7152322220759428,
-          -0.224697161251159
+          -1.5387027325541398,
+          0.9010900788437336,
+          -1.7903312342265627,
+          -0.7152217456007851,
+          -0.22470759444639213
         ],
         [
           0.5087562520116642,
-          -1.5374784689748702,
-          0.9357502618946824,
-          -1.7988050527355677,
-          -0.7427407752813727,
-          -0.23334015261191574
+          -1.5374686478052972,
+          0.9357477985558068,
+          -1.7987766034199701,
+          -0.7427306367570267,
+          -0.23335024925246392
         ],
         [
           0.5275997761099024,
-          -1.5362440568537086,
-          0.9704078994954598,
-          -1.8072494736184552,
-          -0.7702493284868027,
-          -0.24198314397267245
+          -1.5362345630564547,
+          0.9704055182678801,
+          -1.8072219726133776,
+          -0.7702395279132681,
+          -0.2419929040585357
         ],
         [
           0.5464433002081406,
-          -1.5350096447325468,
-          1.0050655370962374,
-          -1.8156938945013428,
-          -0.7977578816922328,
-          -0.2506261353334292
+          -1.5350004783076119,
+          1.0050632379799533,
+          -1.815667341806785,
+          -0.7977484190695098,
+          -0.25063555886460753
         ],
         [
           0.5652868243063789,
-          -1.5337752326113852,
-          1.0397231746970146,
-          -1.8241383153842303,
-          -0.8252664348976628,
-          -0.25926912669418595
+          -1.5337663935587693,
+          1.0397209576920265,
+          -1.8241127110001925,
+          -0.8252573102257513,
+          -0.2592782136706793
         ],
         [
           0.5841303484046171,
-          -1.5325408204902233,
-          1.074380812297792,
-          -1.8325827362671179,
-          -0.8527749881030929,
-          -0.2679121180549427
+          -1.5325323088099267,
+          1.0743786774041,
+          -1.8325580801936,
+          -0.852766201381993,
+          -0.2679208684767511
         ],
         [
           0.6029738725028553,
-          -1.5313064083690617,
-          1.1090384498985695,
-          -1.8410271571500054,
-          -0.8802835413085229,
-          -0.2765551094156994
+          -1.5312982240610842,
+          1.1090363971161732,
+          -1.8410034493870073,
+          -0.8802750925382344,
+          -0.2765635232828229
         ],
         [
           0.6218173966010935,
-          -1.5300719962479,
-          1.143696087499347,
-          -1.849471578032893,
-          -0.9077920945139529,
-          -0.28519810077645613
+          -1.5300641393122414,
+          1.1436941168282466,
+          -1.849448818580415,
+          -0.907783983694476,
+          -0.2852061780888947
         ],
         [
           0.6406609206993317,
-          -1.5288375841267383,
-          1.1783537251001244,
-          -1.8579159989157805,
-          -0.935300647719383,
-          -0.2938410921372129
+          -1.5288300545633988,
+          1.1783518365403198,
+          -1.8578941877738224,
+          -0.9352928748507177,
+          -0.2938488328949665
         ],
         [
           0.65950444479757,
-          -1.5276031720055765,
-          1.213011362700902,
-          -1.866360419798668,
-          -0.962809200924813,
-          -0.3024840834979696
+          -1.5275959698145563,
+          1.2130095562523933,
+          -1.8663395569672299,
+          -0.9628017660069592,
+          -0.3024914877010383
         ],
         [
           0.6783479688958082,
-          -1.5263687598844147,
-          1.2476690003016795,
-          -1.8748048406815556,
-          -0.9903177541302431,
-          -0.31112707485872637
+          -1.5263618850657137,
+          1.2476672759644665,
+          -1.8747849261606373,
+          -0.9903106571632008,
+          -0.3111341425071101
         ],
         [
           0.6971914929940464,
-          -1.525134347763253,
-          1.2823266379024567,
-          -1.8832492615644432,
-          -1.017826307335673,
-          -0.3197700662194831
+          -1.5251278003168711,
+          1.2823249956765397,
+          -1.8832302953540447,
+          -1.0178195483194423,
+          -0.31977679731318187
         ],
         [
           0.7160350170922848,
-          -1.5238999356420913,
-          1.3169842755032342,
-          -1.8916936824473307,
-          -1.045334860541103,
-          -0.3284130575802398
+          -1.5238937155680283,
+          1.316982715388613,
+          -1.8916756645474522,
+          -1.0453284394756839,
+          -0.32841945211925366
         ],
         [
           0.734878541190523,
-          -1.5226655235209297,
-          1.3516419131040116,
-          -1.9001381033302183,
-          -1.0728434137465332,
-          -0.33705604894099656
+          -1.5226596308191858,
+          1.3516404351006863,
+          -1.9001210337408598,
+          -1.0728373306319254,
+          -0.33706210692532546
         ],
         [
           0.7537220652887612,
-          -1.5214311113997678,
-          1.386299550704789,
-          -1.9085825242131058,
-          -1.1003519669519632,
-          -0.3456990403017533
+          -1.5214255460703432,
+          1.3862981548127595,
+          -1.9085664029342673,
+          -1.100346221788167,
+          -0.3457047617313973
         ],
         [
           0.7725655893869994,
-          -1.5201966992786062,
-          1.4209571883055665,
-          -1.9170269450959934,
-          -1.1278605201573932,
-          -0.35434203166251005
+          -1.5201914613215006,
+          1.420955874524833,
+          -1.9170117721276747,
+          -1.1278551129444085,
+          -0.3543474165374691
         ],
         [
           0.7914091134852375,
-          -1.5189622871574444,
-          1.455614825906344,
-          -1.925471365978881,
-          -1.1553690733628232,
-          -0.3629850230232668
+          -1.5189573765726578,
+          1.4556135942369062,
+          -1.9254571413210821,
+          -1.15536400410065,
+          -0.3629900713435409
         ],
         [
           0.8102526375834759,
-          -1.5177278750362828,
-          1.4902724635071214,
-          -1.9339157868617685,
-          -1.1828776265682532,
-          -0.3716280143840235
+          -1.5177232918238153,
+          1.4902713139489796,
+          -1.9339025105144896,
+          -1.1828728952568919,
+          -0.3716327261496127
         ],
         [
           0.8290961616817141,
-          -1.516493462915121,
-          1.5249301011078986,
-          -1.942360207744656,
-          -1.2103861797736832,
-          -0.38027100574478023
+          -1.5164892070749727,
+          1.5249290336610526,
+          -1.942347879707897,
+          -1.2103817864131332,
+          -0.38027538095568447
         ],
         [
           0.8479396857799523,
-          -1.5152590507939594,
-          1.559587738708676,
-          -1.9508046286275436,
-          -1.2378947329791132,
-          -0.388913997105537
+          -1.5152551223261301,
+          1.5595867533731258,
+          -1.9507932489013045,
+          -1.2378906775693748,
+          -0.38891803576175626
         ],
         [
           0.8667832098781906,
-          -1.5140246386727976,
-          1.5942453763094535,
-          -1.959249049510431,
-          -1.2654032861845435,
-          -0.3975569884662937
+          -1.5140210375772876,
+          1.5942444730851992,
+          -1.959238618094712,
+          -1.2653995687256165,
+          -0.39756069056782806
         ],
         [
           0.8856267339764288,
-          -1.5127902265516358,
-          1.628903013910231,
-          -1.9676934703933187,
-          -1.2929118393899734,
-          -0.4061999798270505
+          -1.5127869528284448,
+          1.6289021927972724,
+          -1.9676839872881193,
+          -1.2929084598818579,
+          -0.40620334537389985
         ],
         [
           0.904470258074667,
-          -1.5115558144304742,
-          1.6635606515110084,
-          -1.9761378912762062,
-          -1.3204203925954034,
-          -0.4148429711878072
+          -1.5115528680796022,
+          1.6635599125093459,
+          -1.976129356481527,
+          -1.3204173510380997,
+          -0.41484600017997164
         ],
         [
           0.9233137821729052,
-          -1.5103214023093123,
-          1.698218289111786,
-          -1.9845823121590938,
-          -1.3479289458008334,
-          -0.4234859625485639
+          -1.5103187833307596,
+          1.698217632221419,
+          -1.9845747256749344,
+          -1.3479262421943412,
+          -0.42348865498604343
         ],
         [
           0.9421573062711434,
-          -1.5090869901881507,
-          1.7328759267125635,
-          -1.9930267330419813,
-          -1.3754374990062634,
-          -0.43212895390932066
+          -1.509084698581917,
+          1.7328753519334925,
+          -1.9930200948683419,
+          -1.3754351333505825,
+          -0.4321313097921152
         ],
         [
           0.9610008303693817,
-          -1.507852578066989,
-          1.767533564313341,
-          -2.001471153924869,
-          -1.4029460522116937,
-          -0.4407719452700774
+          -1.5078506138330743,
+          1.7675330716455657,
+          -2.0014654640617495,
+          -1.4029440245068243,
+          -0.440773964598187
         ],
         [
           0.9798443544676199,
-          -1.5066181659458273,
-          1.8021912019141184,
-          -2.0099155748077564,
-          -1.4304546054171237,
-          -0.44941493663083415
+          -1.5066165290842317,
+          1.8021907913576392,
+          -2.009910833255157,
+          -1.4304529156630659,
+          -0.44941661940425887
         ],
         [
           0.9986878785658581,
-          -1.5053837538246655,
-          1.8368488395148956,
-          -2.018359995690644,
-          -1.4579631586225537,
-          -0.4580579279915909
+          -1.5053824443353891,
+          1.8368485110697121,
+          -2.0183562024485644,
+          -1.4579618068193072,
+          -0.45805927421033066
         ],
         [
           1.0175314026640963,
-          -1.504149341703504,
-          1.871506477115673,
-          -2.0268044165735315,
-          -1.4854717118279834,
-          -0.46670091935234764
+          -1.5041483595865466,
+          1.8715062307817856,
+          -2.026801571641972,
+          -1.485470697975549,
+          -0.46670192901640245
         ],
         [
           1.0363749267623346,
-          -1.502914929582342,
-          1.9061641147164505,
-          -2.035248837456419,
-          -1.5129802650334134,
-          -0.47534391071310433
+          -1.5029142748377038,
+          1.9061639504938588,
+          -2.0352469408353793,
+          -1.5129795891317905,
+          -0.47534458382247424
         ],
         [
           1.0552184508605726,
-          -1.5016805174611805,
-          1.940821752317228,
-          -2.0436932583393066,
-          -1.5404888182388434,
-          -0.4839869020738611
+          -1.5016801900888612,
+          1.9408216702059322,
+          -2.0436923100287867,
+          -1.5404884802880319,
+          -0.48398723862854603
         ],
         [
           1.074061974958811,
@@ -733,6 +745,74 @@
         "contact_endpoint": null,
         "legacy_proxy_plane_scope": "transit screening; low-Z values diagnostic only",
         "contact_exemption_applied": false
+      },
+      "phase_clearance": {
+        "schema": "phase-geometry-v1",
+        "jaw_state": "open",
+        "opening_mm": 40.0,
+        "legacy_proxy_scope": "transit",
+        "tcp_height": {
+          "limit_mm": 4.8,
+          "nominal_fk_min_mm": 30.731448,
+          "cartesian_endpoints_mm": {
+            "start_m_rad": 692.0319206537168,
+            "target_m_rad": 30.75
+          },
+          "below_limit_sample_indices": [],
+          "below_limit_endpoints": [],
+          "height_condition_met": true,
+          "continuous_motion_validated": false,
+          "motion_authorized": false
+        },
+        "working_plane_comparison": {
+          "estimated_gap_mm": 14.149,
+          "closest_pair": "wrist1/flange",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 58,
+          "minimum_sample": {
+            "sample_index": 47,
+            "estimated_gap_mm": 14.149,
+            "closest_pair": "wrist1/flange"
+          },
+          "contact_endpoint": null,
+          "contact_sample": null,
+          "other_sample_minimum": {
+            "sample_index": 47,
+            "estimated_gap_mm": 14.149,
+            "closest_pair": "wrist1/flange"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        },
+        "lower_plane_hypothesis": {
+          "estimated_gap_mm": 14.149,
+          "closest_pair": "wrist1/flange",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 58,
+          "minimum_sample": {
+            "sample_index": 47,
+            "estimated_gap_mm": 14.149,
+            "closest_pair": "wrist1/flange"
+          },
+          "contact_endpoint": null,
+          "contact_sample": null,
+          "other_sample_minimum": {
+            "sample_index": 47,
+            "estimated_gap_mm": 14.149,
+            "closest_pair": "wrist1/flange"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        },
+        "hypothetical_support_plane_mm": 4.8,
+        "physical_surface_validated": false,
+        "source_finger_exemption": false,
+        "jaw_sweep_validated": false,
+        "motion_authorized": false
       },
       "geometry_note": "Diagnostic cylinder and existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and accessories not validated.",
       "screening_scope": "native + empty-tool proxy only",
@@ -900,6 +980,84 @@
         "contact_endpoint": "source_end",
         "legacy_proxy_plane_scope": "transit screening; low-Z values diagnostic only",
         "contact_exemption_applied": false
+      },
+      "phase_clearance": {
+        "schema": "phase-geometry-v1",
+        "jaw_state": "open",
+        "opening_mm": 40.0,
+        "legacy_proxy_scope": "reference_only_low_z",
+        "tcp_height": {
+          "limit_mm": 4.8,
+          "nominal_fk_min_mm": 5.735573,
+          "cartesian_endpoints_mm": {
+            "start_m_rad": 30.75,
+            "target_m_rad": 5.767518203316502
+          },
+          "below_limit_sample_indices": [],
+          "below_limit_endpoints": [],
+          "height_condition_met": true,
+          "continuous_motion_validated": false,
+          "motion_authorized": false
+        },
+        "working_plane_comparison": {
+          "estimated_gap_mm": -0.119,
+          "closest_pair": "finger_left/table",
+          "possible_overlap": true,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 10,
+            "estimated_gap_mm": -0.119,
+            "closest_pair": "finger_left/table"
+          },
+          "contact_endpoint": "source_end",
+          "contact_sample": {
+            "sample_index": 10,
+            "estimated_gap_mm": -0.119,
+            "closest_pair": "finger_left/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 9,
+            "estimated_gap_mm": 1.389,
+            "closest_pair": "finger_left/piece_E4"
+          },
+          "nonpositive_sample_indices": [
+            10
+          ],
+          "contact_exemption_applied": false
+        },
+        "lower_plane_hypothesis": {
+          "estimated_gap_mm": 0.831,
+          "closest_pair": "finger_left/table",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 10,
+            "estimated_gap_mm": 0.831,
+            "closest_pair": "finger_left/table"
+          },
+          "contact_endpoint": "source_end",
+          "contact_sample": {
+            "sample_index": 10,
+            "estimated_gap_mm": 0.831,
+            "closest_pair": "finger_left/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 9,
+            "estimated_gap_mm": 1.389,
+            "closest_pair": "finger_left/piece_E4"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        },
+        "hypothetical_support_plane_mm": 4.8,
+        "physical_surface_validated": false,
+        "source_finger_exemption": false,
+        "jaw_sweep_validated": false,
+        "motion_authorized": false
       },
       "geometry_note": "Diagnostic cylinder and existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and accessories not validated.",
       "screening_scope": "native IK + diagnostic proxy only",
@@ -1095,6 +1253,117 @@
         "contact_endpoint": "source_start",
         "legacy_proxy_plane_scope": "transit screening; low-Z values diagnostic only",
         "contact_exemption_applied": false
+      },
+      "phase_clearance": {
+        "schema": "phase-geometry-v1",
+        "jaw_state": "holding",
+        "opening_mm": 36.0,
+        "legacy_proxy_scope": "reference_only_low_z",
+        "tcp_height": {
+          "limit_mm": 4.8,
+          "nominal_fk_min_mm": 5.735573,
+          "cartesian_endpoints_mm": {
+            "start_m_rad": 5.767518203316502,
+            "target_m_rad": 30.75
+          },
+          "below_limit_sample_indices": [],
+          "below_limit_endpoints": [],
+          "height_condition_met": true,
+          "continuous_motion_validated": false,
+          "motion_authorized": false
+        },
+        "working_plane_comparison": {
+          "estimated_gap_mm": -0.137,
+          "closest_pair": "held/table",
+          "possible_overlap": true,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": -0.137,
+            "closest_pair": "held/table"
+          },
+          "contact_endpoint": "source_start",
+          "contact_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": -0.137,
+            "closest_pair": "held/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 1,
+            "estimated_gap_mm": 2.358,
+            "closest_pair": "held/table"
+          },
+          "nonpositive_sample_indices": [
+            0
+          ],
+          "contact_exemption_applied": false
+        },
+        "lower_plane_hypothesis": {
+          "estimated_gap_mm": 0.813,
+          "closest_pair": "held/table",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": 0.813,
+            "closest_pair": "held/table"
+          },
+          "contact_endpoint": "source_start",
+          "contact_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": 0.813,
+            "closest_pair": "held/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 1,
+            "estimated_gap_mm": 3.308,
+            "closest_pair": "held/table"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        },
+        "hypothetical_support_plane_mm": 4.8,
+        "physical_surface_validated": false,
+        "source_finger_exemption": false,
+        "jaw_sweep_validated": false,
+        "motion_authorized": false,
+        "lower_plane_grasp_offset_hypothesis": {
+          "estimated_gap_mm": -0.154,
+          "closest_pair": "held/table",
+          "possible_overlap": true,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": -0.154,
+            "closest_pair": "held/table"
+          },
+          "contact_endpoint": "source_start",
+          "contact_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": -0.154,
+            "closest_pair": "held/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 1,
+            "estimated_gap_mm": 2.34,
+            "closest_pair": "held/table"
+          },
+          "nonpositive_sample_indices": [
+            0
+          ],
+          "contact_exemption_applied": false
+        },
+        "lower_plane_grasp_offset_tcp_mm": [
+          0.007130298354637646,
+          -0.02472147481341894,
+          -4.032399713335994
+        ]
       },
       "geometry_note": "Diagnostic cylinder and existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and accessories not validated.",
       "screening_scope": "native IK + diagnostic proxy only",
@@ -1343,6 +1612,101 @@
         "legacy_proxy_plane_scope": "transit screening; low-Z values diagnostic only",
         "contact_exemption_applied": false
       },
+      "phase_clearance": {
+        "schema": "phase-geometry-v1",
+        "jaw_state": "holding",
+        "opening_mm": 36.0,
+        "legacy_proxy_scope": "transit",
+        "tcp_height": {
+          "limit_mm": 4.8,
+          "nominal_fk_min_mm": 30.672748,
+          "cartesian_endpoints_mm": {
+            "start_m_rad": 30.75,
+            "target_m_rad": 30.75
+          },
+          "below_limit_sample_indices": [],
+          "below_limit_endpoints": [],
+          "height_condition_met": true,
+          "continuous_motion_validated": false,
+          "motion_authorized": false
+        },
+        "working_plane_comparison": {
+          "estimated_gap_mm": 24.803,
+          "closest_pair": "held/table",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 19,
+          "minimum_sample": {
+            "sample_index": 18,
+            "estimated_gap_mm": 24.803,
+            "closest_pair": "held/table"
+          },
+          "contact_endpoint": null,
+          "contact_sample": null,
+          "other_sample_minimum": {
+            "sample_index": 18,
+            "estimated_gap_mm": 24.803,
+            "closest_pair": "held/table"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        },
+        "lower_plane_hypothesis": {
+          "estimated_gap_mm": 25.753,
+          "closest_pair": "held/table",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 19,
+          "minimum_sample": {
+            "sample_index": 18,
+            "estimated_gap_mm": 25.753,
+            "closest_pair": "held/table"
+          },
+          "contact_endpoint": null,
+          "contact_sample": null,
+          "other_sample_minimum": {
+            "sample_index": 18,
+            "estimated_gap_mm": 25.753,
+            "closest_pair": "held/table"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        },
+        "hypothetical_support_plane_mm": 4.8,
+        "physical_surface_validated": false,
+        "source_finger_exemption": false,
+        "jaw_sweep_validated": false,
+        "motion_authorized": false,
+        "lower_plane_grasp_offset_hypothesis": {
+          "estimated_gap_mm": 24.786,
+          "closest_pair": "held/table",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 19,
+          "minimum_sample": {
+            "sample_index": 18,
+            "estimated_gap_mm": 24.786,
+            "closest_pair": "held/table"
+          },
+          "contact_endpoint": null,
+          "contact_sample": null,
+          "other_sample_minimum": {
+            "sample_index": 18,
+            "estimated_gap_mm": 24.786,
+            "closest_pair": "held/table"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        },
+        "lower_plane_grasp_offset_tcp_mm": [
+          0.007130298354637646,
+          -0.02472147481341894,
+          -4.032399713335994
+        ]
+      },
       "geometry_note": "Diagnostic cylinder and existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and accessories not validated.",
       "screening_scope": "native + empty-tool proxy only",
       "motion_authorized": false
@@ -1538,6 +1902,117 @@
         "legacy_proxy_plane_scope": "transit screening; low-Z values diagnostic only",
         "contact_exemption_applied": false
       },
+      "phase_clearance": {
+        "schema": "phase-geometry-v1",
+        "jaw_state": "holding",
+        "opening_mm": 36.0,
+        "legacy_proxy_scope": "reference_only_low_z",
+        "tcp_height": {
+          "limit_mm": 4.8,
+          "nominal_fk_min_mm": 5.681176,
+          "cartesian_endpoints_mm": {
+            "start_m_rad": 30.75,
+            "target_m_rad": 5.771332345364739
+          },
+          "below_limit_sample_indices": [],
+          "below_limit_endpoints": [],
+          "height_condition_met": true,
+          "continuous_motion_validated": false,
+          "motion_authorized": false
+        },
+        "working_plane_comparison": {
+          "estimated_gap_mm": -0.187,
+          "closest_pair": "held/table",
+          "possible_overlap": true,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 10,
+            "estimated_gap_mm": -0.187,
+            "closest_pair": "held/table"
+          },
+          "contact_endpoint": "destination_end",
+          "contact_sample": {
+            "sample_index": 10,
+            "estimated_gap_mm": -0.187,
+            "closest_pair": "held/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 9,
+            "estimated_gap_mm": 2.308,
+            "closest_pair": "held/table"
+          },
+          "nonpositive_sample_indices": [
+            10
+          ],
+          "contact_exemption_applied": false
+        },
+        "lower_plane_hypothesis": {
+          "estimated_gap_mm": 0.763,
+          "closest_pair": "held/table",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 10,
+            "estimated_gap_mm": 0.763,
+            "closest_pair": "held/table"
+          },
+          "contact_endpoint": "destination_end",
+          "contact_sample": {
+            "sample_index": 10,
+            "estimated_gap_mm": 0.763,
+            "closest_pair": "held/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 9,
+            "estimated_gap_mm": 3.258,
+            "closest_pair": "held/table"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        },
+        "hypothetical_support_plane_mm": 4.8,
+        "physical_surface_validated": false,
+        "source_finger_exemption": false,
+        "jaw_sweep_validated": false,
+        "motion_authorized": false,
+        "lower_plane_grasp_offset_hypothesis": {
+          "estimated_gap_mm": -0.204,
+          "closest_pair": "held/table",
+          "possible_overlap": true,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 10,
+            "estimated_gap_mm": -0.204,
+            "closest_pair": "held/table"
+          },
+          "contact_endpoint": "destination_end",
+          "contact_sample": {
+            "sample_index": 10,
+            "estimated_gap_mm": -0.204,
+            "closest_pair": "held/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 9,
+            "estimated_gap_mm": 2.291,
+            "closest_pair": "held/table"
+          },
+          "nonpositive_sample_indices": [
+            10
+          ],
+          "contact_exemption_applied": false
+        },
+        "lower_plane_grasp_offset_tcp_mm": [
+          0.007130298354637646,
+          -0.02472147481341894,
+          -4.032399713335994
+        ]
+      },
       "geometry_note": "Diagnostic cylinder and existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and accessories not validated.",
       "screening_scope": "native IK + diagnostic proxy only",
       "motion_authorized": false
@@ -1732,6 +2207,110 @@
         "contact_endpoint": "destination_start",
         "legacy_proxy_plane_scope": "transit screening; low-Z values diagnostic only",
         "contact_exemption_applied": false
+      },
+      "phase_clearance": {
+        "schema": "phase-geometry-v1",
+        "jaw_state": "open",
+        "opening_mm": 40.0,
+        "legacy_proxy_scope": "reference_only_low_z",
+        "tcp_height": {
+          "limit_mm": 4.8,
+          "nominal_fk_min_mm": 5.681176,
+          "cartesian_endpoints_mm": {
+            "start_m_rad": 5.771332345364739,
+            "target_m_rad": 30.75
+          },
+          "below_limit_sample_indices": [],
+          "below_limit_endpoints": [],
+          "height_condition_met": true,
+          "continuous_motion_validated": false,
+          "motion_authorized": false
+        },
+        "working_plane_comparison": {
+          "estimated_gap_mm": -0.183,
+          "closest_pair": "finger_left/table",
+          "possible_overlap": true,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": -0.183,
+            "closest_pair": "finger_left/table"
+          },
+          "contact_endpoint": "destination_start",
+          "contact_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": -0.183,
+            "closest_pair": "finger_left/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 1,
+            "estimated_gap_mm": 1.073,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "nonpositive_sample_indices": [
+            0
+          ],
+          "contact_exemption_applied": false
+        },
+        "lower_plane_hypothesis": {
+          "estimated_gap_mm": 0.767,
+          "closest_pair": "finger_left/table",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": 0.767,
+            "closest_pair": "finger_left/table"
+          },
+          "contact_endpoint": "destination_start",
+          "contact_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": 0.767,
+            "closest_pair": "finger_left/table"
+          },
+          "other_sample_minimum": {
+            "sample_index": 1,
+            "estimated_gap_mm": 1.073,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        },
+        "hypothetical_support_plane_mm": 4.8,
+        "physical_surface_validated": false,
+        "source_finger_exemption": false,
+        "jaw_sweep_validated": false,
+        "motion_authorized": false,
+        "observed_release_lower_plane_hypothesis": {
+          "estimated_gap_mm": 0.573,
+          "closest_pair": "finger_left/piece_E5",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 11,
+          "minimum_sample": {
+            "sample_index": 1,
+            "estimated_gap_mm": 0.573,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "contact_endpoint": "destination_start",
+          "contact_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": 0.578,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "other_sample_minimum": {
+            "sample_index": 1,
+            "estimated_gap_mm": 0.573,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        }
       },
       "geometry_note": "Diagnostic cylinder and existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and accessories not validated.",
       "screening_scope": "native IK + diagnostic proxy only",
@@ -2236,6 +2815,95 @@
         "contact_endpoint": null,
         "legacy_proxy_plane_scope": "transit screening; low-Z values diagnostic only",
         "contact_exemption_applied": false
+      },
+      "phase_clearance": {
+        "schema": "phase-geometry-v1",
+        "jaw_state": "open",
+        "opening_mm": 40.0,
+        "legacy_proxy_scope": "transit",
+        "tcp_height": {
+          "limit_mm": 4.8,
+          "nominal_fk_min_mm": 30.672748,
+          "cartesian_endpoints_mm": {
+            "start_m_rad": 30.75
+          },
+          "below_limit_sample_indices": [],
+          "below_limit_endpoints": [],
+          "height_condition_met": true,
+          "continuous_motion_validated": false,
+          "motion_authorized": false
+        },
+        "working_plane_comparison": {
+          "estimated_gap_mm": 14.854,
+          "closest_pair": "finger_left/piece_E5",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 52,
+          "minimum_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": 14.854,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "contact_endpoint": null,
+          "contact_sample": null,
+          "other_sample_minimum": {
+            "sample_index": 0,
+            "estimated_gap_mm": 14.854,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        },
+        "lower_plane_hypothesis": {
+          "estimated_gap_mm": 15.802,
+          "closest_pair": "finger_left/piece_E5",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 52,
+          "minimum_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": 15.802,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "contact_endpoint": null,
+          "contact_sample": null,
+          "other_sample_minimum": {
+            "sample_index": 0,
+            "estimated_gap_mm": 15.802,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        },
+        "hypothetical_support_plane_mm": 4.8,
+        "physical_surface_validated": false,
+        "source_finger_exemption": false,
+        "jaw_sweep_validated": false,
+        "motion_authorized": false,
+        "observed_release_lower_plane_hypothesis": {
+          "estimated_gap_mm": 15.776,
+          "closest_pair": "finger_left/piece_E5",
+          "possible_overlap": false,
+          "motion_authorized": false,
+          "real_collision_validated": false,
+          "sample_count": 52,
+          "minimum_sample": {
+            "sample_index": 0,
+            "estimated_gap_mm": 15.776,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "contact_endpoint": null,
+          "contact_sample": null,
+          "other_sample_minimum": {
+            "sample_index": 0,
+            "estimated_gap_mm": 15.776,
+            "closest_pair": "finger_left/piece_E5"
+          },
+          "nonpositive_sample_indices": [],
+          "contact_exemption_applied": false
+        }
       },
       "geometry_note": "Diagnostic cylinder and existing capsule/box envelopes; jaw sweep, intended contact, grasp transform and accessories not validated.",
       "screening_scope": "native + empty-tool proxy only",

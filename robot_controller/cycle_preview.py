@@ -40,6 +40,7 @@ def audit(plan, taught, margin=5):
     if taught.get('preview_compatibility') is not None:
         blockers.append('Historical profile: preview/simulation only; revalidate and teach before physical use')
     rows=[]
+    geometry_findings=[]
     for leg in route:
         if leg.get('motion_authorized') is not False:raise ValueError('Unexpected executable leg')
         qs=leg.get('sampled_q_rad',[])
@@ -53,19 +54,32 @@ def audit(plan, taught, margin=5):
         else:
             if phase['tcp_height']['height_condition_met'] is not True:
                 blockers.append(f"{leg['name']}: TCP below application minimum")
-            # Report old transit-plane values separately from local geometry.
-            # No phase exemption and no promotion of hypothetical clearance.
-            geometries=[phase[k] for k in ('working_plane_comparison','lower_plane_hypothesis',
-                        'lower_plane_grasp_offset_hypothesis','observed_release_lower_plane_hypothesis') if k in phase]
-            legacy_flagged=flagged
-            flagged=any(float(g0['estimated_gap_mm'])<margin or g0['possible_overlap'] is not False for g0 in geometries) or (legacy_flagged and phase['legacy_proxy_scope']=='transit')
-            if flagged:blockers.append(f"{leg['name']}: geometry review required (see phase_clearance; proxy transit plane is not physical surface)")
+            # Working reference is not a physical surface. v2 retains it in
+            # the log but reviews the separate support hypothesis and all other pairs.
+            support=phase.get('support_contact')
+            if phase.get('schema')=='phase-geometry-v2' and (support is not None or leg['name'] not in ('lift_with_piece','transfer_with_piece','lower_place')):
+                if support is not None:
+                    flagged=(float(support['non_contact_minimum']['gap_mm'])<margin or support['estimated_penetration_count']>0 or support['commanded_endpoint_status']=='estimated_penetration')
+                else:
+                    geometries=[phase[k] for k in ('lower_plane_hypothesis','observed_release_lower_plane_hypothesis') if k in phase]
+                    flagged=any(float(g0['estimated_gap_mm'])<margin or g0['possible_overlap'] is not False for g0 in geometries)
+                flagged |= phase['legacy_proxy_scope']=='transit' and old<margin
+            else:
+                geometries=[phase[k] for k in ('working_plane_comparison','lower_plane_hypothesis',
+                            'lower_plane_grasp_offset_hypothesis','observed_release_lower_plane_hypothesis') if k in phase]
+                flagged=any(float(g0['estimated_gap_mm'])<margin or g0['possible_overlap'] is not False for g0 in geometries) or (flagged and phase['legacy_proxy_scope']=='transit')
+            if flagged:
+                finding=f"{leg['name']}: geometry review required (see phase_clearance; unverified support hypothesis)"
+                geometry_findings.append(finding)
+                blockers.append(finding)  # preserve conservative legacy consumers
         rows.append({'leg':leg['name'],'samples':len(qs),'legacy_gap_mm':old,'precision_gap_mm':new,
                      'closest_pair':g['closest_pair'],'review_required':flagged,
                      'phase_clearance':phase, 'legacy_reference_review_required':old<margin or new<margin or g.get('possible_overlap') is not False,
                      'held_offset_hypothesis':leg.get('held_offset_hypothesis'),
                      'observed_release_opening_hypothesis':leg.get('observed_release_opening_hypothesis')})
-    return {'legs':rows,'blockers':blockers,'motion_authorized':False,'real_collision_validated':False}
+    return {'legs':rows,'blockers':blockers,'geometry_findings':geometry_findings,
+            'readiness_blockers':[b for b in blockers if b not in geometry_findings],
+            'motion_authorized':False,'real_collision_validated':False}
 
 
 def begin(plan,taught,scenario):

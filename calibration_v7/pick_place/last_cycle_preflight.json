@@ -15,6 +15,75 @@
         "precision_gap_mm": 14.149,
         "closest_pair": "wrist1/flange",
         "review_required": false,
+        "phase_clearance": {
+          "schema": "phase-geometry-v1",
+          "jaw_state": "open",
+          "opening_mm": 40.0,
+          "legacy_proxy_scope": "transit",
+          "tcp_height": {
+            "limit_mm": 4.8,
+            "nominal_fk_min_mm": 30.731448,
+            "cartesian_endpoints_mm": {
+              "start_m_rad": 692.0319206537168,
+              "target_m_rad": 30.75
+            },
+            "below_limit_sample_indices": [],
+            "below_limit_endpoints": [],
+            "height_condition_met": true,
+            "continuous_motion_validated": false,
+            "motion_authorized": false
+          },
+          "working_plane_comparison": {
+            "estimated_gap_mm": 14.149,
+            "closest_pair": "wrist1/flange",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 58,
+            "minimum_sample": {
+              "sample_index": 47,
+              "estimated_gap_mm": 14.149,
+              "closest_pair": "wrist1/flange"
+            },
+            "contact_endpoint": null,
+            "contact_sample": null,
+            "other_sample_minimum": {
+              "sample_index": 47,
+              "estimated_gap_mm": 14.149,
+              "closest_pair": "wrist1/flange"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          },
+          "lower_plane_hypothesis": {
+            "estimated_gap_mm": 14.149,
+            "closest_pair": "wrist1/flange",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 58,
+            "minimum_sample": {
+              "sample_index": 47,
+              "estimated_gap_mm": 14.149,
+              "closest_pair": "wrist1/flange"
+            },
+            "contact_endpoint": null,
+            "contact_sample": null,
+            "other_sample_minimum": {
+              "sample_index": 47,
+              "estimated_gap_mm": 14.149,
+              "closest_pair": "wrist1/flange"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          },
+          "hypothetical_support_plane_mm": 4.8,
+          "physical_surface_validated": false,
+          "source_finger_exemption": false,
+          "jaw_sweep_validated": false,
+          "motion_authorized": false
+        },
+        "legacy_reference_review_required": false,
         "held_offset_hypothesis": null,
         "observed_release_opening_hypothesis": null
       },
@@ -25,6 +94,85 @@
         "precision_gap_mm": -0.119,
         "closest_pair": "finger_left/table",
         "review_required": true,
+        "phase_clearance": {
+          "schema": "phase-geometry-v1",
+          "jaw_state": "open",
+          "opening_mm": 40.0,
+          "legacy_proxy_scope": "reference_only_low_z",
+          "tcp_height": {
+            "limit_mm": 4.8,
+            "nominal_fk_min_mm": 5.735573,
+            "cartesian_endpoints_mm": {
+              "start_m_rad": 30.75,
+              "target_m_rad": 5.767518203316502
+            },
+            "below_limit_sample_indices": [],
+            "below_limit_endpoints": [],
+            "height_condition_met": true,
+            "continuous_motion_validated": false,
+            "motion_authorized": false
+          },
+          "working_plane_comparison": {
+            "estimated_gap_mm": -0.119,
+            "closest_pair": "finger_left/table",
+            "possible_overlap": true,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 11,
+            "minimum_sample": {
+              "sample_index": 10,
+              "estimated_gap_mm": -0.119,
+              "closest_pair": "finger_left/table"
+            },
+            "contact_endpoint": "source_end",
+            "contact_sample": {
+              "sample_index": 10,
+              "estimated_gap_mm": -0.119,
+              "closest_pair": "finger_left/table"
+            },
+            "other_sample_minimum": {
+              "sample_index": 9,
+              "estimated_gap_mm": 1.389,
+              "closest_pair": "finger_left/piece_E4"
+            },
+            "nonpositive_sample_indices": [
+              10
+            ],
+            "contact_exemption_applied": false
+          },
+          "lower_plane_hypothesis": {
+            "estimated_gap_mm": 0.831,
+            "closest_pair": "finger_left/table",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 11,
+            "minimum_sample": {
+              "sample_index": 10,
+              "estimated_gap_mm": 0.831,
+              "closest_pair": "finger_left/table"
+            },
+            "contact_endpoint": "source_end",
+            "contact_sample": {
+              "sample_index": 10,
+              "estimated_gap_mm": 0.831,
+              "closest_pair": "finger_left/table"
+            },
+            "other_sample_minimum": {
+              "sample_index": 9,
+              "estimated_gap_mm": 1.389,
+              "closest_pair": "finger_left/piece_E4"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          },
+          "hypothetical_support_plane_mm": 4.8,
+          "physical_surface_validated": false,
+          "source_finger_exemption": false,
+          "jaw_sweep_validated": false,
+          "motion_authorized": false
+        },
+        "legacy_reference_review_required": true,
         "held_offset_hypothesis": null,
         "observed_release_opening_hypothesis": null
       },
@@ -35,6 +183,118 @@
         "precision_gap_mm": -0.137,
         "closest_pair": "held/table",
         "review_required": true,
+        "phase_clearance": {
+          "schema": "phase-geometry-v1",
+          "jaw_state": "holding",
+          "opening_mm": 36.0,
+          "legacy_proxy_scope": "reference_only_low_z",
+          "tcp_height": {
+            "limit_mm": 4.8,
+            "nominal_fk_min_mm": 5.735573,
+            "cartesian_endpoints_mm": {
+              "start_m_rad": 5.767518203316502,
+              "target_m_rad": 30.75
+            },
+            "below_limit_sample_indices": [],
+            "below_limit_endpoints": [],
+            "height_condition_met": true,
+            "continuous_motion_validated": false,
+            "motion_authorized": false
+          },
+          "working_plane_comparison": {
+            "estimated_gap_mm": -0.137,
+            "closest_pair": "held/table",
+            "possible_overlap": true,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 11,
+            "minimum_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": -0.137,
+              "closest_pair": "held/table"
+            },
+            "contact_endpoint": "source_start",
+            "contact_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": -0.137,
+              "closest_pair": "held/table"
+            },
+            "other_sample_minimum": {
+              "sample_index": 1,
+              "estimated_gap_mm": 2.358,
+              "closest_pair": "held/table"
+            },
+            "nonpositive_sample_indices": [
+              0
+            ],
+            "contact_exemption_applied": false
+          },
+          "lower_plane_hypothesis": {
+            "estimated_gap_mm": 0.813,
+            "closest_pair": "held/table",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 11,
+            "minimum_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": 0.813,
+              "closest_pair": "held/table"
+            },
+            "contact_endpoint": "source_start",
+            "contact_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": 0.813,
+              "closest_pair": "held/table"
+            },
+            "other_sample_minimum": {
+              "sample_index": 1,
+              "estimated_gap_mm": 3.308,
+              "closest_pair": "held/table"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          },
+          "hypothetical_support_plane_mm": 4.8,
+          "physical_surface_validated": false,
+          "source_finger_exemption": false,
+          "jaw_sweep_validated": false,
+          "motion_authorized": false,
+          "lower_plane_grasp_offset_hypothesis": {
+            "estimated_gap_mm": -0.154,
+            "closest_pair": "held/table",
+            "possible_overlap": true,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 11,
+            "minimum_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": -0.154,
+              "closest_pair": "held/table"
+            },
+            "contact_endpoint": "source_start",
+            "contact_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": -0.154,
+              "closest_pair": "held/table"
+            },
+            "other_sample_minimum": {
+              "sample_index": 1,
+              "estimated_gap_mm": 2.34,
+              "closest_pair": "held/table"
+            },
+            "nonpositive_sample_indices": [
+              0
+            ],
+            "contact_exemption_applied": false
+          },
+          "lower_plane_grasp_offset_tcp_mm": [
+            0.007130298354637646,
+            -0.02472147481341894,
+            -4.032399713335994
+          ]
+        },
+        "legacy_reference_review_required": true,
         "held_offset_hypothesis": {
           "estimated_gap_mm": -0.154,
           "closest_pair": "held/table",
@@ -72,6 +332,102 @@
         "precision_gap_mm": 24.803,
         "closest_pair": "held/table",
         "review_required": false,
+        "phase_clearance": {
+          "schema": "phase-geometry-v1",
+          "jaw_state": "holding",
+          "opening_mm": 36.0,
+          "legacy_proxy_scope": "transit",
+          "tcp_height": {
+            "limit_mm": 4.8,
+            "nominal_fk_min_mm": 30.672748,
+            "cartesian_endpoints_mm": {
+              "start_m_rad": 30.75,
+              "target_m_rad": 30.75
+            },
+            "below_limit_sample_indices": [],
+            "below_limit_endpoints": [],
+            "height_condition_met": true,
+            "continuous_motion_validated": false,
+            "motion_authorized": false
+          },
+          "working_plane_comparison": {
+            "estimated_gap_mm": 24.803,
+            "closest_pair": "held/table",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 19,
+            "minimum_sample": {
+              "sample_index": 18,
+              "estimated_gap_mm": 24.803,
+              "closest_pair": "held/table"
+            },
+            "contact_endpoint": null,
+            "contact_sample": null,
+            "other_sample_minimum": {
+              "sample_index": 18,
+              "estimated_gap_mm": 24.803,
+              "closest_pair": "held/table"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          },
+          "lower_plane_hypothesis": {
+            "estimated_gap_mm": 25.753,
+            "closest_pair": "held/table",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 19,
+            "minimum_sample": {
+              "sample_index": 18,
+              "estimated_gap_mm": 25.753,
+              "closest_pair": "held/table"
+            },
+            "contact_endpoint": null,
+            "contact_sample": null,
+            "other_sample_minimum": {
+              "sample_index": 18,
+              "estimated_gap_mm": 25.753,
+              "closest_pair": "held/table"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          },
+          "hypothetical_support_plane_mm": 4.8,
+          "physical_surface_validated": false,
+          "source_finger_exemption": false,
+          "jaw_sweep_validated": false,
+          "motion_authorized": false,
+          "lower_plane_grasp_offset_hypothesis": {
+            "estimated_gap_mm": 24.786,
+            "closest_pair": "held/table",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 19,
+            "minimum_sample": {
+              "sample_index": 18,
+              "estimated_gap_mm": 24.786,
+              "closest_pair": "held/table"
+            },
+            "contact_endpoint": null,
+            "contact_sample": null,
+            "other_sample_minimum": {
+              "sample_index": 18,
+              "estimated_gap_mm": 24.786,
+              "closest_pair": "held/table"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          },
+          "lower_plane_grasp_offset_tcp_mm": [
+            0.007130298354637646,
+            -0.02472147481341894,
+            -4.032399713335994
+          ]
+        },
+        "legacy_reference_review_required": false,
         "held_offset_hypothesis": {
           "estimated_gap_mm": 24.786,
           "closest_pair": "held/table",
@@ -103,6 +459,118 @@
         "precision_gap_mm": -0.187,
         "closest_pair": "held/table",
         "review_required": true,
+        "phase_clearance": {
+          "schema": "phase-geometry-v1",
+          "jaw_state": "holding",
+          "opening_mm": 36.0,
+          "legacy_proxy_scope": "reference_only_low_z",
+          "tcp_height": {
+            "limit_mm": 4.8,
+            "nominal_fk_min_mm": 5.681176,
+            "cartesian_endpoints_mm": {
+              "start_m_rad": 30.75,
+              "target_m_rad": 5.771332345364739
+            },
+            "below_limit_sample_indices": [],
+            "below_limit_endpoints": [],
+            "height_condition_met": true,
+            "continuous_motion_validated": false,
+            "motion_authorized": false
+          },
+          "working_plane_comparison": {
+            "estimated_gap_mm": -0.187,
+            "closest_pair": "held/table",
+            "possible_overlap": true,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 11,
+            "minimum_sample": {
+              "sample_index": 10,
+              "estimated_gap_mm": -0.187,
+              "closest_pair": "held/table"
+            },
+            "contact_endpoint": "destination_end",
+            "contact_sample": {
+              "sample_index": 10,
+              "estimated_gap_mm": -0.187,
+              "closest_pair": "held/table"
+            },
+            "other_sample_minimum": {
+              "sample_index": 9,
+              "estimated_gap_mm": 2.308,
+              "closest_pair": "held/table"
+            },
+            "nonpositive_sample_indices": [
+              10
+            ],
+            "contact_exemption_applied": false
+          },
+          "lower_plane_hypothesis": {
+            "estimated_gap_mm": 0.763,
+            "closest_pair": "held/table",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 11,
+            "minimum_sample": {
+              "sample_index": 10,
+              "estimated_gap_mm": 0.763,
+              "closest_pair": "held/table"
+            },
+            "contact_endpoint": "destination_end",
+            "contact_sample": {
+              "sample_index": 10,
+              "estimated_gap_mm": 0.763,
+              "closest_pair": "held/table"
+            },
+            "other_sample_minimum": {
+              "sample_index": 9,
+              "estimated_gap_mm": 3.258,
+              "closest_pair": "held/table"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          },
+          "hypothetical_support_plane_mm": 4.8,
+          "physical_surface_validated": false,
+          "source_finger_exemption": false,
+          "jaw_sweep_validated": false,
+          "motion_authorized": false,
+          "lower_plane_grasp_offset_hypothesis": {
+            "estimated_gap_mm": -0.204,
+            "closest_pair": "held/table",
+            "possible_overlap": true,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 11,
+            "minimum_sample": {
+              "sample_index": 10,
+              "estimated_gap_mm": -0.204,
+              "closest_pair": "held/table"
+            },
+            "contact_endpoint": "destination_end",
+            "contact_sample": {
+              "sample_index": 10,
+              "estimated_gap_mm": -0.204,
+              "closest_pair": "held/table"
+            },
+            "other_sample_minimum": {
+              "sample_index": 9,
+              "estimated_gap_mm": 2.291,
+              "closest_pair": "held/table"
+            },
+            "nonpositive_sample_indices": [
+              10
+            ],
+            "contact_exemption_applied": false
+          },
+          "lower_plane_grasp_offset_tcp_mm": [
+            0.007130298354637646,
+            -0.02472147481341894,
+            -4.032399713335994
+          ]
+        },
+        "legacy_reference_review_required": true,
         "held_offset_hypothesis": {
           "estimated_gap_mm": -0.204,
           "closest_pair": "held/table",
@@ -140,6 +608,111 @@
         "precision_gap_mm": -0.183,
         "closest_pair": "finger_left/table",
         "review_required": true,
+        "phase_clearance": {
+          "schema": "phase-geometry-v1",
+          "jaw_state": "open",
+          "opening_mm": 40.0,
+          "legacy_proxy_scope": "reference_only_low_z",
+          "tcp_height": {
+            "limit_mm": 4.8,
+            "nominal_fk_min_mm": 5.681176,
+            "cartesian_endpoints_mm": {
+              "start_m_rad": 5.771332345364739,
+              "target_m_rad": 30.75
+            },
+            "below_limit_sample_indices": [],
+            "below_limit_endpoints": [],
+            "height_condition_met": true,
+            "continuous_motion_validated": false,
+            "motion_authorized": false
+          },
+          "working_plane_comparison": {
+            "estimated_gap_mm": -0.183,
+            "closest_pair": "finger_left/table",
+            "possible_overlap": true,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 11,
+            "minimum_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": -0.183,
+              "closest_pair": "finger_left/table"
+            },
+            "contact_endpoint": "destination_start",
+            "contact_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": -0.183,
+              "closest_pair": "finger_left/table"
+            },
+            "other_sample_minimum": {
+              "sample_index": 1,
+              "estimated_gap_mm": 1.073,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "nonpositive_sample_indices": [
+              0
+            ],
+            "contact_exemption_applied": false
+          },
+          "lower_plane_hypothesis": {
+            "estimated_gap_mm": 0.767,
+            "closest_pair": "finger_left/table",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 11,
+            "minimum_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": 0.767,
+              "closest_pair": "finger_left/table"
+            },
+            "contact_endpoint": "destination_start",
+            "contact_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": 0.767,
+              "closest_pair": "finger_left/table"
+            },
+            "other_sample_minimum": {
+              "sample_index": 1,
+              "estimated_gap_mm": 1.073,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          },
+          "hypothetical_support_plane_mm": 4.8,
+          "physical_surface_validated": false,
+          "source_finger_exemption": false,
+          "jaw_sweep_validated": false,
+          "motion_authorized": false,
+          "observed_release_lower_plane_hypothesis": {
+            "estimated_gap_mm": 0.573,
+            "closest_pair": "finger_left/piece_E5",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 11,
+            "minimum_sample": {
+              "sample_index": 1,
+              "estimated_gap_mm": 0.573,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "contact_endpoint": "destination_start",
+            "contact_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": 0.578,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "other_sample_minimum": {
+              "sample_index": 1,
+              "estimated_gap_mm": 0.573,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          }
+        },
+        "legacy_reference_review_required": true,
         "held_offset_hypothesis": null,
         "observed_release_opening_hypothesis": {
           "estimated_gap_mm": -0.182,
@@ -177,6 +750,96 @@
         "precision_gap_mm": 14.854,
         "closest_pair": "finger_left/piece_E5",
         "review_required": false,
+        "phase_clearance": {
+          "schema": "phase-geometry-v1",
+          "jaw_state": "open",
+          "opening_mm": 40.0,
+          "legacy_proxy_scope": "transit",
+          "tcp_height": {
+            "limit_mm": 4.8,
+            "nominal_fk_min_mm": 30.672748,
+            "cartesian_endpoints_mm": {
+              "start_m_rad": 30.75
+            },
+            "below_limit_sample_indices": [],
+            "below_limit_endpoints": [],
+            "height_condition_met": true,
+            "continuous_motion_validated": false,
+            "motion_authorized": false
+          },
+          "working_plane_comparison": {
+            "estimated_gap_mm": 14.854,
+            "closest_pair": "finger_left/piece_E5",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 52,
+            "minimum_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": 14.854,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "contact_endpoint": null,
+            "contact_sample": null,
+            "other_sample_minimum": {
+              "sample_index": 0,
+              "estimated_gap_mm": 14.854,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          },
+          "lower_plane_hypothesis": {
+            "estimated_gap_mm": 15.802,
+            "closest_pair": "finger_left/piece_E5",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 52,
+            "minimum_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": 15.802,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "contact_endpoint": null,
+            "contact_sample": null,
+            "other_sample_minimum": {
+              "sample_index": 0,
+              "estimated_gap_mm": 15.802,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          },
+          "hypothetical_support_plane_mm": 4.8,
+          "physical_surface_validated": false,
+          "source_finger_exemption": false,
+          "jaw_sweep_validated": false,
+          "motion_authorized": false,
+          "observed_release_lower_plane_hypothesis": {
+            "estimated_gap_mm": 15.776,
+            "closest_pair": "finger_left/piece_E5",
+            "possible_overlap": false,
+            "motion_authorized": false,
+            "real_collision_validated": false,
+            "sample_count": 52,
+            "minimum_sample": {
+              "sample_index": 0,
+              "estimated_gap_mm": 15.776,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "contact_endpoint": null,
+            "contact_sample": null,
+            "other_sample_minimum": {
+              "sample_index": 0,
+              "estimated_gap_mm": 15.776,
+              "closest_pair": "finger_left/piece_E5"
+            },
+            "nonpositive_sample_indices": [],
+            "contact_exemption_applied": false
+          }
+        },
+        "legacy_reference_review_required": false,
         "held_offset_hypothesis": null,
         "observed_release_opening_hypothesis": {
           "estimated_gap_mm": 14.827,
@@ -207,10 +870,10 @@
       "Physical execution coordinator is not enabled",
       "No occupancy snapshot",
       "Historical profile: preview/simulation only; revalidate and teach before physical use",
-      "lower_pick: estimated clearance below review threshold",
-      "lift_with_piece: estimated clearance below review threshold",
-      "lower_place: estimated clearance below review threshold",
-      "lift_empty: estimated clearance below review threshold"
+      "lower_pick: geometry review required (see phase_clearance; proxy transit plane is not physical surface)",
+      "lift_with_piece: geometry review required (see phase_clearance; proxy transit plane is not physical surface)",
+      "lower_place: geometry review required (see phase_clearance; proxy transit plane is not physical surface)",
+      "lift_empty: geometry review required (see phase_clearance; proxy transit plane is not physical surface)"
     ],
     "motion_authorized": false,
     "real_collision_validated": false
