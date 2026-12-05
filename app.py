@@ -37,6 +37,7 @@ from robot_controller.ur3e_driver import UR3eDriver
 from robot_controller.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_CHOICES
 from robot_controller.adaptive_corner_test import AdaptiveCornerTest
 from robot_controller.live_telemetry import LiveTelemetry
+from robot_controller.resource_manager import ResourceManager
 from robot_controller.gripper_session import GripperSession
 from robot_controller.pick_place import PickPlace
 from robot_controller.hardware_cycle import HardwareCycle
@@ -72,7 +73,8 @@ detector = ChessboardDetector(
 print("Detector ready.")
 FIXED_CONFIG = yaml.safe_load((ROOT / "config/camera1_fixed.yaml").read_text(encoding="utf-8"))
 fixed = FixedCamera(ROOT / "calibration_v7/board_session.json", FIXED_CONFIG["min_corner_score"], FIXED_CONFIG["max_corner_drift_px"], FIXED_CONFIG["stable_frames"])
-work_lock = threading.RLock()
+device_resources = ResourceManager()
+work_lock = device_resources.work_lock
 yolo = None
 intrinsics = None
 if FIXED_CONFIG.get("intrinsics_file"):
@@ -98,7 +100,7 @@ def check_arm_stationary():
     with robot_driver.receive(ip) as rr:
         arm_motion.state(rr,True)
 
-gripper=GripperSession(check_arm_stationary)
+gripper=GripperSession(check_arm_stationary, resources=device_resources)
 atexit.register(gripper.close)
 pick_place=PickPlace(registration,robot_driver,board_test,gripper)
 # A lab integrator may supply this trusted Python module after commissioning.

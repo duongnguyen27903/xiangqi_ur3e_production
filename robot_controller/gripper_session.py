@@ -1,21 +1,29 @@
 """Independent supervised gripper commissioning. No UR motion or auto recovery."""
-from threading import RLock
+from robot_controller.resource_manager import ResourceManager
 from susgrip_control import GripperController
 from susgrip_control.controller import integer
 
 
 class GripperSession:
-    def __init__(self, stationary, factory=GripperController):
+    def __init__(self, stationary, factory=GripperController, *, resources=None):
         self.stationary = stationary
         self.factory = factory
-        self.lock = RLock()
+        self.resources = resources if resources is not None else ResourceManager()
+        self.lock = self.resources.work_lock
+        self._owner = self.resources.bind_gripper()
         self.driver = None
-        self.config = None
-        self.uncertain = False
+
+    @property
+    def config(self):
+        return self.resources.gripper_state().config
+
+    @property
+    def uncertain(self):
+        return self.resources.gripper_state().uncertain
 
     def blocks_arm(self):
         with self.lock:
-            return self.uncertain or (self.driver is not None and self.config[0] == 'hardware')
+            return self.resources.gripper_state().blocks_arm
 
     def connect(self, mode, port, slave, baud):
         with self.lock:
@@ -34,7 +42,8 @@ class GripperSession:
             except Exception:
                 g.disconnect()
                 raise
-            self.driver, self.config = g, (mode, port, slave, baud)
+            self.resources.connected(self._owner, (mode, port, slave, baud))
+            self.driver = g
             return self._report(info, limits=limits, outcome='connected_read_only')
 
     def _require(self):
@@ -64,13 +73,13 @@ class GripperSession:
                     raise RuntimeError('Lệnh trước chưa xác nhận; kiểm tra trực tiếp và đọc trạng thái trước khi ngắt phiên.')
                 self.stationary()
             try:
-                if hardware: self.uncertain = True
+                if hardware: self.resources.command_started(self._owner)
                 g.move_to(target, speed_mm_s=speed, force_percent=force)
                 outcome, _ = g.wait_until_done()
                 info = g.inspect()
                 if not info['status']['ready']:
                     raise RuntimeError('Tay gắp chưa đứng yên hoặc có lỗi sau lệnh.')
-                if hardware: self.uncertain = False
+                if hardware: self.resources.command_acknowledged(self._owner)
                 return self._report(info, outcome=outcome)
             except Exception:
                 # Never retry or clear a fault. A failed acknowledgement is not proof of no movement.
@@ -85,7 +94,8 @@ class GripperSession:
                     raise RuntimeError('Chỉ trả quyền điều khiển cánh tay khi đã kiểm tra tay gắp rỗng, đứng yên và không lỗi.')
                 self.stationary()
             g.disconnect()
-            self.driver, self.config, self.uncertain = None, None, False
+            self.resources.disconnected(self._owner, verified=True)
+            self.driver = None
             return {'outcome':'disconnected', 'grasp_verified':False, 'arm_blocked':False}
 
     def close(self):
@@ -93,4 +103,5 @@ class GripperSession:
         with self.lock:
             if self.driver is not None:
                 self.driver.disconnect()
-                self.driver, self.config = None, None
+                self.resources.disconnected(self._owner, verified=False)
+                self.driver = None

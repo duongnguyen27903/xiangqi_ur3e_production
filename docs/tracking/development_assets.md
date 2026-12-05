@@ -8,3 +8,6 @@
 - Kết quả lịch sử 299/320 đạt, 21 lỗi baseline; không chạy lại khi tách ZIP.
 - Nếu không truy xuất được ZIP từ Project, yêu cầu đính kèm trực tiếp vào chat. Không dùng ZIP làm nguồn code vận hành.
 - Khi phát triển, chỉ lấy source từ GitHub; sau mỗi nhiệm vụ cập nhật bộ test tương ứng và tracking, người dùng thay ZIP Project.
+
+## Candidate T03 bước 1
+- `T03_01_Development_Assets_review.zip`, SHA-256 `0aec6658d17dbcbe312214ad3423dabcc4243f5f5be1dbe2ebfbf7e1e33da140`; bộ T02 được giữ, thêm 13 test. Chưa đồng bộ Project tự động; chỉ thay bộ lưu riêng sau review. Không đưa test vào production.

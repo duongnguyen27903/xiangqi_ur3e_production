@@ -2,11 +2,11 @@
 
 ## Nguồn duy nhất
 
-Repository: https://github.com/duongnguyen27903/xiangqi_ur3e_production. Trước mỗi nhiệm vụ đọc GitHub, xác định nhánh, HEAD, commit ổn định gần nhất và đọc AGENTS.md, ROADMAP.md, PROJECT_STATE.md, ARCHITECTURE.md, docs/tracking/decisions.md. Kiểm tra trạng thái Git sạch và commit thực tế; không mặc định HEAD là bản ổn định. Nếu không truy cập hoặc không xác định được mốc, báo rõ, không sửa dựa trên ZIP/lịch sử cũ.
+Repository: https://github.com/duongnguyen27903/xiangqi_ur3e_production. Trước mỗi nhiệm vụ đọc GitHub, xác định nhánh, HEAD, commit ổn định gần nhất và đọc AGENTS.md, ROADMAP.md, PROJECT_STATE.md, ARCHITECTURE.md, SYSTEM_DESCRIPTION.md, docs/tracking/decisions.md. Kiểm tra trạng thái Git sạch và commit thực tế; không mặc định HEAD là bản ổn định. Nếu không truy cập hoặc không xác định được mốc, báo rõ, không sửa dựa trên ZIP/lịch sử cũ.
 
 ## Cách triển khai
 
-- Mỗi ticket Txx có phạm vi, điều kiện tiên quyết, trách nhiệm Cxx, file F-xxx, vấn đề Rxx, quyết định Dxx, luồng Lxx, tiêu chí Gxx, bằng chứng Exx. Tạo nhánh riêng từ nền đã xác minh; không force push, không ghi đè thay đổi người dùng. Nếu có xung đột, dừng để rà soát.
+- Mỗi ticket Txx có phạm vi, điều kiện tiên quyết, trách nhiệm Cxx, file F-xxx, vấn đề Rxx, quyết định Dxx, luồng Lxx, tiêu chí Gxx, bằng chứng Exx. Ưu tiên gói cập nhật trực tiếp trên bản local đã dừng ứng dụng, kiểm tra commit hoặc blob nền, tự sao lưu và cho phép hoàn tác. Không bắt buộc tạo nhánh thủ công; nhánh riêng chỉ dùng khi cần hoặc khi người dùng yêu cầu. Dùng tên cố định update.bat và _update/; không tạo BAT theo ticket. Không force push, không ghi đè thay đổi người dùng. Nếu có xung đột, dừng để rà soát.
 - Giữ hành vi đã nghiệm thu và thông số vật lý. Không thêm module/lớp chỉ để chuyển tiếp; giảm phụ thuộc sai; không xóa legacy khi chưa xác minh caller, cấu hình và data consumer. Giữ mapping ID khi di chuyển file.
 - D09: setup chỉ cài môi trường, chuẩn bị model, tạo config thiếu. Startup chỉ khởi động và kiểm tra tài nguyên cần thiết. Không chạy test, đòi fixture hoặc import thử toàn bộ module. Bộ unit test, mock, fixture và runner được lưu riêng trong ZIP Development Assets của Project ChatGPT `KLTN_production`; không commit vào GitHub Production và không đưa vào runtime. Các công cụ khảo sát/hiệu chuẩn thực tế khác unit test.
 - D10: xem docs/tracking/D10_motion_gate_policy.md; giữ điều kiện từ thiết bị/nhà sản xuất và các yêu cầu an toàn ứng dụng có căn cứ. Không vượt interlock, không coi READY là đủ cho tuyến an toàn; thiếu authority không phát lệnh. Không đổi tốc độ/TCP/Home/giới hạn hoặc thông số vật lý nếu chưa có căn cứ và nghiệm thu. Không tự chạy lại/về Home khi trạng thái gắp không xác định.
@@ -20,3 +20,7 @@ Repository: https://github.com/duongnguyen27903/xiangqi_ur3e_production. Trướ
 - Trước kiểm thử, lấy ZIP Development Assets tương ứng với commit từ nguồn chung Project; đối chiếu manifest và mốc trong docs/tracking/development_assets.md. Nếu không truy xuất/giải nén được, báo rõ và yêu cầu đính kèm; không suy diễn kết quả test.
 - Chỉ chép test vào bản sao phát triển tạm thời, không commit hoặc đưa vào bản phân phối. Không xóa các công cụ kỹ thuật đang được UI sử dụng chỉ vì tên có chữ test.
 - Sau nhiệm vụ, xuất bộ test cập nhật tương ứng commit và báo cáo kết quả trong tracking; người dùng thay ZIP trong Project. Không tự nhận đã đồng bộ khi chưa thực hiện.
+
+## Tài liệu sống bắt buộc
+
+- Mỗi nhiệm vụ phải đọc và cập nhật `SYSTEM_DESCRIPTION.md` cùng thay đổi mã: hiện trạng kiến trúc, chức năng, module và caller, luồng dữ liệu/điều khiển, quyền tài nguyên, giao thức, cấu hình và điều kiện chặn, cách chạy, kiểm thử và giới hạn. Ghi commit nền và delta; phân biệt hiện trạng, candidate và kiến trúc đích. Nếu không đổi, ghi rõ phạm vi đã rà soát; không tự xác nhận khi chưa có bằng chứng. Đồng bộ với ARCHITECTURE, PROJECT_STATE, ROADMAP, CHANGELOG và tracking. Không theo dõi nền hoặc tự commit/push.

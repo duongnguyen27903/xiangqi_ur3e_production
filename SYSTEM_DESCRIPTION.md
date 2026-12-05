@@ -1,0 +1,109 @@
+# SYSTEM_DESCRIPTION — Hệ thống Xiangqi UR3e
+
+## 0. Phạm vi và phiên bản
+
+- Nguồn chuẩn: [xiangqi_ur3e_production](https://github.com/duongnguyen27903/xiangqi_ur3e_production).
+- Nền quan sát: `main`, `f7d664c3e05416d3c671acf6eda7d930f81634d9` (05/12/2026). Commit T02 đã đối chiếu: `27206b46c60dab9e6e8c384290ec768c32951b1a`. HEAD thêm tài liệu và thay đổi hai báo cáo board_test, không đổi Python vận hành.
+- Mốc nghiệm thu: V8.1-T02-accepted. T03 bước 1 là candidate (bản đề xuất chưa nghiệm thu), chỉ có hiệu lực trên nhánh đã áp bản vá; xem mục 10. Không coi candidate là trạng thái main.
+- Mục đích tài liệu: mô tả hiện trạng từ góc nhìn hệ thống, dữ liệu và luồng gọi. Đường dẫn đích tương lai xem ARCHITECTURE.md; lộ trình xem ROADMAP.md; bằng chứng và trạng thái xem PROJECT_STATE.md và docs/tracking/.
+- Căn cứ: các tài liệu trên GitHub tại commit nền, README.md, README_GAME_V7_33.md, source app.py, gripper_session.py, hardware_cycle.py, pick_place.py, supervised_game.py, script setup/startup, inventory runtime T02. Inventory là snapshot lịch sử; chưa kiểm tra toàn bộ tree hoặc mọi symbol/caller động tại HEAD. Không xác nhận giá trị hiệu chuẩn đang có chỉ từ README lịch sử.
+
+## 1. Mục tiêu và phạm vi vận hành
+
+Hệ thống kết nối bàn cờ tướng vật lý 90 giao điểm, một camera cố định, máy tính Windows, robot UR3e và tay gắp SUSGRIP với phần mềm chơi cờ. Mục tiêu đích là quan sát bàn, xác định nước đi hợp lệ, chuyển quân và xác minh kết quả. Hiện đã có các công cụ hiệu chuẩn/khảo sát, điều khiển thử có giám sát, xem trước quỹ đạo, giao diện game mô phỏng và cầu nối game thật. Gắp–đặt tự động chưa nghiệm thu: thiếu bộ cấp tuyến mang quân đã kiểm chứng (route authority). Không đồng nhất khả năng kết nối với quyền chuyển động.
+
+## 2. Kiến trúc triển khai hiện tại
+
+```mermaid
+flowchart TD
+    Camera[Camera cố định] --> WB[Python Gradio app.py :7860]
+    WB --> Vision[ONNX + YOLO + FixedCamera]
+    Vision --> Reg[Base registration / dữ liệu đo]
+    WB --> Manual[Hiệu chuẩn / khảo sát / preview]
+    WB <--> |WebSocket localhost| Node[Node Game Manager :3000]
+    Browser[Dashboard trình duyệt] <--> Node
+    WB --> Bridge[SupervisedGameBridge]
+    Bridge --> Cycle[HardwareCycle]
+    WB --> Cycle
+    Cycle --> Gate{Authority + xác nhận + kiểm tra}
+    Gate -->|Chỉ khi đủ điều kiện| Arm[UR3eDriver / RTDE]
+    Gate -->|Chỉ khi đủ điều kiện| Grip[GripperSession / SUSGRIP]
+    Manual --> Arm
+    WB --> Grip
+    Arm --> UR[UR3e]
+    Grip --> SG[Tay gắp]
+```
+
+Sơ đồ biểu diễn luồng dữ liệu/phụ thuộc; các nhánh điều khiển thủ công vẫn có guard riêng. Không phải sơ đồ an toàn phần cứng. Hai tiến trình chính: Node quản lý game, Python quản lý camera và tác vụ thiết bị. Browser hiển thị và gửi yêu cầu, không cấp quyền tuyến. Không chạy `robot_controller/robot_client.py` cũ đồng thời vì có thể tranh vai trò robot. Hệ thống local tin cậy; không phải thiết kế xác thực cho mạng công cộng.
+
+## 3. Bản đồ chức năng và module hiện tại
+
+| ID | Trách nhiệm | File / nhóm file hiện có | Ranh giới hiện trạng |
+|---|---|---|---|
+| C01 | UR3e | `robot_controller/ur3e_driver.py`, `live_telemetry.py`, `ur3e_rtde_adapter.py` | RTDE, đọc trạng thái, TCP và giao tiếp; adapter cũ cần kiểm caller trước khi dọn |
+| C02 | SUSGRIP | `robot_controller/gripper_session.py`, `susgrip_control/controller.py`, `rtu.py` | Phiên kết nối, giao thức, phản hồi; chưa tách driver sang layout đích |
+| C03 | Tài nguyên | `app.py`, `gripper_session.py`, `hardware_cycle.py`, `supervised_game.py` | T02 dùng work_lock và gripper.lock; T03 candidate tập trung khóa/trạng thái phiên |
+| C04 | Hiệu chuẩn | `vision/base_registration.py`, `fixed_camera.py`, `contact_reference.py`, `project_datum.py`, `robot_controller/hover_config.py`, `board_test.py` | Tọa độ tham chiếu, TCP, Home, mẫu gắp; còn nhiều nguồn dữ liệu |
+| C05 | Hình học | `robot_controller/pose_math.py`, `board_geometry.py`, `precision_model.py`, `piece_spec.py` | Pose, hình học, mô hình va chạm chẩn đoán; không cấp quyền tuyến |
+| C06 | Lập tuyến | `adaptive_motion.py`, `alternative_preview.py`, `offline_planner.py`, `precision_preview.py`, `reachability.py` (trong robot_controller) | Native IK và mô hình xấp xỉ; kết quả preview/khảo sát không phải tuyến được cấp quyền |
+| C07 | Thực thi | `robot_controller/cartesian_motion.py`, `motion_cycle.py`, `motion_settings.py` | Lệnh và kiểm tra trạng thái trong workflow có guard; không tự đổi thông số vật lý |
+| C08 | Kiểm tra/quyền tuyến | `robot_controller/hardware_cycle.py`, `cycle_preflight.py`, `grasp_verification.py`, `live_grasp_evidence.py` | Kiểm tra trước/sau, phản hồi; authority chưa được cung cấp trong nền đã mô tả |
+| C09 | Camera và nhận dạng | `core/`, `vision/fixed_camera.py`, `temporal_stabilizer.py`, `yolo_detector.py`, `dashboard_camera.py` | Ảnh, 4 góc, 90 ô, YOLO, snapshot; camera còn chia sẻ work_lock |
+| C10 | Gắp–đặt | `robot_controller/pick_place.py`, `hardware_cycle.py`, `cycle_preview.py` | Dạy mẫu, xem trước, chu trình có guard; chưa là service độc lập hoàn chỉnh |
+| C11 | Game | `server/game_manager.js`, `server/server.js`, `robot_controller/supervised_game.py`, `game_cycle.py` | Node sở hữu trạng thái/lượt/revision; bridge xác nhận task, không tự chạy từ mạng |
+| C12 | UI/entrypoint | `app.py`, `public/index.html`, `public/js/`, `ui/`, `server.js`, các BAT | Hai giao diện, composition root; app.py còn nhiều callback/điều phối |
+| C13 | Test/công cụ | Development Assets ZIP riêng; `registration_hover.py`, `adaptive_board_test.py`, `adaptive_corner_test.py` (công cụ runtime) | Unit test không thuộc runtime; công cụ khảo sát/hiệu chuẩn có caller UI vẫn giữ |
+| C14 | Dữ liệu | `config/`, `calibration_v7/`, `models/`, `onnx/`, `planner_data/`, `resources/` | Phân biệt cấu hình, số đo, báo cáo, tài nguyên; dữ liệu cũ không tự biến thành bằng chứng hiện hành |
+
+Một số đường dẫn nhóm C05–C14 dựa trên inventory và tài liệu kiến trúc; chưa xác minh tất cả caller. ID Cxx không đổi khi chuyển file. File ID lịch sử xem inventory, không tái sử dụng tùy tiện.
+
+## 4. Luồng camera, nhận diện và tọa độ
+
+Camera duy nhất được chọn trên Workbench. `app.py` nhận frame, nhận diện bốn góc ONNX và lưới, chỉnh phối cảnh, phân loại các ô. FixedCamera quản lý khóa, drift và dữ liệu đo. YOLO dùng cùng ảnh, không mở camera thứ hai; dùng phép ánh xạ mặt trên quân để đối chiếu nhận diện. Quy ước 10 hàng x 9 cột, A0..J8, game dùng (r,c) tương ứng; không đảo theo bên chơi. Cần phân biệt pixel, giao điểm bàn, tọa độ tham chiếu trong Base, pose TCP và pose gắp đã dạy; các đơn vị m/rad, mm và px không được trộn.
+
+Khóa camera và registration liên hệ hệ tọa độ ảnh với robot. Công cụ đọc pose, ghép 90 điểm, ghi kiểm chứng mặt bàn/mặt trên và xuất dữ liệu phục vụ xem trước. Chất lượng nhận diện hoặc kiểm chứng tọa độ không chứng minh an toàn quỹ đạo. Sau thay đổi bố trí, dữ liệu phải được đối chiếu lại đúng quy trình. Frame cũ/che khuất và UNKNOWN phải bị xử lý theo điều kiện hiện tại, không tự coi là snapshot hợp lệ. T08 sẽ xem xét khóa riêng và độ mới dữ liệu; chưa thực hiện.
+
+## 5. Luồng điều khiển và khảo sát thủ công
+
+- L05: UI gọi RegistrationHover/corner/board workflows; driver UR3e, pose_math, cartesian_motion, hover_config, hover_route, motion_settings là lõi được tách ở T02. Công cụ có tên test vẫn có thể là tính năng kỹ thuật runtime.
+- Khảo sát reachability dùng truy vấn IK, không đồng nghĩa đã chạy thử chuyển động ở mọi pose. Kết quả là báo cáo khảo sát, không là quyền vận hành.
+- Corner/grid có kế hoạch và xác nhận riêng. `app.py` kiểm tra game reserved/publishing và `gripper.blocks_arm()` trước thực thi theo code hiện tại. Giữ nguyên tuyến, Home và giới hạn đang có.
+- GripperSession kết nối/inspect, lệnh move được xác nhận và kiểm tra stationary đối với hardware; khi không rõ phản hồi không tự retry. Phiên thật đang kết nối hoặc uncertain chặn các thao tác arm độc lập. Ngắt phiên thật chỉ sau xác nhận rỗng, ready và stationary; không coi disconnect/process exit là dừng an toàn.
+- L03: PickPlace.teach ghi mẫu gắp/đặt cùng registration, TCP, profile thiết bị; PickPlace.preview dùng planner native/proxy/alternate để xem trước. Preview không phát lệnh chuyển động và không được promote thành authority. Điều kiện preview hiện còn chặn khi phiên tay gắp thật kết nối; R05/T03/T06.
+
+## 6. Chu trình gắp–đặt và game
+
+L01: UI manual -> `HardwareCycle.run` -> kiểm tra xác nhận, publishing, authority, context, mẫu gắp, thiết bị, Home -> chỉ khi tất cả điều kiện hợp lệ mới gọi các bước thực thi. Route provider phải cấp tuyến độc lập đã kiểm chứng và xác minh môi trường/đầu cuối/phản hồi. Hiện thiếu provider này; không tạo thay bằng JSON xem trước hoặc cờ UI. Lỗi/hủy không tự Home, mở/đóng tay gắp hoặc chạy lại. Nhật ký chu trình lưu theo cycle_id.
+
+L02: Camera -> ONNX đồng thuận + YOLO -> `BOARD_SNAPSHOT` -> Node Game Manager. Node quản lý luật cờ, AI, revision, beforeBoard/expectedBoard và taskId. Bridge local nhận task, hiển thị cho xác nhận cục bộ; kiểm tra state, taskId, bàn mới và quyền phiên rồi mới gọi cùng HardwareCycle. ARM chỉ là quyền phiên game, không phải lệnh chuyển động. Khi có ACK hoàn thành thật, Node vẫn cần ảnh sau ACK khớp toàn bàn trước commit nước đi. Không tự chạy từ WebSocket. Chế độ ăn quân hiện cần hỗ trợ lấy quân bị ăn; chưa có tuyến khay tự động được nghiệm thu. Mất kết nối/hủy/lỗi phải được xử lý bằng cơ chế hiện có; dừng phần mềm không phải E-stop.
+
+## 7. Tài nguyên, trạng thái và dữ liệu lưu
+
+| Nguồn | Vai trò | Lưu ý |
+|---|---|---|
+| `config/camera1_fixed.yaml` | Cấu hình camera, ngưỡng, intrinsics | Không tự đổi ngưỡng hay giả lập dữ liệu đo |
+| `config/ur3e_real.yaml`, `board_test.yaml`, `a0_commissioning.yaml`, `project_datum.json` | Thông số robot/công cụ và workflow | Không thay TCP, tốc độ, Home, datum, cờ an toàn theo suy đoán |
+| `config/grasp_profile_defaults.json`, `gripper_ui_presets.json`, `susgrip_firmware_2_4_6.json` | Profile/preset/tài liệu firmware | Không mặc định profile khớp thiết bị thực |
+| `calibration_v7/board_session.json`, `base_registration/` | Camera lock, registration và bảng 90 điểm | Kiểm tra ID và bối cảnh hiện tại |
+| `calibration_v7/board_test/`, `reachability/`, `pick_place/` | Kết quả kỹ thuật, mẫu dạy, preview, báo cáo | Phân biệt mẫu hiện hành, dữ liệu lịch sử và kết quả chẩn đoán |
+| `models/`, `onnx/`, `models_manifest.json` | Model và SHA chuẩn | Setup chuẩn bị model, không dùng model thay thế tùy ý |
+| `resources/simulation_examples/`, `planner_data/` | Ví dụ mô phỏng, dữ liệu tham chiếu | Không cấp quyền chuyển động |
+| `.env`, `robot_controller/.env.robot` | Cấu hình kết nối local | Không sao chép secret vào tài liệu/commit; cần rà soát quyền repo |
+
+Giữ nguyên dữ liệu người dùng. Không tự sửa ID để làm kiểm thử đạt. Trạng thái game giữ ở Node; dữ liệu nhận diện và trạng thái thiết bị nằm trong tiến trình Python. T02 có `work_lock` quanh nhiều tác vụ kể cả camera, thêm RLock riêng của gripper; game có khóa và cờ reserved/active/pending/cancel. Chưa chứng minh độc quyền nhiều process.
+
+## 8. Setup, startup và bộ kiểm thử
+
+Windows: `setup_once.bat` chuẩn bị Python 3.12 x64, dependencies Python, npm, model, cấu hình còn thiếu. `run_all.bat` chỉ kiểm tra tài nguyên khởi động rồi mở Node và Gradio; `start_all.bat` tên tương thích. `start_server.bat` / `start_vision.bat` là launcher riêng. Dashboard localhost:3000, Workbench localhost:7860. Không chạy unit test lúc setup/startup. D09: bộ test, mock/fixture/runner đặt trong Development Assets của Project, không đưa vào production. Không chạy test phần cứng từ quy trình phát triển.
+
+## 9. Hiện trạng nghiệm thu và giới hạn
+
+T01/T02 đạt phạm vi: người dùng xác nhận khởi động, nhận diện, khóa tọa độ, test tay gắp và khảo sát. T02 có 6 module tách; 11 -> 0 import A0 runtime theo báo cáo lịch sử. 299/320 test đạt, 21 lỗi đã có ở baseline (5 failures + 16 errors); không phải kết quả mới của HEAD. Cảnh báo Gradio và tiêu đề cũ chuyển T11. R01 (authority), R04 (khóa camera/robot), R05 (chặn phiên tay gắp), R07 (ID cấu hình), các vấn đề còn lại xem issues.md. T12 vẫn chặn; chưa có chứng cứ nghiệm thu toàn chu trình vật lý. Không diễn giải kết quả mock thành bảo đảm an toàn.
+
+## 10. Delta T03 bước 1 (chỉ candidate)
+
+`app.py` tạo một ResourceManager và dùng `device_resources.work_lock` thay RLock riêng, truyền manager vào GripperSession. `robot_controller/resource_manager.py` mới giữ trạng thái config/uncertain, một chủ phiên và khóa RLock; GripperSession còn giữ driver, kiểm tra vật lý và lệnh. `work_lock` và `gripper.lock` dùng cùng một RLock; caller lồng cùng thread vẫn hoạt động về mặt cơ chế khóa. Không gỡ blocks_arm, stationary, confirmation, authority, game reservation; không tách camera; không cấp quyền độc lập nhiều process. Kiểm thử cô lập 13/13, chưa full suite/Windows/thiết bị. T03 đang làm; không coi main đã có thay đổi này nếu bản vá chưa được áp. Xem T03_01_REPORT.md trong gói hoặc `docs/tracking/history/T03_01/README.md` sau khi áp.
+
+## 11. Quy tắc duy trì tài liệu sống
+
+Mỗi nhiệm vụ đọc tài liệu này và GitHub source tại commit xác định, sau đó cập nhật cùng thay đổi code: phiên bản/commit nền, kiến trúc hiện trạng, nhóm module và đường dẫn, caller/callee, luồng dữ liệu, trạng thái/ownership, giao thức, cấu hình, quy trình chạy, điều kiện chặn, test và giới hạn. Nếu chức năng không đổi, ghi rõ đã rà soát và không đổi; không viết kiến trúc dự kiến như đã triển khai. Thay đổi lớn cần cập nhật sơ đồ và liên kết ID C/R/G/E tương ứng; tên file cũ phải được sửa khi di chuyển. Đối chiếu PROJECT_STATE, ROADMAP, ARCHITECTURE, CHANGELOG và tracker, không xóa lịch sử nghiệm thu. Nếu chưa kiểm chứng toàn bộ tree/caller hoặc chưa đồng bộ Excel, ghi rõ. Chỉ cập nhật trạng thái accepted khi có nghiệm thu; không tự commit/push, không theo dõi nền giữa các phiên chat.

@@ -2811,7 +2811,7 @@
   "registration_id": "94b8b42afee448f40271e68a1017d4a8471734489169795e8993c497b8040737",
   "datum_verified": false,
   "live_camera_check": false,
-  "live_camera_warning": "Camera/board drift; calibration blocked",
+  "live_camera_warning": "No fresh valid camera frame (<=5s). Start camera.",
   "measured_contact_reference": {
     "source": "P1-P4 operator-taught finger-tip contact TCP observations",
     "points_xyz_mm": [

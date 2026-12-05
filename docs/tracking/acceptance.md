@@ -14,3 +14,5 @@ Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để bi�
 | G08 | Nghiệm thu phần cứng và tuyến thật | T12 | Chặn | Cần thiết bị thật và xác nhận có thẩm quyền |
 | G09 | Dọn legacy không mất chức năng | T13 | Chưa kiểm | Import/caller review, manifest & regression |
 | G10 | Release V8 | T14 | Chưa kiểm | G01–G09 đạt; release log |
+
+G04: E10 kiểm thử 13/13 trên mock riêng hai module. Chưa kiểm chứng toàn bộ caller, camera độc lập và tích hợp; G04 vẫn chưa đạt. T12 vẫn chặn.

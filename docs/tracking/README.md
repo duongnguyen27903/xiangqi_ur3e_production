@@ -14,3 +14,7 @@ Bộ test được lưu riêng trong `T02_Development_Assets.zip` tại Sources 
 Báo cáo/log kiểm thử lịch sử trong history/T02 chỉ để đối chiếu. 21 lỗi baseline vẫn tồn tại; lần tách ZIP này không chạy lại suite. Các snapshot có thể chứa tên file test vì là lịch sử phân tích, không phải mã test thực thi.
 
 Khi tạo runtime, không đưa bộ test phát triển hoặc công cụ tracking vào bản phân phối. Giữ resources/simulation_examples (dữ liệu minh họa runtime, không phải authority), cấu hình/model/hiệu chuẩn hiện hành và các công cụ kỹ thuật UI. Không tự thay đổi số đo.
+
+Quy trình bàn giao: ZIP cập nhật giải nén tại root, dùng lại update.bat và _update/ cho mọi phiên bản; xác minh blob nền, sao lưu ngoài root, không tự commit/push, không chạy thiết bị. Tài liệu và code cập nhật cùng nhau.
+
+Workbook `V8_Project_Tracker_T02_accepted.xlsx` hiện là snapshot T02 accepted, STALE đối với T03. Markdown ghi nhận bước 1 candidate; chưa đồng bộ workbook.

@@ -17,3 +17,5 @@ Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để bi�
 | R11 | P1 | Mở | Test cũ lệch mốc Z và kỳ vọng transit | E05: 4 BoardTest + 1 Reachability fail trên cả hai bản | Không đổi số đo để làm test đạt; rà schema/fixtures | T04 |
 | R12 | P1 | Mở | Test UI/vision thiếu biến giả lập | E05: 16 lỗi NameError (game_bridge, reset_game_vision, full_consensus) | Test harness lỗi ở baseline; rà tách UI/camera | T08; T11 |
 | R13 | P2 | Mở | Gradio: 4 cảnh báo API deprecated; nhãn UI V7.27 | E09: app.py:1115, 1134, 1138, 1388; gradio>=4.44,<6 | Không chặn khởi động; nâng cấp API đồng bộ phiên bản | T11 |
+
+T03 bước 1: R04/R05 vẫn mở. Tập trung quyền sở hữu khóa; chưa tách camera hoặc thay chính sách chặn phiên tay gắp. Không thay số đo hoặc route authority.

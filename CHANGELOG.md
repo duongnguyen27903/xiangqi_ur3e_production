@@ -6,3 +6,7 @@
 - Kết quả kiểm thử lịch sử 299/320 đạt, 21 lỗi có sẵn, 0 lỗi mới phát hiện theo ID. Người dùng nghiệm thu khởi động, nhận diện, khóa tọa độ, tay gắp, khảo sát.
 - R13: 4 cảnh báo Gradio, chuyển T11. T03 sẵn sàng; T12 chưa nghiệm thu.
 - Bàn giao GitHub: thêm tài liệu/tracker, bản đồ phụ thuộc lịch sử, báo cáo kiểm thử; tách bộ test phát triển sang ZIP riêng trong Project ChatGPT. Không thay đổi code vận hành, launcher, config hay dữ liệu đo; chưa push. Commit nền quan sát xem PROJECT_STATE.md.
+
+## 2026-12-05 — T03 bước 1 (review)
+- C03: thống nhất RLock app/gripper và chủ phiên; đưa config/uncertain sang ResourceManager. Giữ điều kiện blocks_arm, xác nhận, stationary, authority và thông số vật lý.
+- 13/13 test mới đạt trong môi trường mock cô lập; chưa full suite, chưa chạy Windows hoặc thiết bị thật. Chưa nghiệm thu, chưa commit/push. Workbook T02 chưa cập nhật.

@@ -13,3 +13,6 @@ Trích từ tracker đã nghiệm thu 05/12/2026. Xem PROJECT_STATE.md để bi�
 | E07 | 2026-12-05 | T02 | Đóng gói V8.1-T02-review và bảo toàn dữ liệu | SHA256 trong T02_summary.json; không đổi file phi Python | T02 chờ review; T12 vẫn chặn |
 | E08 | 2026-12-05 | T02 | Tách setup/startup khỏi test; đóng dev và runtime | 320 test chạy riêng: 299 đạt, 21 lỗi gốc; 152 file runtime; AST và SHA model đạt | Chưa chạy batch Windows, chưa nghiệm thu robot; demo offline không cấp quyền motion |
 | E09 | 2026-12-05 | T02 | Người dùng chạy runtime Windows; nhận diện, khóa tọa độ, test tay gắp và khảo sát bình thường | ONNX ready; WS connected; Gradio chạy local; 4 DeprecationWarning | Báo cáo người dùng + log; chưa xác nhận setup mới, gắp–đặt thật hoặc nghiệm thu toàn bộ thiết bị |
+
+## E10 — T03 bước 1 (2026-12-05)
+Nền `f7d664c3e05416d3c671acf6eda7d930f81634d9`; 13/13 test mới đạt trên hai module với fake driver và stub import SUSGRIP. Kiểm tra AST hai module. Đối chiếu blob GitHub cho gripper_session; 3 anchor app.py duy nhất trên HEAD. Chưa chạy full suite hay app; không có thiết bị thật. Xem `history/T03_01/`.

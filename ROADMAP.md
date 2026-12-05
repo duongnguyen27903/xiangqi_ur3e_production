@@ -6,7 +6,7 @@ Mốc: T02 được nghiệm thu ngày 05/12/2026; T03 sẵn sàng. Bảng lấy
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | T01 | M0 | P0 | Đạt | — | Tất cả | Chốt baseline và tracker | Inventory + SHA256 + test log | 188 file, AST không lỗi; 23 test mock đạt | E01; E02 |
 | T02 | M1 | P0 | Đạt | T01 | C01; C07; C13 | Tách lõi khỏi test_a0_motion và RegistrationHover | 6 module lõi; driver injection; A0 CLI shim; patch; symbol map | Không import A0 từ runtime; không có regression mới; các chức năng đã thử hoạt động | E04–E09 |
-| T03 | M1 | P0 | Sẵn sàng | T02 | C02; C03 | Tách quản lý thiết bị và khóa | Resource ownership + gripper session | Không có 2 tác vụ ghi đồng thời; giữ fail-closed khi uncertain |  |
+| T03 | M1 | P0 | Đang làm (bước 1) | T02 | C02; C03 | Tách quản lý thiết bị và khóa | Resource ownership + gripper session | Không có 2 tác vụ ghi đồng thời; giữ fail-closed khi uncertain | E10 (mock riêng; chưa đạt) |
 | T04 | M1 | P0 | Chưa làm | T02 | C04; C14 | Chuẩn hóa cấu hình, Home và dữ liệu hiệu chuẩn | Schema, store, kiểm tra ID và migration | Không đổi số đo; dữ liệu sai ID bị từ chối; không cần board_test để lấy Home |  |
 | T05 | M2 | P0 | Chưa làm | T04 | C05 | Tách mô hình hình học, pose và IK | Giao diện kinematics/geometry + test | Kết quả tính giữ tương đương baseline; đơn vị m/mm rõ ràng |  |
 | T06 | M2 | P0 | Chưa làm | T02; T05 | C06; C07 | Hợp nhất hợp đồng quỹ đạo | RoutePlan, Leg, planner adapters | Preview và executor thống nhất kiểu dữ liệu; không tự cấp quyền |  |

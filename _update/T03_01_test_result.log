@@ -1,0 +1,18 @@
+test_application_lock_excludes_active_gripper_write (test_t03_resource_manager.ResourceManagerTests.test_application_lock_excludes_active_gripper_write) ... ok
+test_close_preserves_uncertainty_and_disallows_simulation (test_t03_resource_manager.ResourceManagerTests.test_close_preserves_uncertainty_and_disallows_simulation) ... ok
+test_confirmation_publish_and_stationary_gates (test_t03_resource_manager.ResourceManagerTests.test_confirmation_publish_and_stationary_gates) ... ok
+test_connect_inspection_failure_leaves_state_unconnected (test_t03_resource_manager.ResourceManagerTests.test_connect_inspection_failure_leaves_state_unconnected) ... ok
+test_direct_gripper_action_waits_for_application_lock (test_t03_resource_manager.ResourceManagerTests.test_direct_gripper_action_waits_for_application_lock) ... ok
+test_disconnect_failure_does_not_release (test_t03_resource_manager.ResourceManagerTests.test_disconnect_failure_does_not_release) ... ok
+test_duplicate_session_rejected (test_t03_resource_manager.ResourceManagerTests.test_duplicate_session_rejected) ... ok
+test_hardware_connect_is_read_only_and_blocks_arm (test_t03_resource_manager.ResourceManagerTests.test_hardware_connect_is_read_only_and_blocks_arm) ... ok
+test_shared_reentrant_lock (test_t03_resource_manager.ResourceManagerTests.test_shared_reentrant_lock) ... ok
+test_simulation_does_not_block_arm (test_t03_resource_manager.ResourceManagerTests.test_simulation_does_not_block_arm) ... ok
+test_standalone_constructor_compatible (test_t03_resource_manager.ResourceManagerTests.test_standalone_constructor_compatible) ... ok
+test_timeout_sticky_no_retry (test_t03_resource_manager.ResourceManagerTests.test_timeout_sticky_no_retry) ... ok
+test_wrong_owner_cannot_mutate (test_t03_resource_manager.ResourceManagerTests.test_wrong_owner_cannot_mutate) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.054s
+
+OK
