@@ -41,9 +41,7 @@ Bản V7 phát triển từ `xiangqi_ur3e_staging` V6. Đây là bản hiệu ch
 ## 4. Mục tiêu 3: YOLO trên cùng Camera 1
 
 - Dùng lại `models/xiangqi_piece_yolo.pt` (chỉ là file model, không mở Camera 2). YOLO hoạt động nội bộ trên ảnh RGB từ webcam đang dùng ONNX. Không còn công cụ snapshot thủ công. Mô hình chưa được kiểm thử góc nhìn overhead.
-- Không dùng homography mặt bàn trực tiếp cho mặt trên quân. Đo độ cao quân thực tế. Đặt dấu chuẩn nhỏ ở đúng tâm giao điểm, trên mặt phẳng có cùng độ cao với mặt trên quân. Với camera giữ nguyên, chụp ảnh không vẽ lưới, click tâm dấu, ghi **điểm mặt trên** lần lượt A0/A8/J0/J8. Sau đó đo độc lập E4/B7/I1. `top_validation` max ≤ 3 mm cho đủ 3 điểm. Không dùng lưới hoặc điểm YOLO để tự tạo dữ liệu chuẩn.
-- Khi cả 3 nhóm kiểm chứng đạt, YOLO ghép tâm với giao điểm gần nhất trong bán kính 0.35 bước lưới, loại nhãn không biết/ghép trùng. Kết quả tọa độ là XYZ tham chiếu datum trên mặt bàn, không phải pose gắp. Dữ liệu vị trí được dùng nội bộ; không còn nút xem trước hay file export chẩn đoán. Ảnh quá 5s bị chặn ánh xạ; cần frame mới. Không dùng phát hiện đơn-frame làm tín hiệu gắp tự động.
-- Một mặt phẳng trên chỉ hợp lệ với các quân có chiều cao tương đương; nếu khác chiều cao cần hiệu chuẩn riêng. Tâm bbox có thể lệch tâm mặt quân, cần đối chiếu thực tế (hoặc keypoint/segmentation). Nếu ảnh che khuất, phát hiện không chắc chắn, ô đích không rõ hoặc nhiều quân, không coi preview là nước đi sẵn sàng.
+- YOLO chỉ cung cấp tâm bbox (u,v); dùng ánh xạ XY mặt bàn đã đăng ký, không bù chiều cao hoặc đối chiếu ONNX. Tọa độ ước lượng không phải pose gắp đã xác minh. ONNX vẫn nhận diện thế cờ riêng. Không cấp xác minh vật lý cho game thật.
 
 ## 5. Hiệu chỉnh méo Camera 1
 

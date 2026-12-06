@@ -80,7 +80,7 @@ intrinsics = camera_intrinsics(ROOT, FIXED_CONFIG)
 from calibration_data.identity import camera_profile_id
 profile_id = camera_profile_id(intrinsics)
 if fixed.data.get("corners") is not None and fixed.data.get("profile_id") != profile_id:
-    fixed.data.update(corners=None, image_wh=None, samples={}, top_pixels={}, top_checks={}, board_pixel_checks={})
+    fixed.data.update(corners=None, image_wh=None, samples={}, board_pixel_checks={})
     # Runtime rejects mismatched lock in memory; do not rewrite calibration.
 registration = BaseRegistration(ROOT, fixed, profile_id)
 robot_driver = UR3eDriver(ROOT)
@@ -292,38 +292,9 @@ game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, status_provider=syste
 
 
 
-def verify_yolo_board(frame, expected):
-    """Cross-check full ONNX position using calibrated piece-top detections.
-    Reject ambiguous/unknown/out-of-grid detections; no pose or motion emitted.
-    """
-    global yolo
-    try:
-        calibration = registration.piece_preview([], 'A0', 'A1')
-        if (calibration['mapping_mode'] != 'piece_top_plane' or not calibration['top_check_complete'] or
-            max(calibration['top_check_errors_mm'].values(),default=999)>3):
-            return False, 'YOLO: cần 4 điểm mặt trên và 3 điểm kiểm chứng.'
-        if yolo is None:
-            from vision.yolo_detector import YoloPieceDetector
-            c=FIXED_CONFIG['yolo']; yolo=YoloPieceDetector(str(ROOT/c['weights']),c['confidence'],c['image_size'],augment=False)
-        result=registration.piece_preview(yolo.detect(cv2.cvtColor(frame,cv2.COLOR_RGB2BGR)), 'A0','A1')
-        seen=[[None]*9 for _ in range(10)]
-        if result['unassigned']:
-            return False, 'YOLO: còn detection ngoài lưới; kiểm tra bàn và quân bị ăn.'
-        for d in result['candidates']:
-            col,row=d['grid_col_row']; r,k=rc(d['cell'])
-            if d['ambiguous'] or d['piece'] is None or np.hypot(row-r,col-k)>.35 or seen[r][k] is not None:
-                return False, 'YOLO: quân/ô chưa rõ hoặc gán trùng.'
-            seen[r][k]=d['piece']
-        return (True,'YOLO + ONNX khớp toàn bộ bàn.') if seen==expected else (False,'YOLO và ONNX chưa khớp.')
-    except Exception as exc:
-        return False, 'YOLO chưa xác minh: '+str(exc)
-
-
-def commit_game_frame(frame, board, received_ms, received_monotonic, enabled):
+def commit_game_frame(board, received_ms, received_monotonic, enabled):
     """Only idle, fresh observations may affect game consensus or publication.
 
-    Native inference runs outside the task-state guard. If a physical task begins
-    during YOLO, discard the result even if that task has already ended.
     Called with vision_lock held.
     """
     global last_consensus_epoch
@@ -338,22 +309,13 @@ def commit_game_frame(frame, board, received_ms, received_monotonic, enabled):
             return False
         strict = full_consensus.observe(board, received_ms)
         stable_result = stabilizer.observe(board)
-        verify_due = strict and received_ms-full_consensus.last_sent >= 2000
-        if not verify_due:
+        publish_due = strict and received_ms-full_consensus.last_sent >= 2000
+        if not publish_due:
             if stable_result is not None and not strict:
                 publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":False,"knownCells":stable_result["known_cells"],"confidence":stable_result["confidence"],"board":stable_result["board"]})
             return True
-    ok,note = verify_yolo_board(frame,board)
-    with task_lock.observation(received_monotonic) as epoch:
-        if epoch is None:
-            return False
-        if not 0 <= int(time.time()*1000)-received_ms <= 5000:
-            reset_game_vision()
-            return False
         full_consensus.last_sent = received_ms
-        full_consensus.yolo_note = note
-        full_consensus.yolo_timestamp = received_ms if ok else 0
-        publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":True,"yoloVerified":bool(ok),"knownCells":90,"board":board})
+        publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":True,"yoloVerified":False,"knownCells":90,"board":board})
         return True
 
 
@@ -476,14 +438,14 @@ def _detect_frame(frame, received_ms=None, *, received_monotonic=None):
         rectified_img, labels_text, scores = detector.extract_chessboard_and_classifier_layout(frame,used_corners)
         labels, board = parse_detector_output(labels_text)
         frame_known_cells = sum(1 for row in board for cell in row if cell != "UNKNOWN")
-        snapshot_eligible = commit_game_frame(frame, board, received_ms, received_monotonic, lock_ok)
+        snapshot_eligible = commit_game_frame(board, received_ms, received_monotonic, lock_ok)
         table = [[LABEL_TO_CHINESE.get(ch, ch) for ch in row] for row in labels]
         elapsed = time.perf_counter()-started
         timing=f"{lock_note} | Nguon khoa: {fixed.data.get('corner_source','cu') if has_lock and not resolution_changed else 'ONNX xem truoc'} | {w}x{h} px | {frame_known_cells}/90 | {elapsed:.2f}s | Game snapshot eligible: {snapshot_eligible}"
         html=board_html(labels)
         if not lock_ok:
             html='<p style="color:#a65b00;font-weight:bold">Chỉ xem trước: chưa khóa góc hoặc kiểm tra góc hiện tại không đạt; không gửi game, không xuất tọa độ Base. Nếu đã khóa và ghép Base, vẫn có thể thử robot theo lưới đã lưu khi camera bị che.</p>'+html
-        timing += " | " + diagnostic_scores + " | " + full_consensus.yolo_note + " | Fixed geometry after lock"
+        timing += " | " + diagnostic_scores + " | " + "Fixed geometry after lock"
         return overlay,rectified_img,table,html,timing,publisher.status_text()
     except Exception as exc:
         # Preserve valid geometry even if the independent piece classifier fails.
@@ -552,7 +514,7 @@ def _read_piece_occupancy(src,dst):
             raw=[{'class':d.class_name,'confidence':d.confidence,'pixel_uv':list(d.center_uv)} for d in detections]
             result={'motion_authorized':False,'raw_detections':raw,'snapshot_only':True,'captured_monotonic':captured_monotonic}
             try:
-                result.update(registration.piece_preview(detections,src,dst,intrinsics=intrinsics))
+                result.update(registration.map_piece_centers(detections,src,dst))
             except Exception as e:
                 result['mapping_blocked']=str(e)
             return result

@@ -189,34 +189,6 @@ def main():
 
 
 
-    def record_top(cell,u,v,confirmed):
-        with task_lock, vision_lock:
-            try:
-                registration.identity()
-                fixed.record_top(cell,(u,v),confirmed)
-                details=fixed.report()
-                if registration.binding.exists():
-                    try:
-                        preview=registration.piece_preview([], 'A0','A1')
-                        details['registered_top_plane']={k:preview[k] for k in ('mapping_mode','top_check_errors_mm','top_check_complete')}
-                    except ValueError as e: details['registered_top_plane']={'error':str(e)}
-                return f"Đã ghi pixel mặt trên {cell}: ({u}, {v})",details
-            except Exception as e: return str(e),fixed.report()
-
-
-
-    def raw_snapshot():
-        with vision_lock:
-            try: return fixed.require_fresh()[1]
-            except ValueError: return None
-
-
-
-    def select_pixel(evt: gr.SelectData):
-        return evt.index[0],evt.index[1]
-
-
-
     def export_board():
         with vision_lock:
             try:
@@ -761,18 +733,6 @@ def main():
                     gr.Button("Xuất bảng 90 điểm").click(export_reference,None,[pstatus,pjson,pfiles])
                     demo.load(registration_status,None,[pa0,pstatus,pjson])
                     lock_event.then(registration_status,None,[pa0,pstatus,pjson])
-                with gr.Accordion("Hiệu chuẩn mặt trên YOLO cho game thật",open=False):
-                    gr.Markdown("Dùng dấu chuẩn đúng tâm giao điểm ở độ cao mặt quân đã đo, cùng camera/độ phân giải. Ghi A0/A8/J0/J8 trước, rồi E4/B7/I1 độc lập. Không lấy điểm dự đoán làm mốc.")
-                    top_img=dashboard_image(label="Ảnh nguồn không vẽ lưới",height=280,interactive=False)
-                    gr.Button("Chụp ảnh nguồn").click(raw_snapshot,None,top_img)
-                    top_cell=gr.Dropdown(choices=['A0','A8','J0','J8','E4','B7','I1'],value='A0',label="Giao điểm")
-                    with gr.Row():
-                        top_u=gr.Number(label="Pixel u"); top_v=gr.Number(label="Pixel v")
-                    top_img.select(select_pixel,None,[top_u,top_v])
-                    top_ok=gr.Checkbox(label="Dấu chuẩn ở đúng tâm giao điểm, đúng độ cao mặt quân")
-                    top_status=gr.Textbox(label="Kết quả ghi",interactive=False)
-                    top_json=gr.JSON(label="Sai số kiểm chứng mặt trên")
-                    gr.Button("Ghi điểm mặt trên").click(record_top,[top_cell,top_u,top_v,top_ok],[top_status,top_json])
                 with gr.Accordion('Đo TCP và kiểm chứng pixel',open=False):
                     sample_cell=gr.Dropdown(choices=list(FIT+CHECK),value='E4',label='Ô đo TCP')
                     sample_confirm=gr.Checkbox(label='Đã kiểm tra đúng ô, TCP và mốc đo',value=False)

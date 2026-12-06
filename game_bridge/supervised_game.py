@@ -24,8 +24,6 @@ class FullBoardConsensus:
         self.n = 0
         self.timestamp = 0
         self.last_sent = 0
-        self.yolo_timestamp = 0
-        self.yolo_note = "Chưa đối chiếu YOLO."
 
     def observe(self, board, timestamp):
         if (len(board) != 10 or any(len(row) != 9 or 'UNKNOWN' in row for row in board)):
@@ -33,16 +31,9 @@ class FullBoardConsensus:
             return False
         if board != self.board or timestamp <= self.timestamp or timestamp - self.timestamp > 4000:
             self.board, self.n = deepcopy(board), 0
-            self.yolo_timestamp = 0
         self.n += 1
         self.timestamp = timestamp
         return self.n >= self.count
-
-    def fresh(self):
-        if self.n >= self.count and 0 <= int(time.time()*1000) - self.yolo_timestamp <= 5000:
-            return deepcopy(self.board), self.yolo_timestamp
-        return None, 0
-
 
 class SupervisedGameBridge:
     def __init__(self, url, cycle, *, status_provider):

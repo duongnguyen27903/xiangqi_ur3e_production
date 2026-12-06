@@ -24,7 +24,7 @@ let currentLogSource = "server";
 let toastTimer = null;
 // Read-only monitoring. No device commands or additional connections.
 const monitor = (() => {
-  const names = {server:'Game Server / WebSocket', dashboard:'Dashboard', bridge:'Robot client / Python', camera:'Camera client', vision:'ONNX / bàn cờ', yolo:'YOLO đối chiếu', arm:'UR3e / RTDE Receive', urdash:'UR Dashboard', grip:'SUSGRIP', calibration:'Hiệu chuẩn / tọa độ', route:'Xác minh tuyến', safety:'Điều kiện vận hành', cycle:'Gắp–đặt / game executor', game:'Luật cờ / điều phối'};
+  const names = {server:'Game Server / WebSocket', dashboard:'Dashboard', bridge:'Robot client / Python', camera:'Camera client', vision:'ONNX / bàn cờ', yolo:'YOLO / tâm quân XY', arm:'UR3e / RTDE Receive', urdash:'UR Dashboard', grip:'SUSGRIP', calibration:'Hiệu chuẩn / tọa độ', route:'Xác minh tuyến', safety:'Điều kiện vận hành', cycle:'Gắp–đặt / game executor', game:'Luật cờ / điều phối'};
   const records = new Map(), entries = [];
   let roles = {}, health = null, vision = null, healthAt = 0, visionAt = 0, board = null, online = false, initialized = false;
   const staleMs = 15000, snapshotMs = 5000; // UI freshness only, not execution gates.
@@ -68,11 +68,11 @@ const monitor = (() => {
     const vFresh = online && roles.camera === true && vision && now-visionAt <= snapshotMs;
     if (!vFresh) {
       set('vision', vision ? 'DỮ LIỆU CŨ' : 'CHƯA CÓ DỮ LIỆU', 'Chưa nhận snapshot mới', 'warn');
-      set('yolo', 'CHƯA RÕ', 'Cần snapshot mới có kết quả đối chiếu', 'warn');
+      set('yolo', 'CHƯA CÓ TELEMETRY', 'Tâm quân dùng nội bộ; không có trạng thái từ server', 'neutral');
     } else {
       const count = vision.knownCells;
       set('vision', vision.stable === true ? 'SNAPSHOT ỔN ĐỊNH' : 'CHƯA ỔN ĐỊNH', `${val(count)}/90 ô · #${val(vision.sequence)}`, count === 90 && vision.stable === true ? 'good' : 'warn', `${vision.stable}|${count}`);
-      set('yolo', tri(vision.yoloVerified,'ĐÃ ĐỐI CHIẾU','CHƯA XÁC NHẬN'), 'Kết quả snapshot được server tiếp nhận', vision.yoloVerified === true ? 'good' : 'warn');
+      set('yolo', 'CHƯA CÓ TELEMETRY', 'Tâm quân dùng nội bộ; không có trạng thái từ server', 'neutral');
     }
     $('visionStatus').textContent = vFresh ? `Snapshot nhận gần đây · ${val(vision.knownCells)}/90 ô rõ` : 'Chưa có snapshot mới (bàn bên dưới chỉ là dữ liệu đã nhận)';
     const fresh = online && roles.robot === true && health && now-healthAt <= staleMs;

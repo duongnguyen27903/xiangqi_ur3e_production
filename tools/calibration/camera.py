@@ -4,7 +4,7 @@ import time
 from pathlib import Path
 import numpy as np
 from calibration_data.identity import new_camera_lock_id
-from camera.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, rc, matrix, transform, grid_pixels, geometry, assess, atomic_json
+from camera.fixed_camera import FixedCamera, CELLS, FIT, CHECK, rc, matrix, transform, grid_pixels, geometry, assess, atomic_json
 
 class CalibrationCamera(FixedCamera):
     def save(self): atomic_json(self.path,self.data)
@@ -23,7 +23,7 @@ class CalibrationCamera(FixedCamera):
         if self.data.get("corners") is not None:
             atomic_json(self.path.with_name("board_session_backup.json"), self.data)
         # A new lock invalidates the old physical registration.
-        self.data.update(corners=med.tolist(),image_wh=list(wh),corner_source=source,lock_id=new_camera_lock_id(),samples={},top_pixels={},top_checks={},board_pixel_checks={},camera_profile_confirmed=True,tcp_datum_confirmed=False)
+        self.data.update(corners=med.tolist(),image_wh=list(wh),corner_source=source,lock_id=new_camera_lock_id(),samples={},board_pixel_checks={},camera_profile_confirmed=True,tcp_datum_confirmed=False)
         self.save()
 
     def record_pose(self,cell,pose,confirmed):
@@ -52,31 +52,6 @@ class CalibrationCamera(FixedCamera):
             errs[c]=float(np.linalg.norm(e)*1000)
         return {'errors_mm':errs,'pass':all(c in errs for c in ('E4','B7','I1')) and max(errs.values(),default=999)<=3}
 
-    def record_top(self,cell,uv,confirmed):
-        self.locked()
-        if not confirmed: raise ValueError('Confirm marker centered at this cell, at measured piece-top height')
-        if cell not in CORNERS+CHECK: raise ValueError('Select top-plane corner/check cell')
-        u,v=map(float,uv); w,h=self.data['image_wh']
-        if not (0<=u<w and 0<=v<h): raise ValueError('Pixel outside frame')
-        if cell in CORNERS:
-            self.data['top_pixels'][cell]=[u,v]; self.data['top_checks']={}
-        else: self.data['top_checks'][cell]=[u,v]
-        self.save()
-
-    def top_matrix(self):
-        self.locked(); w,h=self.data['image_wh']
-        if not all(c in self.data['top_pixels'] for c in CORNERS): raise ValueError('Need 4 top-plane reference pixels')
-        return matrix([self.data['top_pixels'][c] for c in CORNERS],(h,w))
-
-    def top_report(self):
-        m=self.top_matrix(); g=geometry(self.data['samples']); errs={}
-        for c,uv in self.data['top_checks'].items():
-            col,row=transform(m,[uv])[0]; r,k=rc(c)
-            e=(col-k)*np.asarray(g.col_step)+(row-r)*np.asarray(g.row_step)
-            errs[c]=float(np.linalg.norm(e)*1000)
-        # J8 is a fit point of top plane, so never a held-out top check.
-        return {'errors_mm':errs,'pass':all(c in errs for c in ('E4','B7','I1')) and max(errs.values(),default=999)<=3}
-
     def report(self):
         result={'mode':'READ_ONLY','motion_authorized':False,'locked':False,'samples':self.data['samples'],'camera_wh':self.data['image_wh']}
         result['saved_lock']=False
@@ -89,8 +64,6 @@ class CalibrationCamera(FixedCamera):
         except (KeyError,ValueError) as e: result['board_validation']={'pass':False,'error':str(e)}
         try: result['board_pixel_validation']=self.board_pixel_report()
         except (KeyError,ValueError) as e: result['board_pixel_validation']={'pass':False,'error':str(e)}
-        try: result['top_validation']=self.top_report()
-        except (KeyError,ValueError) as e: result['top_validation']={'pass':False,'error':str(e)}
         return result
 
     def cell_table(self):

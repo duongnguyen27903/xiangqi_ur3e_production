@@ -65,7 +65,7 @@ class FixedCamera:
     def __init__(self, path, min_score=0.35, drift_px=5, stable_frames=8):
         self.path=Path(path); self.min_score=min_score; self.drift_px=drift_px
         self.frames=deque(maxlen=stable_frames); self.latest=None; self.live=None; self.raw=None
-        self.data={'version':1,'corners':None,'image_wh':None,'samples':{},'top_pixels':{},'top_checks':{},'board_pixel_checks':{},'camera_profile_confirmed':False,'tcp_datum_confirmed':False}
+        self.data={'version':1,'corners':None,'image_wh':None,'samples':{},'board_pixel_checks':{},'camera_profile_confirmed':False,'tcp_datum_confirmed':False}
         if self.path.exists():
             self.data.update(json.loads(self.path.read_text(encoding='utf-8')))
     def observe(self, frame_rgb, corners, scores, *, received_monotonic=None):
