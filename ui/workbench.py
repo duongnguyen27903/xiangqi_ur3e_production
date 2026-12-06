@@ -286,10 +286,6 @@ def read_admission_status():
         if session.get('blocker'):
             reasons.append(session['blocker'])
         return {'reasons': list(dict.fromkeys(reasons)), 'busy': task_lock.active,
-                'cycle_execution': 'not_integrated',
-                'route_verification': {'native_contract_available': False,
-                                       'physical_review_integrated': False,
-                                       'missing_evidence': ['live_scene_integration', 'physical_loaded_route_assessment']},
                 'safety_flags': flags, 'calibration': {'reasons': [], 'scope': 'board registration reported under camera'},
                 'camera': camera, 'gripper_session': session}
     finally:

@@ -24,7 +24,7 @@ let currentLogSource = "server";
 let toastTimer = null;
 // Read-only monitoring. No device commands or additional connections.
 const monitor = (() => {
-  const names = {server:'Game Server / WebSocket', dashboard:'Dashboard', bridge:'Robot client / Python', camera:'Camera client', vision:'ONNX / bàn cờ', yolo:'YOLO / tâm quân XY', arm:'UR3e / RTDE Receive', urdash:'UR Dashboard', grip:'SUSGRIP', calibration:'Hiệu chuẩn / tọa độ', route:'Xác minh tuyến', safety:'Điều kiện vận hành', cycle:'Gắp–đặt / game executor', game:'Luật cờ / điều phối'};
+  const names = {server:'Game Server / WebSocket', dashboard:'Dashboard', bridge:'Robot client / Python', camera:'Camera client', vision:'ONNX / bàn cờ', yolo:'YOLO / tâm quân XY', arm:'UR3e / RTDE Receive', urdash:'UR Dashboard', grip:'SUSGRIP', calibration:'Hiệu chuẩn / tọa độ', safety:'Điều kiện vận hành', game:'Luật cờ / điều phối'};
   const records = new Map(), entries = [];
   let roles = {}, health = null, vision = null, healthAt = 0, visionAt = 0, board = null, online = false, initialized = false;
   const staleMs = 15000, snapshotMs = 5000; // UI freshness only, not execution gates.
@@ -77,7 +77,7 @@ const monitor = (() => {
     $('visionStatus').textContent = vFresh ? `Snapshot nhận gần đây · ${val(vision.knownCells)}/90 ô rõ` : 'Chưa có snapshot mới (bàn bên dưới chỉ là dữ liệu đã nhận)';
     const fresh = online && roles.robot === true && health && now-healthAt <= staleMs;
     if (!fresh) {
-      for (const id of ['arm','urdash','grip','calibration','route','safety','cycle']) set(id, health ? 'DỮ LIỆU CŨ' : 'CHƯA RÕ', 'Chờ ROBOT_READY mới từ Python', 'warn');
+      for (const id of ['arm','urdash','grip','calibration','safety']) set(id, health ? 'DỮ LIỆU CŨ' : 'CHƯA RÕ', 'Chờ ROBOT_READY mới từ Python', 'warn');
     } else {
       const a = health.status?.arm, g = health.status?.gripper, d = health.status?.admission;
       set('arm', a?.error && !a.connected ? 'LỖI' : tri(a?.connected,'ĐÃ KẾT NỐI','CHƯA KẾT NỐI'), detail(a?.ready === true ? 'READY' : 'Chưa READY', a?.telemetry?.robot_mode != null && 'Robot mode '+a.telemetry.robot_mode, a?.telemetry?.safety_mode != null && 'Safety mode '+a.telemetry.safety_mode, a?.error || a?.note), a?.error ? 'bad' : a?.ready === true ? 'good' : 'warn');
@@ -87,12 +87,9 @@ const monitor = (() => {
       const c = d?.calibration, cam = d?.camera;
       const cr = [...(Array.isArray(c?.reasons) ? c.reasons : []), ...(Array.isArray(cam?.reasons) ? cam.reasons : [])];
       set('calibration', !c || !cam ? 'CHƯA RÕ' : cr.length ? 'CÓ ĐIỀU KIỆN CHẶN' : 'KHÔNG CÓ LÝ DO CHẶN ĐƯỢC BÁO', reasons(cr), !c || !cam || cr.length ? 'warn' : 'neutral');
-      const r = d?.route_verification;
-      set('route', tri(r?.physical_review_integrated,'CÓ BỘ XÁC MINH','CHƯA TÍCH HỢP'), detail(r?.native_contract_available === true && 'Có hợp đồng tuyến native', reasons(r?.missing_evidence)), r?.physical_review_integrated === true ? 'neutral' : 'warn');
       const flags = d?.safety_flags;
       const fs = flags ? Object.entries(flags).map(([k,v]) => `${k}: ${val(v)}`).join(' · ') : '';
       set('safety', flags && Object.keys(flags).length && Object.values(flags).every(v=>v===true) ? 'CỜ CẤU HÌNH ĐẠT' : 'CHƯA XÁC NHẬN', fs, 'neutral');
-      set('cycle', health.capabilities?.pick_place === true ? 'CAPABILITY READY' : 'CHƯA SẴN SÀNG', detail(d?.cycle_execution, reasons(health.reasons)), health.capabilities?.pick_place === true ? 'good' : 'warn');
     }
     set('game', online && board ? val(board.gameStatus) : 'CHƯA RÕ', online && board ? detail(board.executionMode, 'Revision '+val(board.revision), board.lastError) : 'Chờ trạng thái game', online && board?.gameStatus === 'ERROR' ? 'bad' : 'neutral', `${online}|${board?.gameStatus}|${board?.executionMode}|${board?.lastError}`);
   }
@@ -122,7 +119,7 @@ const monitor = (() => {
     if (t === 'CLIENT_STATUS') return ({camera:'camera',robot:'bridge',dashboard:'dashboard'})[data.role] || 'server';
     if (/^VISION|^SIMULATION_(SYNC|BOARD|CAMERA)|^CAMERA_INPUT/.test(t)) return 'vision';
     if (/^ROBOT_BOARD_VERIFIED/.test(t)) return 'vision';
-    if (/^ROBOT|^HARDWARE/.test(t)) return 'cycle';
+    if (/^ROBOT|^HARDWARE/.test(t)) return 'game';
     return /^(WELCOME|ERROR)$/.test(t) ? 'server' : 'game';
   }
   return {receive, disconnect, init, log, eventId, clear:()=>{entries.length=0;drawLog();}};
