@@ -1595,7 +1595,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                     fixed_status=gr.Markdown("Chưa chạy.")
                     fixed_json=gr.JSON(label="Nhật ký chu trình mới")
                     fixed_preview.click(preview_fixed_cycle,[fixed_src,fixed_dst],[fixed_preview_status,fixed_preview_json],queue=False,api_name=False)
-                    fixed_run.click(execute_fixed_cycle,[fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release,fixed_ok,publish_game],[fixed_status,fixed_json],queue=False,api_name=False)
+                    fixed_run.click(execute_fixed_cycle,[fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release,publish_game],[fixed_status,fixed_json],queue=False,api_name=False)
                     for comp in (fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release,publish_game):
                         comp.change(lambda: (False,"Chưa lập tuyến.",{},"Chưa chạy.",{}),None,[fixed_ok,fixed_preview_status,fixed_preview_json,fixed_status,fixed_json],queue=False)
     for nav_tab, page_id in nav_tabs:
