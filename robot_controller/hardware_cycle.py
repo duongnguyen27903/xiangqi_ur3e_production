@@ -22,8 +22,18 @@ from calibration_identity import digest
 from robot_controller.grasp_verification import classify
 from calibration_store import write_mapping as atomic_json
 from robot_controller.safety_service import SafetyService
-from robot_controller.resource_manager import try_work
 from robot_controller.work_height import MIN_TCP_Z_MM, require_tcp_height, RELEASE_LIFT_MM, POSITION_TOLERANCE_MM, cycle_arrived
+
+
+@contextmanager
+def _try_work(lock, message='BUSY: coordinated operation in progress; no command queued'):
+    """Nonwaiting admission; the caller must explicitly submit a new request."""
+    if not lock.acquire(blocking=False):
+        raise RuntimeError(message)
+    try:
+        yield
+    finally:
+        lock.release()
 
 
 class PhysicalTaskLock:
@@ -168,7 +178,7 @@ class PickPlaceService:
         The candidate is server-local, single-use and never an execution permit.
         Native planning checks empty-tool feedback without requiring COM disconnect.
         """
-        with try_work(self.task_lock):
+        with _try_work(self.task_lock):
             self._prepared = None
             if not confirmed or publishing:
                 raise RuntimeError('Supervised confirmation required; game publishing must be off')
@@ -226,7 +236,7 @@ class PickPlaceService:
                'stage': 'preflight', 'status': 'blocked', 'events': [],
                'motion_command_attempted': False, 'gripper_command_attempted': False,
                'completed': False, 'home_reached': False}
-        with try_work(self.task_lock):
+        with _try_work(self.task_lock):
             try:
                 SafetyService.check_request(cancelled, confirmed, publishing)
                 log['error'] = self.UNAVAILABLE_REASON
@@ -256,7 +266,7 @@ class PickPlaceService:
         def save():
             atomic_json(path, log)
 
-        with try_work(self.task_lock), self.pp.grip.lock:
+        with _try_work(self.task_lock), self.pp.grip.lock:
             try:
                 SafetyService.admit(cancelled, confirmed, publishing, review_route)
                 reg, key = self.pp.context()
