@@ -1,6 +1,7 @@
 """Independent supervised gripper commissioning. No UR motion or auto recovery."""
-from threading import Event, Thread
-from robot_controller.resource_manager import ResourceManager
+from threading import Event, Lock, Thread
+from contextlib import contextmanager
+from robot_controller.resource_manager import ResourceManager, try_work
 from susgrip_control import GripperController
 from susgrip_control.controller import integer
 
@@ -13,6 +14,7 @@ class GripperSession:
         self.factory = factory
         self.resources = resources if resources is not None else ResourceManager()
         self.lock = self.resources.work_lock
+        self._operation_lock = Lock()
         self.resources.bind_gripper()
         self.driver = None
         self.startup_attempted = False
@@ -21,6 +23,18 @@ class GripperSession:
         self.auto_connect_attempts = 0
         self._auto_stop = Event()
         self._auto_thread = None
+
+    @property
+    def busy(self):
+        """Local SUSGRIP operation, not a claim about arm movement."""
+        return self._operation_lock.locked()
+
+    @contextmanager
+    def _operation(self):
+        if self.busy:
+            raise RuntimeError('BUSY: SUSGRIP operation already running')
+        with try_work(self.lock), try_work(self._operation_lock, 'BUSY: SUSGRIP operation already running'):
+            yield
 
     @property
     def config(self):
@@ -35,7 +49,7 @@ class GripperSession:
             return self.resources.gripper_state().blocks_arm
 
     def connect(self, mode, port, slave, baud, *, _automatic=False):
-        with self.lock:
+        with self._operation():
             if not _automatic:
                 self.pause_auto_connect()
             if self.driver is not None:
@@ -135,7 +149,7 @@ class GripperSession:
             config = state.config
             result = {'config': list(config) if config else None,
                       'driver_initialized': self.driver is not None,
-                      'uncertain': state.uncertain, 'command_pending': state.command_pending,
+                      'uncertain': state.uncertain, 'command_pending': state.command_pending, 'busy': self.busy,
                       'startup_attempted': self.startup_attempted,
                       'auto_connect_enabled': self.auto_connect_enabled,
                       'auto_connect_pending': bool(self.auto_connect_enabled and not self._auto_stop.is_set()),
@@ -182,10 +196,8 @@ class GripperSession:
             return result
 
     def move(self, target, *, confirmed, speed=None, force=None, publishing=False, cancelled=lambda: False):
-        # Direct callers do not queue a stale command behind another thread's task.
-        if not self.lock.acquire(blocking=False):
-            raise RuntimeError('BUSY: device operation already running')
-        try:
+        # Reject busy entry before inspecting or sending a command; never queue.
+        with self._operation():
             if cancelled():
                 raise RuntimeError('Command cancelled before start')
             g = self._require()
@@ -217,11 +229,9 @@ class GripperSession:
                 # Never retry or clear a fault. A failed acknowledgement is not proof of no movement.
                 if hardware: self.resources.mark_uncertain()
                 raise
-        finally:
-            self.lock.release()
 
     def disconnect(self, confirmed_empty=False):
-        with self.lock:
+        with self._operation():
             if self.driver is None and self.config is None and not self.blocks_arm():
                 self.pause_auto_connect()
                 return {'outcome':'auto_connect_paused', 'grasp_verified':False, 'arm_blocked':False}

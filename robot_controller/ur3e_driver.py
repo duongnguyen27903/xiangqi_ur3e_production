@@ -4,7 +4,8 @@ import socket
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from threading import RLock
+from threading import Lock, RLock
+from robot_controller.resource_manager import try_work
 import numpy as np
 from robot_controller.pose_math import vec, angle
 from robot_controller.motion_settings import direct_config_status
@@ -36,6 +37,12 @@ class UR3eDriver:
     def __init__(self, root, *, work_lock=None):
         self.root = Path(root)
         self.work_lock = RLock() if work_lock is None else work_lock
+        self._control_lock = Lock()
+
+    @property
+    def busy(self):
+        """Local RTDE control operation, not readiness or motion permission."""
+        return self._control_lock.locked()
 
     def direct_config_status(self):
         return direct_config_status(self.root)
@@ -50,9 +57,9 @@ class UR3eDriver:
 
     @contextmanager
     def control(self,ip):
-        if not self.work_lock.acquire(blocking=False):
-            raise RuntimeError('BUSY: device operation already running')
-        try:
+        if self.busy:
+            raise RuntimeError('BUSY: UR3e control operation already running')
+        with try_work(self.work_lock), try_work(self._control_lock, 'BUSY: UR3e control operation already running'):
             if dashboard(ip,'is in remote control').lower()!='true' or not dashboard(ip,'programState').upper().startswith('STOPPED'):
                 raise RuntimeError('Require Remote Control and no other running program/client')
             from rtde_control import RTDEControlInterface
@@ -61,8 +68,6 @@ class UR3eDriver:
             finally:
                 try: ctl.stopScript()
                 finally: ctl.disconnect()
-        finally:
-            self.work_lock.release()
 
 
     @staticmethod
@@ -75,7 +80,7 @@ class UR3eDriver:
     def connection_status(self):
         """Independent read-only RTDE and Dashboard report; no RTDEControl."""
         result = {'connected': False, 'ready': False, 'robot_ip': None,
-                  'rtde_state_ok': False, 'remote_control': None, 'program_state': None}
+                  'rtde_state_ok': False, 'remote_control': None, 'program_state': None, 'busy': self.busy}
         try:
             ip = self.direct_config_status()['robot_ip']
             result['robot_ip'] = ip
@@ -101,7 +106,8 @@ class UR3eDriver:
                 result[key] = value.lower() == 'true' if key == 'remote_control' else value
             except Exception as exc:
                 errors.append('Dashboard '+command+': '+str(exc))
-        result['ready'] = bool(not errors and result['connected'] and result['rtde_state_ok']
+        result['busy'] = self.busy
+        result['ready'] = bool(not result['busy'] and not errors and result['connected'] and result['rtde_state_ok']
                                and result['remote_control'] is True
                                and (result['program_state'] or '').upper().startswith('STOPPED'))
         if errors:

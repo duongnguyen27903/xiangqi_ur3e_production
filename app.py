@@ -15,6 +15,7 @@ import queue
 import threading
 import time
 from pathlib import Path
+from functools import wraps
 
 import gradio as gr
 import cv2
@@ -77,6 +78,20 @@ FIXED_CONFIG = camera_config(ROOT)
 fixed = FixedCamera(ROOT / "calibration_v7/board_session.json", FIXED_CONFIG["min_corner_score"], FIXED_CONFIG["max_corner_drift_px"], FIXED_CONFIG["stable_frames"])
 device_resources = ResourceManager()
 work_lock = device_resources.work_lock
+
+
+def reject_busy_command(fn):
+    """Do not let a stale hardware request wait behind another operation."""
+    @wraps(fn)
+    def call(*args, **kwargs):
+        if not work_lock.acquire(blocking=False):
+            raise gr.Error('BUSY: tác vụ phối hợp đang chạy. Lệnh chưa được nhận; gọi lại khi rảnh.')
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            work_lock.release()
+    return call
+
 vision_service = VisionService()
 yolo = None
 intrinsics = camera_intrinsics(ROOT, FIXED_CONFIG)
@@ -713,6 +728,7 @@ def corner_output(result):
     return corner_summary(result),result,route,corner_frame(route,0),0,False,result.get('plan_id'),gr.update(interactive=bool(result.get('plan_id'))),gr.update(visible=False)
 
 
+@reject_busy_command
 def corner_plan(p,z,speed,joint_speed,publishing):
     with work_lock:
         board_test.clear();corner_test.clear();hover.last_reached=None
@@ -720,6 +736,7 @@ def corner_plan(p,z,speed,joint_speed,publishing):
         return corner_output(result)
 
 
+@reject_busy_command
 def corner_execute(token,ok,publishing):
     with work_lock:
         if publishing or game_bridge.reserved():
@@ -814,6 +831,7 @@ def grid_plan_output(result):
     return grid_summary(result),result,route,grid_route_frame(route,0),0,False,gr.update(visible=False),token,gr.update(interactive=bool(token))
 
 
+@reject_busy_command
 def grid_run(cell,z,speed,joint_speed,publishing,home=False):
     with work_lock:
         hover.last_reached=None
@@ -827,6 +845,7 @@ def grid_run(cell,z,speed,joint_speed,publishing,home=False):
 def grid_home(cell,z,speed,joint_speed,publishing): return grid_run(cell,z,speed,joint_speed,publishing,True)
 
 
+@reject_busy_command
 def grid_cycle(cell,dest,z,speed,joint_speed,publishing):
     with work_lock:
         hover.last_reached=None
@@ -849,6 +868,7 @@ def arm_blocked_result(token):
     return {'stage':'gripper_interlock','error':'Phiên tay gắp thật đang khóa cánh tay. Kiểm tra tay gắp rỗng, đứng yên rồi trả quyền điều khiển. Tuyến vẫn được giữ nếu chưa có thay đổi.', 'plan_id':token,'reached':False,'motion_command_attempted':False,'motion_accepted':False}
 
 
+@reject_busy_command
 def grid_execute(token,ok,publishing):
     with work_lock:
         if publishing or game_bridge.reserved():
@@ -894,6 +914,7 @@ def reach_view(height,cell):
         except Exception as e: return "",{}, {'error':str(e)},[]
 
 
+@reject_busy_command
 def reach_scan(height,cell,publishing,progress=gr.Progress()):
     with work_lock:
         if publishing or game_bridge.reserved(): return "",{}, {'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi khảo sát.'},[]
@@ -955,6 +976,7 @@ def preview_coverage(work_h,progress=gr.Progress()):
         return [],{'error':str(e),'motion_authorized':False},None
 
 
+@reject_busy_command
 def grip_action(action,*args):
     with work_lock:
         try:
@@ -1004,6 +1026,7 @@ def read_connection_diagnostics():
     return report if report is not None else {'busy': True, 'note': 'Thiết bị đang bận; không đọc trạng thái chồng lên tác vụ.'}
 
 
+@reject_busy_command
 def release_arm_access(confirmed_empty):
     with work_lock:
         if gripper.config is None and not gripper.blocks_arm():
@@ -1076,6 +1099,7 @@ def clear_manual_cycle():
     return 'Chưa thực hiện chu trình.', {}
 
 
+@reject_busy_command
 def execute_manual_cycle(src,dst,confirmed,publishing):
     with work_lock:
         try:
@@ -1093,6 +1117,7 @@ def execute_manual_cycle(src,dst,confirmed,publishing):
             return '**Lỗi chu trình:** '+str(exc), {'status':'error','error':str(exc),'completed':False}
 
 
+@reject_busy_command
 def preview_precision(cell,z,opening,diameter,use_snapshot,publishing):
     with work_lock:
         board_test.clear();corner_test.clear()
@@ -1261,8 +1286,8 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                             pjson=gr.JSON(label="Thông tin ánh xạ")
                             pfiles=gr.File(label="CSV + JSON",file_count="multiple")
                         houtputs=[hsummary,hresult,hroute,hview,hpercent,hdirect_ok,htoken,hexecute,pbtn]
-                        p_plan_event=hdirect.click(corner_plan,[pa0,hz,hspeed,hjs,publish_game],houtputs)
-                        p_move_event=hexecute.click(corner_execute,[htoken,hdirect_ok,publish_game],[hsummary,hresult,hdirect_ok,htoken,hexecute,pbtn])
+                        p_plan_event=hdirect.click(corner_plan,[pa0,hz,hspeed,hjs,publish_game],houtputs,queue=False)
+                        p_move_event=hexecute.click(corner_execute,[htoken,hdirect_ok,publish_game],[hsummary,hresult,hdirect_ok,htoken,hexecute,pbtn],queue=False)
                         for component in (pa0,hz,hspeed,hjs,publish_game):component.input(reset_corner,None,houtputs)
                         lock_event.then(reset_corner,None,houtputs)
                         bind_event=pbtn.click(confirm_hover,[pa0,hz],[pstatus,pjson,pfiles,pbtn])
@@ -1309,16 +1334,16 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         demo.load(grid_progress,None,progress)
                         plan_outputs=[gsummary,gresult,groute,gview,gpercent,gok,gv,gtoken,gexecute]
                         execute_outputs=[gsummary,gresult,gok,gv,gtoken,gexecute]
-                        go.click(grid_run,[gcell,gz,gs,gjs,publish_game],plan_outputs).then(reset_corner,None,houtputs)
-                        gh.click(grid_home,[gcell,gz,gs,gjs,publish_game],plan_outputs).then(reset_corner,None,houtputs)
-                        gcycle.click(grid_cycle,[gcell,gdest,gz,gs,gjs,publish_game],plan_outputs).then(reset_corner,None,houtputs)
-                        gexecute.click(grid_execute,[gtoken,gok,publish_game],execute_outputs)
+                        go.click(grid_run,[gcell,gz,gs,gjs,publish_game],plan_outputs,queue=False).success(reset_corner,None,houtputs)
+                        gh.click(grid_home,[gcell,gz,gs,gjs,publish_game],plan_outputs,queue=False).success(reset_corner,None,houtputs)
+                        gcycle.click(grid_cycle,[gcell,gdest,gz,gs,gjs,publish_game],plan_outputs,queue=False).success(reset_corner,None,houtputs)
+                        gexecute.click(grid_execute,[gtoken,gok,publish_game],execute_outputs,queue=False)
                         gv.click(grid_verify,gcell,[progress,gv])
                         for component in (gcell,gz,gs,gjs,gdest,publish_game): component.input(reset_grid,None,plan_outputs)
                         lock_event.then(reset_grid,None,plan_outputs).then(grid_progress,None,progress)
                         bind_event.then(reset_grid,None,plan_outputs).then(grid_progress,None,progress).then(grid_preview,[gcell,gz],gtarget)
                         p_plan_event.then(reset_grid,None,plan_outputs)
-                        p_move_event.then(reset_grid,None,plan_outputs)
+                        p_move_event.success(reset_grid,None,plan_outputs)
 
                 with gr.Tab('04 · Tay gắp',id="gripper"):
                     gr.Markdown("## 04 · Tay gắp SUSGRIP-2F")
@@ -1360,12 +1385,12 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         demo.load(initial_gripper_status,None,grip_outputs).then(arm_access_status,None,arm_access)
                         for component in (grip_mode,grip_port,grip_id,grip_baud):
                             component.change(lambda: (False,False),None,[grip_ok,grip_empty])
-                        grip_connect.click(lambda *a:grip_action('connect',*a),[grip_mode,grip_port,grip_id,grip_baud],grip_outputs).then(arm_access_status,None,arm_access)
-                        grip_read.click(lambda:grip_action('read'),None,grip_outputs).then(arm_access_status,None,arm_access)
-                        grip_disconnect.click(lambda x:grip_action('disconnect',x),grip_empty,grip_outputs).then(arm_access_status,None,arm_access).then(lambda:False,None,grip_empty)
-                        release_arm.click(release_arm_access,release_empty,[release_note,*grip_outputs,release_empty,grip_empty,grip_ok,arm_access])
+                        grip_connect.click(lambda *a:grip_action('connect',*a),[grip_mode,grip_port,grip_id,grip_baud],grip_outputs,queue=False).success(arm_access_status,None,arm_access)
+                        grip_read.click(lambda:grip_action('read'),None,grip_outputs,queue=False).success(arm_access_status,None,arm_access)
+                        grip_disconnect.click(lambda x:grip_action('disconnect',x),grip_empty,grip_outputs,queue=False).success(arm_access_status,None,arm_access).then(lambda:False,None,grip_empty)
+                        release_arm.click(release_arm_access,release_empty,[release_note,*grip_outputs,release_empty,grip_empty,grip_ok,arm_access],queue=False)
                         for btn,target in [(grip_open_btn,grip_open),(grip_close_btn,grip_close),(grip_go,grip_target)]:
-                            btn.click(lambda *a:grip_action('move',*a),[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,publish_game,grip_mode,grip_port,grip_id,grip_baud],grip_outputs).then(arm_access_status,None,arm_access).then(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
+                            btn.click(lambda *a:grip_action('move',*a),[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,publish_game,grip_mode,grip_port,grip_id,grip_baud],grip_outputs,queue=False).success(arm_access_status,None,arm_access).then(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
                 with gr.Tab("05 · Gắp đặt",id="pick"):
                     gr.Markdown("## 05 · Gắp đặt")
                     with gr.Accordion("0. Chẩn đoán Z thấp (không di chuyển)",open=False):
@@ -1381,7 +1406,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         precision_status=gr.Markdown("Chưa kiểm tra.")
                         with gr.Accordion("Chi tiết mô hình / IK",open=False):
                             precision_json=gr.JSON()
-                        precision_btn.click(preview_precision,[precision_cell,precision_z,precision_opening,precision_diameter,precision_camera,publish_game],[precision_status,precision_json])
+                        precision_btn.click(preview_precision,[precision_cell,precision_z,precision_opening,precision_diameter,precision_camera,publish_game],[precision_status,precision_json],queue=False)
                         for comp in (precision_cell,precision_z,precision_opening,precision_diameter,precision_camera,publish_game):
                             comp.change(lambda: ("Thông số thay đổi; kiểm tra lại.",{}),None,[precision_status,precision_json])
                     with gr.Accordion("1. Dạy pose gắp và đặt",open=False):
@@ -1417,7 +1442,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         with gr.Accordion("Nhật ký chu trình",open=False):
                             pp_json=gr.JSON()
                         pp_outputs=[pp_status,pp_json]
-                        pp_event=pp_btn.click(execute_manual_cycle,[pp_src,pp_dst,pp_ok,publish_game],pp_outputs,api_name=False)
+                        pp_event=pp_btn.click(execute_manual_cycle,[pp_src,pp_dst,pp_ok,publish_game],pp_outputs,api_name=False,queue=False)
                         for comp in (pp_src,pp_dst,publish_game):
                             comp.change(clear_manual_cycle,None,pp_outputs)
                     with gr.Accordion("3. Đọc phản hồi giữ/thả (không điều khiển)",open=False):
@@ -1428,7 +1453,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         evidence_json=gr.JSON()
                         evidence_read.click(read_grasp_evidence,evidence_phase,[evidence_status,evidence_json])
                     teach_event.then(clear_manual_cycle,None,pp_outputs).then(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
-                    pp_event.then(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
+                    pp_event.success(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
                     lock_event.then(clear_manual_cycle,None,pp_outputs).then(read_grasp,None,[teach_summary,teach_json])
                     bind_event.then(clear_manual_cycle,None,pp_outputs).then(read_grasp,None,[teach_summary,teach_json])
                 with gr.Tab("06 · Khảo sát / Mô phỏng",id="survey"):
@@ -1447,7 +1472,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                             rnote=gr.Textbox(label="Ghi chú vật cản / tự va chạm đã quan sát (tùy chọn)",placeholder="Ví dụ: thân robot chạm tay gắp khi tiếp cận E8 từ ...")
                             rmark=gr.Button("Lưu cảnh báo tại điểm đang chọn")
                         rout=[rmap,rdetail,rsummary,rfiles]
-                        rscan.click(reach_scan,[rheight,rcell,publish_game],rout)
+                        rscan.click(reach_scan,[rheight,rcell,publish_game],rout,queue=False)
                         rmark.click(reach_mark,[rheight,rcell,rnote],rout)
                         for component in (rheight,rcell): component.change(reach_view,[rheight,rcell],rout)
                         demo.load(reach_view,[rheight,rcell],rout)

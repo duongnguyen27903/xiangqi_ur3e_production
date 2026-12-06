@@ -228,7 +228,9 @@ class SupervisedGameBridge:
         """Explicit local user action; a task cannot be replayed or self-start."""
         if not confirmed or not publishing:
             return 'Cần bật gửi game để có camera và xác nhận giám sát.', {}, False, ''
-        with self.cycle.work_lock:
+        if not self.cycle.work_lock.acquire(blocking=False):
+            return 'BUSY: tác vụ phối hợp đang chạy; chưa thực thi yêu cầu, hãy gọi lại sau.', {'busy': True}, False, ''
+        try:
             with self.lock:
                 p = deepcopy(self.pending)
                 state = deepcopy(self.state or {})
@@ -295,3 +297,5 @@ class SupervisedGameBridge:
                             # ACK means session permission revoked, not certified safety.
                             self.send({'type':'ROBOT_DISARMED','armed':False,'message':'Chu trình đã trả về; kiểm tra trạng thái thực tế.'})
             return self.last, report, False, ''
+        finally:
+            self.cycle.work_lock.release()
