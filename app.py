@@ -90,7 +90,7 @@ from calibration_identity import camera_profile_id
 profile_id = camera_profile_id(intrinsics)
 if fixed.data.get("corners") is not None and fixed.data.get("profile_id") != profile_id:
     fixed.data.update(corners=None, image_wh=None, samples={}, top_pixels={}, top_checks={}, board_pixel_checks={})
-    fixed.save()
+    # Runtime rejects mismatched lock in memory; do not rewrite calibration.
 registration = BaseRegistration(ROOT, fixed, profile_id)
 robot_driver = UR3eDriver(ROOT)
 hover = RegistrationHover(registration, robot_driver)
@@ -122,8 +122,6 @@ fixed_cycle=FixedPickPlaceCycle(registration,robot_driver,gripper,
 precision_preview=PrecisionPreview(registration,robot_driver)
 
 reachability = ReachabilitySurvey(registration,robot_driver)
-if fixed.data.get("corners") is None:
-    registration.invalidate()
 
 
 # Detector notation -> shared game notation used by server/public/js/xiangqi.js.
@@ -694,7 +692,7 @@ def dashboard_tab(value):
 def registration_status():
     with vision_lock:
         try:
-            d,_=registration.export()
+            d=registration.load()
             summary={k:v for k,v in d.items() if k not in ('cells','measured_poses_mm_rad')}
             return d['mapping']['A0'], f"Đã ghép 90 điểm, Mốc Z dự án {reference_z_mm():.2f} mm (tham chiếu); mô hình cũ {d['contact_z_mm']:.2f} mm. " + ("Ảnh đang hợp lệ." if d['live_camera_check'] else "Chờ ảnh rõ để kiểm tra lại."),summary
         except Exception as e: return None,str(e),{"motion_authorized":False}

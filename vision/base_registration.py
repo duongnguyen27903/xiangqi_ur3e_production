@@ -165,6 +165,51 @@ class BaseRegistration:
         return result
 
     def load(self):
+        """Read the explicitly exported 90-cell reference; never rebuild or write it."""
+        identity = self.identity()
+        if not self.binding.is_file():
+            raise ValueError('Thiếu binding hiệu chuẩn. Chạy công cụ hiệu chuẩn riêng.')
+        binding = read_mapping(self.binding)
+        if binding.get('image_lock') != identity or binding.get('dataset_sha256') != fingerprint(self.dataset()):
+            raise ValueError('Khóa ảnh hoặc dữ liệu pose đã đổi: cần xác nhận lại gốc Base.')
+        if not self.json_path.is_file():
+            raise ValueError('Thiếu bảng chuẩn 90 ô. Chạy tools.calibration.board_reference --export --runtime-stopped khi dừng runtime.')
+        result = read_mapping(self.json_path)
+        settings = self.board_settings()
+        if any(result.get(k) != v for k, v in settings.items()):
+            raise ValueError('Cấu hình bàn đã đổi: cần xuất lại bảng chuẩn.')
+        if (result.get('mode') != 'READ_ONLY_REFERENCE' or
+                any(result.get(k) is not False for k in ('datum_verified', 'coordinate_validation_pass', 'motion_authorized'))):
+            raise ValueError('Bảng chuẩn không đúng chế độ tham chiếu.')
+        if result.get('project_datum') != project_datum():
+            raise ValueError('Datum đã đổi: cần xuất lại bảng chuẩn.')
+        scopes = registration_scopes(result, binding)
+        if result.get('calibration_ids') != scopes:
+            raise ValueError('Định danh bảng chuẩn không khớp.')
+        h = np.asarray(result['pixel_to_grid_h'], dtype=float)
+        if h.shape != (3, 3) or not np.isfinite(h).all() or not np.allclose(h, self.fixed.saved_lock(), rtol=0, atol=1e-9):
+            raise ValueError('Ma trận ảnh không khớp khóa đã lưu.')
+        for row in result['cells']:
+            pose = np.asarray(row['reference_tcp_pose_m_rad'], dtype=float)
+            xyz = np.asarray(row['reference_xyz_mm'], dtype=float)
+            uv = np.asarray(row['pixel_uv'], dtype=float)
+            project_xyz = np.asarray(row['project_reference_xyz_mm'], dtype=float)
+            if (xyz.shape != (3,) or uv.shape != (2,) or project_xyz.shape != (3,) or
+                    not np.isfinite(xyz).all() or not np.isfinite(uv).all() or not np.isfinite(project_xyz).all() or
+                    not np.allclose(xyz, pose[:3]*1000, rtol=0, atol=1e-8) or
+                    not np.allclose(project_xyz[:2], xyz[:2], rtol=0, atol=1e-8) or
+                    row.get('motion_authorized') is not False):
+                raise ValueError('Dòng tọa độ chuẩn không nhất quán: '+str(row.get('cell')))
+        # Never trust the old export's transient camera visibility flag.
+        result.pop('live_camera_warning', None)
+        try:
+            self.fixed.locked()
+            result['live_camera_check'] = True
+        except ValueError as exc:
+            result.update(live_camera_check=False, live_camera_warning=str(exc))
+        return result
+
+    def _build_reference(self):
         identity = self.identity()
         if not self.binding.is_file(): raise ValueError('Chưa ghép gốc Base: chọn P tương ứng A0 một lần.')
         binding = read_mapping(self.binding)
@@ -311,7 +356,7 @@ class BaseRegistration:
         return result
 
     def export(self):
-        result=self.load()
+        result=self._build_reference()
         self.directory.mkdir(parents=True,exist_ok=True)
         write_mapping(self.json_path,result)
         tmp=self.csv_path.with_suffix('.tmp')
