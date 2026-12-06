@@ -8,6 +8,7 @@ from robot_controller import pose_math
 from robot_controller.nominal_kinematics import frames, vec
 
 MIN_TCP_Z_MM = 4.8
+FIXED_PICK_PLACE_Z_MM = 5.75  # explicit operator-requested Base TCP target
 RELEASE_LIFT_MM = 1.0
 POSITION_TOLERANCE_MM = 1.0
 

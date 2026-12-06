@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import numpy as np
 from vision.fixed_camera import atomic_json, CELLS
 from vision.contact_reference import contact_z_mm
-from robot_controller.work_height import reference_report, require_tcp_height, release_target, RELEASE_LIFT_MM
+from robot_controller.work_height import reference_report, require_tcp_height, release_target, RELEASE_LIFT_MM, FIXED_PICK_PLACE_Z_MM
 from robot_controller.phase_geometry import diagnose_phase
 from vision.project_datum import project_datum, reference_z_mm
 from robot_controller import ur3e_driver as motion
@@ -190,7 +190,7 @@ class PickPlace:
         return data
 
     @staticmethod
-    def targets(reg,data,src,dst):
+    def targets(reg,data,src,dst,*,fixed_z=False):
         if src not in CELLS or dst not in CELLS or src==dst: raise ValueError('Chọn hai ô khác nhau.')
         if set(data['samples'])!={'pick','place'}:raise ValueError('Cần ghi đủ pose gắp và đặt.')
         cells={r['cell']:pose_math.vec(r['reference_tcp_pose_m_rad']) for r in reg['cells']}
@@ -198,7 +198,9 @@ class PickPlace:
         for role,cell in [('pick',src),('place',dst)]:
             s=data['samples'][role]; p=cells[cell].copy()
             measured=reg.get('measured_contact_reference')
-            if measured is not None:
+            if fixed_z:
+                p[2]=FIXED_PICK_PLACE_Z_MM/1000
+            elif measured is not None:
                 # Preserve taught absolute Z; transfer only the measured contact slope.
                 taught=pose_math.vec(s['tcp_m_rad'])
                 delta=contact_z_mm(measured,p[:2]*1000)-contact_z_mm(measured,cells[s['cell']][:2]*1000)
@@ -206,13 +208,14 @@ class PickPlace:
             else:
                 p[2]+=float(s['offset_xyz_mm'][2])/1000
             p[3:]=pose_math.vec(s['tcp_m_rad'])[3:]
-            if role=='place': p=release_target(p)
+            if role=='place' and not fixed_z: p=release_target(p)
+            if fixed_z: require_tcp_height(p)
             targets.append(p)
         return targets
 
-    def preview(self,src,dst,confirmed,snapshot=None,diameter_mm=PIECE_DIAMETER_MM,use_yolo_xy=False):
+    def preview(self,src,dst,confirmed,snapshot=None,diameter_mm=PIECE_DIAMETER_MM,use_yolo_xy=False,*,fixed_z=False):
         if not confirmed: raise ValueError('Xác nhận nguồn có quân, đích trống và robot đã về Home; chỉ lập tuyến.')
-        return self._plan(src,dst,snapshot,diameter_mm,use_yolo_xy,strict_candidate=False)
+        return self._plan(src,dst,snapshot,diameter_mm,use_yolo_xy,strict_candidate=False,fixed_z=fixed_z)
 
     def plan_candidate(self,src,dst,confirmed,snapshot,diameter_mm=PIECE_DIAMETER_MM,use_yolo_xy=False):
         """Return (RouteCandidate, preview log) for a trusted reviewer, not execution.
@@ -226,11 +229,11 @@ class PickPlace:
         if not confirmed: raise ValueError('Xác nhận nguồn có quân, đích trống và robot đã về Home; chỉ lập tuyến.')
         return self._plan(src,dst,snapshot,diameter_mm,use_yolo_xy,strict_candidate=True)
 
-    def _plan(self,src,dst,snapshot,diameter_mm,use_yolo_xy,*,strict_candidate):
+    def _plan(self,src,dst,snapshot,diameter_mm,use_yolo_xy,*,strict_candidate,fixed_z=False):
         self.grip.require_empty_idle_feedback()
         reg,key=self.context()
-        data=self.load() if strict_candidate else self.load_preview(context=(reg,key))
-        a,b=self.targets(reg,data,src,dst)
+        data=self.load() if (strict_candidate or fixed_z) else self.load_preview(context=(reg,key))
+        a,b=self.targets(reg,data,src,dst,fixed_z=True) if fixed_z else self.targets(reg,data,src,dst)
         # A prior empty-tool survey is a seed cache, not a prerequisite for a
         # read-only pick/place query. No change to the actual motion admission path.
         try:
@@ -259,8 +262,8 @@ class PickPlace:
             return [np.array(s['q_rad']) for s in data['samples'].values()]+[x.q for x in nodes.get((cell,h),[])]+[np.array(s['q_rad']) for s in survey.get('seeds',[])]
         log={'cell':src,'destination':dst,'stage':'preview','dry_run':True,'motion_authorized':False,
              'motion_command_attempted':False,'gripper_actuated':False,'real_collision_validated':False,
-             'pick_pose_m_rad':a.tolist(),'place_pose_m_rad':b.tolist(),'release_lift_mm':RELEASE_LIFT_MM,
-             'taught_place_reference_z_mm':float(b[2]*1000-RELEASE_LIFT_MM),'device':data['device'],'attempts':[],
+             'pick_pose_m_rad':a.tolist(),'place_pose_m_rad':b.tolist(),'release_lift_mm':0.0 if fixed_z else RELEASE_LIFT_MM,
+             'taught_place_reference_z_mm':float(data['samples']['place']['tcp_m_rad'][2]*1000) if fixed_z else float(b[2]*1000-RELEASE_LIFT_MM),'device':data['device'],'attempts':[],
              'registration_id':identity,'taught_digest':digest(data),'piece_diameter_mm':diameter_mm,
              'proxy_review_margin_mm':margin, 'survey_source':survey_source, 'survey_note':survey_note,
              'candidate_transit_reference_z_mm':datum, 'candidate_transit_policy':'project TCP datum + selected height; query only',
@@ -268,7 +271,7 @@ class PickPlace:
              'project_datum':project_datum(),
              'piece_height_mm':board['piece_height_mm'],
              'piece_dimensions_source':'operator measured nominal set; verify variation',
-             'work_z_policy':'taught absolute Z + measured P1-P4 slope' if reg.get('measured_contact_reference') is not None else 'legacy flat reference (no measured contact metadata)',
+             'work_z_policy':'fixed_base_5.75_mm' if fixed_z else ('taught absolute Z + measured P1-P4 slope' if reg.get('measured_contact_reference') is not None else 'legacy flat reference (no measured contact metadata)'),
              'legacy_proxy_plane_mm':board['contact_z_mm']+board['piece_height_mm'],
              'notice':'Native IK and estimated empty-tool screening only; low grasp poses and loaded geometry require validation. No execution.',
              'xy_policy':'YOLO snapshot XY preview only' if use_yolo_xy else 'nominal grid center', 'scene':scene,'geometry_profile':{**PROFILE,'held_piece_model':'upright source cylinder; rigid grasp transform','held_transform_basis':'unverified support plane and source pose, with separate nominal FK anchor'}}

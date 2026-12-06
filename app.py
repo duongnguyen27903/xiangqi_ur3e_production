@@ -41,6 +41,7 @@ from contextlib import nullcontext
 from robot_controller.gripper_session import GripperSession
 from robot_controller.pick_place import PickPlace
 from robot_controller.hardware_cycle import PickPlaceService, PhysicalTaskLock, _try_work
+from robot_controller.fixed_pick_place_cycle import FixedPickPlaceCycle
 from vision.service import VisionService
 from robot_controller.supervised_game import SupervisedGameBridge, FullBoardConsensus
 from robot_controller.system_status import SystemStatus
@@ -115,6 +116,8 @@ pick_place=PickPlace(registration,robot_driver,gripper=gripper)
 # Explicit composition of implemented components; candidate preparation only.
 # The live observation adapter is evaluated only when the service is called.
 hardware_cycle=PickPlaceService(pick_place,task_lock,
+                               snapshot_provider=lambda src,dst,**kw: manual_cycle_snapshot(src,dst,**kw))
+fixed_cycle=FixedPickPlaceCycle(pick_place,robot_driver,gripper,
                                snapshot_provider=lambda src,dst,**kw: manual_cycle_snapshot(src,dst,**kw))
 precision_preview=PrecisionPreview(registration,robot_driver)
 
@@ -1176,6 +1179,40 @@ def preview_precision(cell,z,opening,diameter,use_snapshot,publishing):
                 "Chỉ xem trước; không có lệnh chuyển động hoặc xác nhận va chạm."),data
 
 
+def preview_fixed_cycle(src, dst, confirmed, publishing):
+    try:
+        with _try_work(task_lock, ROUTE_CONFLICT):
+            if game_bridge.reserved():
+                raise RuntimeError('Game đang có tác vụ; chưa lập tuyến gắp đặt.')
+            invalidate_manual_plans()
+            report = fixed_cycle.preview(src, dst, confirmed=confirmed, publishing=publishing)
+        if report.get('stage') != 'preview_ready':
+            return '**Chưa lập được tuyến:** ' + str(report.get('error', report.get('stage'))), report
+        if report.get('review_candidate_error'):
+            return '**Chỉ xem trước:** ' + report['review_candidate_error'], report
+        return ('**Đã lập tuyến Z Base 5,75 mm; chưa gửi lệnh chuyển động.**  \n'
+                'Ứng viên chưa phê duyệt: `' + report['review_candidate_path'] + '`  \n'
+                'Hồ sơ tuyến thật cần có: `' + report['expected_review_record'] + '`'), report
+    except Exception as exc:
+        return '**Lỗi lập tuyến:** ' + str(exc), {'error': str(exc), 'motion_authorized': False}
+
+
+def execute_fixed_cycle(src, dst, confirmed, publishing):
+    try:
+        # Preserve the existing UI commissioning boundary while old callbacks remain live.
+        # The new cycle has no shared physical-lock dependency.
+        with _try_work(task_lock, ROUTE_CONFLICT):
+            if game_bridge.reserved():
+                raise RuntimeError('Game đang có tác vụ; không chen chu trình thủ công.')
+            invalidate_manual_plans()
+            result = fixed_cycle.execute(src, dst, confirmed=confirmed, publishing=publishing)
+        if result.get('completed') is True:
+            return f'**Hoàn thành {src} → {dst}; đã về Home.**', result
+        return '**Chưa hoàn thành:** ' + str(result.get('error', result.get('status'))), result
+    except Exception as exc:
+        return '**Lỗi chu trình:** ' + str(exc), {'error': str(exc), 'completed': False}
+
+
 DASHBOARD_CSS = (ROOT / "ui" / "dashboard.css").read_text(encoding="utf-8")
 # UI presets only: do not write to the hardware on startup or on connect.
 GRASP_DEFAULTS = json.loads((ROOT / "config" / "grasp_profile_defaults.json").read_text(encoding="utf-8"))
@@ -1209,7 +1246,7 @@ CSS_AT_LAUNCH = "css" in inspect.signature(gr.Blocks.launch).parameters
 BLOCK_STYLE = {} if CSS_AT_LAUNCH else {"css": DASHBOARD_CSS}
 NAV_ITEMS = [("01 Camera", "camera"), ("02 Hiệu chuẩn", "calibration"),
              ("03 Robot / Home", "robot"), ("04 Tay gắp", "gripper"),
-             ("05 Gắp đặt", "pick"), ("06 Khảo sát", "survey"), ("07 Mô phỏng gắp đặt", "pick_demo")]
+             ("05 Gắp đặt", "pick"), ("06 Khảo sát", "survey"), ("07 Mô phỏng gắp đặt", "pick_demo"), ("08 Gắp đặt thật Z 5,75", "pick_fixed")]
 
 with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_STYLE) as demo:
     with gr.Column(elem_id="dashboard-header"):
@@ -1542,6 +1579,27 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                     demo_run=gr.Button("Chạy mô phỏng",variant="primary")
                     demo_view=gr.HTML("Chọn nguồn và đích rồi bấm Chạy mô phỏng.")
                     demo_run.click(simulate_pick_place,[demo_source,demo_destination],demo_view,concurrency_limit=1)
+                with gr.Tab("08 · Gắp đặt thật Z 5,75",id="pick_fixed"):
+                    gr.Markdown("## 08 · Gắp đặt thật · Z Base 5,75 mm")
+                    gr.Markdown("Home → mở → nguồn → đóng → nâng/chuyển → đích → mở → Home. Z gắp và thả đều là 5,75 mm tuyệt đối trong Base, không cộng Z thả. Giữ nguyên tốc độ chu trình và độ mở/đóng đã lưu.")
+                    with gr.Row():
+                        fixed_src=gr.Dropdown(choices=list(CELLS),value="E4",label="Ô nguồn")
+                        fixed_dst=gr.Dropdown(choices=list(CELLS),value="E5",label="Ô đích")
+                        gr.Number(value=5.75,interactive=False,label="Z Base gắp/thả (mm)")
+                    gr.Markdown("Hai nút độc lập: không bắt buộc bấm Lập tuyến trước khi Chạy thật. Lập tuyến chỉ xuất ứng viên chưa phê duyệt. Chạy thật đọc hồ sơ tuyến vật lý đã xác minh trong reviewed_routes, không dùng JSON xem trước. Giám sát tại chỗ; nguồn có quân, đích trống, tay gắp rỗng, robot ở Home.")
+                    fixed_ok=gr.Checkbox(value=False,label="Xác nhận bố trí và giám sát tại chỗ")
+                    with gr.Row():
+                        fixed_preview=gr.Button("Lập tuyến Z 5,75 (không di chuyển)")
+                        fixed_run=gr.Button("Chạy gắp đặt thật",variant="primary")
+                    fixed_preview_status=gr.Markdown("Chưa lập tuyến.")
+                    fixed_preview_json=gr.JSON(label="Tuyến / ứng viên chưa phê duyệt")
+                    fixed_status=gr.Markdown("Chưa chạy.")
+                    fixed_json=gr.JSON(label="Nhật ký chu trình thật")
+                    fixed_inputs=[fixed_src,fixed_dst,fixed_ok,publish_game]
+                    fixed_preview.click(preview_fixed_cycle,fixed_inputs,[fixed_preview_status,fixed_preview_json],queue=False,api_name=False)
+                    fixed_run.click(execute_fixed_cycle,fixed_inputs,[fixed_status,fixed_json],queue=False,api_name=False)
+                    for comp in (fixed_src,fixed_dst,publish_game):
+                        comp.change(lambda: (False,"Chưa lập tuyến.",{},"Chưa chạy.",{}),None,[fixed_ok,fixed_preview_status,fixed_preview_json,fixed_status,fixed_json],queue=False)
     for nav_tab, page_id in nav_tabs:
         nav_tab.select(nav_handler(page_id),None,pages,queue=False,show_progress="hidden",trigger_mode="always_last")
     webcam.stream(fn=detect_frame,inputs=[webcam,publish_game],outputs=[keypoints_output,rectified_output,labels_output,board_output,timing_output,socket_output],stream_every=0.5,concurrency_limit=1)

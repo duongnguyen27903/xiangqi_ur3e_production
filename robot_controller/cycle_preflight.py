@@ -39,7 +39,7 @@ def feedback_after_move(pick_place, info, target):
 
 # Manual operation of an independently commissioned route. The evidence is
 # provided by the responsible integrator, never synthesized from a preview.
-def review_route(service, src, dst, reg, taught, *, candidate=None, observations=None):
+def review_route(service, src, dst, reg, taught, *, candidate=None, observations=None, fixed_z=False):
     """Load and bind a physically commissioned native route; do not plan or move.
 
     The record is an external, trusted local commissioning input. Its digest
@@ -68,7 +68,7 @@ def review_route(service, src, dst, reg, taught, *, candidate=None, observations
     if candidate is not None or observations is not None:
         raise ValueError('Manual commissioned execution does not accept preview candidates.')
     folder = (Path(service.pp.directory) / 'reviewed_routes').resolve()
-    path = folder / f'{src}_{dst}.json'
+    path = folder / (f'{src}_{dst}_z575.json' if fixed_z else f'{src}_{dst}.json')
     if not path.is_file():
         raise RuntimeError(f'Chưa có hồ sơ tuyến vật lý đã xác minh {src} → {dst}; không gửi lệnh.')
     if path.resolve().parent != folder:
@@ -78,6 +78,10 @@ def review_route(service, src, dst, reg, taught, *, candidate=None, observations
     if record.get('schema') != 'commissioned-pick-place-v1':
         raise ValueError('Require an independent commissioning record, not preview JSON.')
     payload = record['route']
+    if fixed_z and payload.get('work_z_policy') != 'fixed_base_5.75_mm':
+        raise ValueError('Require explicit fixed Base Z route review')
+    if not fixed_z and payload.get('work_z_policy') == 'fixed_base_5.75_mm':
+        raise ValueError('Fixed Base Z route is not a legacy taught route')
     approval = record['review']
     if not isinstance(approval.get('reviewer'), str) or not approval['reviewer'].strip():
         raise ValueError('Missing responsible integrator in physical review.')
@@ -105,7 +109,7 @@ def review_route(service, src, dst, reg, taught, *, candidate=None, observations
     config_check()
     reg_now, key = service.pp.context()
     home = home_q(root)
-    pick, place = service.pp.targets(reg, taught, src, dst)
+    pick, place = service.pp.targets(reg, taught, src, dst, fixed_z=True) if fixed_z else service.pp.targets(reg, taught, src, dst)
     if (payload.get('source') != src or payload.get('destination') != dst or
             payload.get('registration_id') != reg['registration_id'] or
             reg_now['registration_id'] != reg['registration_id'] or
