@@ -1,72 +1,139 @@
-"""T10.16 candidate: separate device state from task-specific stationarity checks."""
+"""T10.17: narrow generic task admission, retaining actual route protection."""
 from pathlib import Path
 import ast, hashlib, json, os, re, subprocess, sys, tempfile
-BASE='55b0a7f91364d7e6fa0d5bdbc9c09d1a1aed2b1d'
-PINS={'app.py': '2db27285ddae0d781b812275f9c8fd875e9f68c1', 'robot_controller/gripper_session.py': 'b61c9c70ec4a6b3a6096ff2fcf2f6d3a7d21b8a2', 'robot_controller/ur3e_driver.py': '65a301cac7269e889a790fcaca66f55a930b8430', 'robot_controller/hardware_cycle.py': '36360355d787859a0504d4f9c2bbf12c3f0c9a14', 'robot_controller/pick_place.py': '78a7fe663d6d5a948edce1cc20ba518361136473', 'robot_controller/live_grasp_evidence.py': '5428a8393daee8d43514f769658a1611a2783f91', 'AGENTS.md': '6d0dda6f1f545976c938c9d826a28bd1a760b736', 'ROADMAP.md': 'eea81dc920389e0d8d82f02c8c0623acb926325a', 'PROJECT_STATE.md': 'be80d97ef7ff55648fb168bd71cb77f03bd544b1', 'ARCHITECTURE.md': '5153c5cb4064012c304aa48dd525905de3ce8431', 'SYSTEM_DESCRIPTION.md': '09c6c2c1965c58245cf20aa1345e5b9260e35eb2', 'docs/tracking/decisions.md': 'b4c8fd8b4ccbc5e83bfe6a7d1707f18d46e1e42c', 'docs/tracking/D10_motion_gate_policy.md': 'bd7f4718c98d17c5c22661385827adb1d6d7e8c4', 'docs/tracking/development_assets.md': 'e07b5333e8df1b721c50a9b174a3e8efec9d1b01', 'CHANGELOG.md': 'd8e4efa2972a124bb88a8022351229372b9a39a1'}
-READ_PINS={'robot_controller/supervised_game.py': '28ae71d796285abbb38cf281b42f8e4424564b80', 'robot_controller/cycle_preflight.py': '0953ae6b1b135ec475fbe1c7ea496324477cb181', 'susgrip_control/controller.py': 'e217b8e6a8f08374978ca657f2402d1cd7e06f27'}
-HISTORY="docs/tracking/history/T10_16/README.md"
-NOTE = "## T10.16 — Device-local responsibility and per-task preflight (partial candidate; 06/12/2026)\n- Base main `55b0a7f91364d7e6fa0d5bdbc9c09d1a1aed2b1d` (T10.15); last accepted whole ticket T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. C02/C03/C08/C10/C11, D10/B02/B05/B07/D13. The user explicitly requires operational independence, not just separated files or read-only status. Device BUSY is local; no shared driver lock, ownership, motion queue or automatic command replay. The task/cycle owns the order of valid commands and task-specific physical compatibility.\n- `GripperSession` no longer stores an arm/stationary callback. UR3eDriver exposes its own existing read-only STOPPED/stationary check; hardware move/disconnect require an explicit task preflight, and all known production callers preserve the original check at the same admission point. `app.py`, `hardware_cycle.py`, `pick_place.py` and `live_grasp_evidence.py` use the appropriate device/task responsibility. No new execution permission, no removed fault, uncertainty, feedback, cancellation, route, empty-tool or supervision guard. No change to speed, TCP, Home, calibration or firmware protocol.\n- HardwareCycle no longer holds the gripper serial lock across the entire cycle. It requests synchronized serial feedback through `GripperSession.inspect(wait_for_io=True)` only at feedback checkpoints; default reads and motion admissions remain nonwaiting. Read contention may cause local motion admission to reject; no queued or automatically retried motion. The cycle-wide task exclusion and app `command_scope`/game reservation protection remain for physical operations and commissioning. In particular manual open/close while an arm task is active may still yield WORKCELL_BUSY; arbitrary simultaneous physical motion has not been established or enabled. The requested end-to-end independence is NOT complete. R01/T12 open; game run remains blocked. Excel STALE.\n- 30/30 focused offline tests pass: 22 device/feedback/admission, 3 arm stationary-query, 5 updater checks. Full current gripper and arm blobs verified and transformed/compiled with injected adapters. The other four source files' edit anchors verified against current GitHub; their full compilation and tracked Python/JS legacy-reference audit are enforced at local preflight, not claimed as complete runtime testing. All 78 tracked non-staging Python paths searched for the affected gripper references (textual review). GitHub connector accessed current HEAD; terminal clone failed DNS. Matching full Development Assets unavailable; separate focused supplement only. No Windows/Gradio/full runtime or real hardware validation; no commit/push or stable claim. Historical staging overlays retained."
+BASE='6805c5bf49e5db193d1112707d2df1634b26d034'
+PINS={'app.py': '30b211187ec905f6f9bbc941f8d137d057a8af64', 'robot_controller/gripper_session.py': '3eade361a35c7e5770c7dc5aeb0b52896837ceed', 'AGENTS.md': '3235f50796b732b1acda914264f207c9f7b4232d', 'ROADMAP.md': '08c69542dddd684a2e7212041fe58f3748d09546', 'PROJECT_STATE.md': 'bbe342491f2f600bcbef622d0e0da77c5138eb7a', 'ARCHITECTURE.md': '583005f412868bee25d904d1be742941474b46b9', 'SYSTEM_DESCRIPTION.md': '40a8aa8beac7c03cc3655018760a68c5e23e5484', 'docs/tracking/decisions.md': 'ae6d833d823237b2c6b46e273f72b55114539357', 'docs/tracking/D10_motion_gate_policy.md': '2cc89db29fbb2f9a310f70c0be930705914691f9', 'docs/tracking/development_assets.md': '7ed760501bdeeee5578849670e53044c96d16abd', 'CHANGELOG.md': 'e44f5434d2332b49e0c5db64eb5251a79e5af137'}
+READ_PINS={'robot_controller/hardware_cycle.py': 'ed6ca60dfaf0b6c86dc702b9818dc7304a7619cd', 'robot_controller/ur3e_driver.py': '00ba8d17c81aa0e9a908fa31b3eec61bd6a3630f', 'robot_controller/supervised_game.py': '28ae71d796285abbb38cf281b42f8e4424564b80', 'robot_controller/reachability.py': '58742b992c71bef3a08d5d4b7192090b625c4871', 'robot_controller/cycle_preflight.py': '0953ae6b1b135ec475fbe1c7ea496324477cb181', 'robot_controller/live_grasp_evidence.py': 'e8c29df92dc3593f025ff179c83e8da57c932e24'}
+HISTORY="docs/tracking/history/T10_17/README.md"
+NOTE="## T10.17 — Narrow generic task admission (partial candidate; 06/12/2026)\n- Base main `6805c5bf49e5db193d1112707d2df1634b26d034` (T10.16); last accepted whole ticket T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. C02/C03/C08/C10/C11, D10/B02/B05/B07/D13. User defines a single command coordinator during the automatic cycle; no second controller or operator intervenes. HardwareCycle already calls synchronous steps in order. No need for a shared lock merely to enforce that order. Retain device-local admission, failure/feedback and cancellation behavior.\n- Delete generic app command_scope and reject_busy_command wrappers; existing physical/native-controller task entry points explicitly use existing nonwaiting admission, rather than a double nested generic wrapper. Simulation move/disconnect and missing-session disconnect no longer acquire the physical task lock or game reservation. Validate the observed session configuration again under the gripper's existing local operation lock before any device access; never route an actual hardware command through the nonphysical path after a session switch. Grip move returns its display changes in the same callback; UI plan invalidation is display-only and only follows actual physical plan invalidation. No unconditional reset callback re-enters the physical lock. Reachability note recording uses the existing vision/data lock, not physical admission; no new global lock or module.\n- IMPORTANT: PhysicalTaskLock itself remains for physical route exclusion, commissioning, and camera observation epochs. Actual hardware gripper move/disconnect still retain the previously established task preflight and physical-task exclusion, and therefore can still be rejected while the arm route is active. Actual independently simultaneous actuation is NOT enabled or validated. No changes to UR3e motion, real gripper feedback, geometry, route requirements, TCP, Home, speed, firmware, calibration or game protocol. R01/T12 open; game run remains blocked; Excel STALE.\n- 25/25 focused offline tests passed on final rerun. Exact current GripperSession full blob was verified against GitHub HEAD and compiled with fake hardware. Current app anchors were checked against GitHub; callback and transformation tests use extracted/new callback code and a synthetic fixture, not full Gradio startup. Full app compile and tracked Python/JS audit run in the user-side --check. Terminal clone failed DNS; full matching Development Assets unavailable; separate focused supplement only. No hardware/Windows/full runtime verification, no commit/push or stable claim.\n"
+
+ROUTE_CONFLICT = 'ROUTE_CONFLICT: tuyến vật lý/hiệu chuẩn đang sử dụng điều kiện hiện tại; chưa nhận tác vụ.'
 
 def rep(s,old,new,n=1):
     if s.count(old)!=n:
         raise ValueError('Unexpected anchor count '+str(s.count(old))+': '+repr(old[:100]))
     return s.replace(old,new)
 
+OLD_SCOPE = """@contextmanager
+def command_scope():
+    if not task_lock.acquire(blocking=False):
+        raise gr.Error('WORKCELL_BUSY: Ô làm việc đang thực hiện tác vụ vật lý. Chưa nhận lệnh mới; không phải trạng thái bận của riêng thiết bị.')
+    try:
+        yield
+    finally:
+        task_lock.release()
+
+
+def reject_busy_command(fn):
+    @wraps(fn)
+    def call(*args, **kwargs):
+        with command_scope():
+            return fn(*args, **kwargs)
+    return call
+
+"""
+NEW_GRIP = """def grip_action(action,*args):
+    # A snapshot selects the physical path; GripperSession rechecks it under
+    # its own local operation lock before any device write or disconnect.
+    session_config = gripper.config
+    physical_action = (action in ('move', 'disconnect') and
+                       ((session_config is not None and session_config[0] != 'simulation')
+                        or gripper.uncertain))
+    plan_invalidated = False
+    try:
+        # Real physical tasks retain the reviewed route/environment contract.
+        # Simulation, read-only connection and absent-session shutdown do not.
+        with (_try_work(task_lock, ROUTE_CONFLICT) if physical_action else nullcontext()):
+            if physical_action and game_bridge.reserved():
+                raise RuntimeError('Game có tác vụ đang chờ hoặc đang chạy; không chen lệnh tay gắp thủ công.')
+            if action=='connect':
+                info=gripper.connect(*args)
+            elif action=='read':
+                if gripper.driver is None:
+                    session = gripper.session_status()
+                    return session['blocker'] or 'Chưa kết nối', None, '--', {'session':session}
+                info=gripper.inspect()
+            elif action=='disconnect':
+                info=gripper.disconnect(*args,task_preflight=robot_driver.require_stationary,
+                                        expected_config=session_config)
+            elif action=='move':
+                target,confirmed,override_speed,speed,override_force,force,publishing,mode,port,slave,baud=args
+                if session_config != (mode,str(port).strip(),slave,baud):
+                    raise RuntimeError('Cấu hình trên giao diện khác phiên đã kết nối. Đọc trạng thái hoặc ngắt phiên rồi kết nối lại.')
+                if physical_action:
+                    board_test.clear();corner_test.clear();hover.last_reached=None
+                    plan_invalidated = True
+                info=gripper.move(target,task_preflight=robot_driver.require_stationary,confirmed=confirmed,speed=speed if override_speed else None,force=force if override_force else None,publishing=publishing,expected_config=session_config)
+                evidence=feedback_after_move(pick_place,info,target)
+                if evidence is not None:info['grasp_evidence']=evidence
+            else: raise ValueError('Unknown gripper action')
+            info['plan_invalidated'] = plan_invalidated
+            status=info.get('status',{}); connection=info.get('connection')
+            if not connection:
+                note = 'Đã dừng tự kết nối.' if info.get('outcome') == 'auto_connect_paused' else 'Đã ngắt kết nối (không phải lệnh dừng).'
+                return note,None,'--',info
+            label='THẬT' if connection[0]=='hardware' else 'MÔ PHỎNG'
+            firmware='.'.join(map(str,info['firmware'][:3]))
+            note=f"{label} | {connection[1]} / ID {connection[2]} | FW {firmware} | {info.get('outcome') or 'Đã đọc'}"
+            note+=' | Sẵn sàng' if status.get('ready') else ' | Chưa sẵn sàng'
+            note+=f" | Phạm vi danh định: {info['limits_mm'][0]}–{info['limits_mm'][1]} mm"
+            if info.get('outcome') in ('contact','full_force'):note+=' | Tiếp xúc/lực đạt, chưa xác nhận giữ đúng quân.'
+            if 'grasp_evidence' in info:note+=' | '+info['grasp_evidence']['classification']
+            return note,status.get('position_mm'),status.get('object_state','--'),info
+    except Exception as e:
+        return 'Lỗi: '+str(e)+' | Không tự thử lại lệnh chuyển động. Nếu lệnh đã gửi, không suy ra đã dừng.',None,'--',{'error':str(e),'grasp_verified':False,'plan_invalidated':plan_invalidated}
+
+
+def grip_plan_ui(info):
+    # Server plans were already invalidated inside the physical command scope.
+    # Update only display outputs; do not reset state or re-enter task admission.
+    if isinstance(info,dict) and info.get('plan_invalidated') is True:
+        return (*grid_plan_output({}), *corner_output({}))
+    return tuple(gr.skip() for _ in range(18))
+
+
+def grip_move_ui(*args):
+    result = grip_action('move', *args)
+    return (*result, *grip_plan_ui(result[3]))
+
+
+"""
 
 def transform(rel,s):
     if rel.endswith('.md'):
-        if rel == 'AGENTS.md':
-            rule = ('## Nguyên tắc bắt buộc: độc lập vận hành thiết bị\n\n'
-                    '- UR3e và SUSGRIP tự quản lý trạng thái, I/O và lệnh của mình; BUSY chỉ mô tả tác vụ nội bộ thiết bị. Không khóa chéo theo kết nối hoặc quyền sở hữu game; không xếp hàng hoặc tự thực thi lại lệnh.\n'
-                    '- HardwareCycle và caller tác vụ quyết định thứ tự thao tác và điều kiện vật lý phù hợp, không đưa logic game hoặc trạng thái thiết bị khác vào đối tượng quản lý thiết bị. Tách file/class hoặc đọc trạng thái độc lập chưa đủ để nghiệm thu độc lập vận hành.\n'
-                    '- Giữ D10: kiểm tra lỗi, phản hồi, stop, tính phù hợp của tuyến và phối hợp vật lý đã xác minh. Không đồng nhất READY với quyền thực thi chuyển động đồng thời chưa được đánh giá. Không đánh dấu hoàn thành trước nghiệm thu thực tế.\n\n')
-            s=rep(s,'## Cách triển khai\n',rule+'## Cách triển khai\n')
-        return s.rstrip()+'\n\n'+NOTE+'\n'
+        if rel=='AGENTS.md':
+            anchor='## Nguyên tắc bắt buộc: độc lập vận hành thiết bị\n\n'
+            s=rep(s,anchor,anchor+'- Mô hình vận hành cố định do người dùng xác định: khi HardwareCycle chạy, chỉ chu trình phát lệnh tuần tự; không có người hoặc chương trình thứ hai chen lệnh. Không dùng khóa chung chỉ để đảm bảo thứ tự lời gọi đồng bộ. Kiểm tra tương thích vật lý và nhất quán dữ liệu là trách nhiệm riêng, không phải BUSY của thiết bị.\n')
+        return s.rstrip()+'\n\n'+NOTE.rstrip()+'\n'
     if rel=='robot_controller/gripper_session.py':
-        s=rep(s,'    def __init__(self, stationary, factory=GripperController):\n        self.stationary = stationary\n','    def __init__(self, factory=GripperController):\n')
-        # Keep the existing physical checks inside local operation admission, but the
-        # task supplies the check explicitly; the device has no arm reference or policy.
-        s=rep(s,'    def move(self, target, *, confirmed, speed=None, force=None, publishing=False, cancelled=lambda: False):','    def move(self, target, *, task_preflight, confirmed, speed=None, force=None, publishing=False, cancelled=lambda: False):')
-        s=rep(s,'    def disconnect(self, confirmed_empty=False):','    def disconnect(self, confirmed_empty=False, *, task_preflight):')
-        s=rep(s,'                self.stationary()','                if not callable(task_preflight):\n                    raise RuntimeError(\'Physical task preflight required\')\n                task_preflight()',2)
-        s=rep(s,"    def inspect(self):\n        with _try_work(self.lock, 'BUSY: SUSGRIP serial I/O'):", "    def inspect(self, *, wait_for_io=False):\n        # A synchronous task may wait for the current bounded serial read.\n        # Device commands remain nonwaiting; no motion is queued here.\n        with (self.lock if wait_for_io else _try_work(self.lock, 'BUSY: SUSGRIP serial I/O')):")
-    elif rel=='robot_controller/ur3e_driver.py':
-        s=rep(s,'    @contextmanager\n    def receive(self,ip):', '''    def require_stationary(self):
-        """Read-only UR3e state check used by tasks requiring stationary feedback."""
-        ip = self.direct_config_status()['robot_ip']
-        if not dashboard(ip, 'programState').upper().startswith('STOPPED'):
-            raise RuntimeError('Dừng chương trình UR3e trước khi thực hiện tác vụ yêu cầu đứng yên.')
-        with self.receive(ip) as rr:
-            state(rr, True)
-
-    @contextmanager
-    def receive(self,ip):''')
-    elif rel=='app.py':
-        s=rep(s,"""def check_arm_stationary():
-    ip=robot_driver.direct_config_status()['robot_ip']
-    if not arm_motion.dashboard(ip,'programState').upper().startswith('STOPPED'):
-        raise RuntimeError('Dừng chương trình UR3e trước khi thử tay gắp.')
-    with robot_driver.receive(ip) as rr:
-        arm_motion.state(rr,True)
-
-gripper=GripperSession(check_arm_stationary)""",'gripper=GripperSession()')
-        s=rep(s,"info=gripper.disconnect(*args)","info=gripper.disconnect(*args,task_preflight=robot_driver.require_stationary)")
-        s=rep(s,"info=gripper.move(target,confirmed=confirmed,", "info=gripper.move(target,task_preflight=robot_driver.require_stationary,confirmed=confirmed,")
-    elif rel=='robot_controller/hardware_cycle.py':
-        s=rep(s,'        with _try_work(self.task_lock), self.pp.grip.lock:', '        with _try_work(self.task_lock):')
-        # Replace cycle-wide serial reservation with bounded, local feedback access.
-        # Physical writes remain admitted by the existing task coordinator; no new
-        # conflicting commands or routes are enabled.
-        s=rep(s,'grip.inspect()', 'grip.inspect(wait_for_io=True)',6)
-        s=rep(s,'                # cannot interleave physical writes; this accepted cycle holds the local serial lock.', '                # cannot interleave physical writes; serial I/O is local to each read or move.')
-        s=rep(s,'                    info = grip.move(target, confirmed=confirmed, publishing=publishing, cancelled=cancelled)', '                    info = grip.move(target, task_preflight=self.pp.driver.require_stationary, confirmed=confirmed, publishing=publishing, cancelled=cancelled)')
-    elif rel=='robot_controller/pick_place.py':
-        s=rep(s,'        self.grip.stationary()','        self.driver.require_stationary()')
-    elif rel=='robot_controller/live_grasp_evidence.py':
-        s=rep(s,'    gripper.stationary()','    driver.require_stationary()')
-    else:
-        raise ValueError(rel)
+        s=rep(s,'cancelled=lambda: False):\n        # Reject busy entry', 'cancelled=lambda: False, expected_config=...):\n        # Reject busy entry')
+        s=rep(s,'    def disconnect(self, confirmed_empty=False, *, task_preflight):','    def disconnect(self, confirmed_empty=False, *, task_preflight, expected_config=...):')
+        for anchor in ('            if cancelled():\n                raise RuntimeError(\'Command cancelled before start\')', '            if self.driver is None and self.config is None and not self.uncertain and not self._state_snapshot().command_pending:'):
+            s=rep(s,anchor,"            if expected_config is not ... and self.config != expected_config:\n                raise RuntimeError('SUSGRIP session changed before command; submit a new request')\n"+anchor)
+        return s
+    if rel!='app.py':raise ValueError(rel)
+    s=rep(s,'from functools import wraps\n','')
+    s=rep(s,'from contextlib import contextmanager, nullcontext','from contextlib import nullcontext')
+    s=rep(s,'from robot_controller.hardware_cycle import PickPlaceService, PhysicalTaskLock','from robot_controller.hardware_cycle import PickPlaceService, PhysicalTaskLock, _try_work')
+    s=rep(s,OLD_SCOPE, 'ROUTE_CONFLICT = '+repr(ROUTE_CONFLICT)+'\n\n')
+    # Existing physical/native controller call paths, previously double-admitted.
+    names=('corner_plan','corner_execute','grid_run','grid_cycle','grid_execute','reach_scan','execute_manual_cycle','preview_precision')
+    for name in names:
+        pattern=r'@reject_busy_command\ndef '+name+r'\([^\n]*\):\n    with task_lock:'
+        s,n=re.subn(pattern,lambda m:m.group(0).replace('@reject_busy_command\n','').replace('with task_lock:', 'with _try_work(task_lock, ROUTE_CONFLICT):'),s)
+        if n!=1:raise ValueError('Missing explicit physical entry '+name)
+    # Note-only operation, serialized with existing data mutations. This does
+    # not touch robot motion, survey result generation or authority.
+    s=rep(s,'def reach_mark(height,cell,note):\n    with task_lock:', 'def reach_mark(height,cell,note):\n    with vision_lock:')
+    a=s.index('def grip_action(action,*args):\n'); b=s.index('def initial_gripper_status():\n',a)
+    old=s[a:b]
+    for anchor in ("physical_action = action not in ('connect', 'read')",'command_scope()','task_preflight=robot_driver.require_stationary','board_test.clear();corner_test.clear();hover.last_reached=None'):
+        if anchor not in old:raise ValueError('Grip callback mismatch: '+anchor)
+    s=s[:a]+NEW_GRIP+s[b:]
+    s=rep(s,"btn.click(lambda *a:grip_action('move',*a),", "btn.click(grip_move_ui,")
+    s=rep(s,"grip_outputs,queue=False).success(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)","grip_outputs+plan_outputs+houtputs,queue=False)")
     return s
+
 def git_blob(raw):
     return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
 
@@ -90,23 +157,11 @@ def atomic(path,raw):
 def audit_runtime(root, changes):
     tracked=subprocess.check_output(['git','ls-files','-z'],cwd=root).decode('utf-8',errors='surrogateescape').split('\0')
     for rel in tracked:
-        if not rel.endswith(('.py','.js')) or rel.startswith(('docs/','_update/')):
-            continue
+        if not rel.endswith(('.py','.js')) or rel.startswith(('docs/','_update/')):continue
         raw=changes[rel] if rel in changes else (root/rel).read_bytes()
-        if raw is not None and re.search(rb'\b(?:ResourceManager|resource_manager|work_lock)\b|\.stationary\s*\(|GripperSession\s*\(\s*check_arm_stationary',raw):
-            raise ValueError('Residual runtime reference: '+rel)
-        if raw is not None and rel.endswith('.py'):
-            tree=ast.parse(raw.decode('utf-8-sig'),filename=rel)
-            for node in ast.walk(tree):
-                if not isinstance(node,ast.Call): continue
-                fn=node.func
-                if isinstance(fn,ast.Name) and fn.id=='GripperSession' and node.args:
-                    raise ValueError('Review legacy positional GripperSession construction: '+rel)
-                if (isinstance(fn,ast.Attribute) and fn.attr in ('move','disconnect')
-                        and isinstance(fn.value,ast.Name) and fn.value.id in ('gripper','grip')
-                        and not any(k.arg=='task_preflight' for k in node.keywords)):
-                    raise ValueError('Missing explicit task preflight: '+rel)
-
+        if re.search(rb'\b(?:command_scope|reject_busy_command|WORKCELL_BUSY)\b',raw):
+            raise ValueError('Residual generic task wrapper or message: '+rel)
+        if rel.endswith('.py'):ast.parse(raw.decode('utf-8-sig'),filename=rel)
 
 def preflight(root):
     head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
@@ -125,7 +180,7 @@ def preflight(root):
         if rel.endswith('.py'): compile(new,rel,'exec')
         if b'\r\n' in raw: new=new.replace('\n','\r\n')
         changes[rel]=new.encode('utf-8')
-    changes[HISTORY]=('# T10.16 candidate\n\n'+NOTE+'\n').encode('utf-8')
+    changes[HISTORY]=('# T10.17 candidate\n\n'+NOTE+'\n').encode('utf-8')
     audit_runtime(root,changes)
     return originals,changes
 
@@ -148,7 +203,7 @@ def apply(root,backup):
     except BaseException:
         for rel in reversed(written): put(root/rel,originals.get(rel))
         raise
-    print('Applied device/task responsibility separation (candidate). Backup:',backup)
+    print('Applied narrow generic task admission (partial candidate). Backup:',backup)
 
 def rollback(root,backup):
     m=json.loads((backup/'manifest.json').read_text())
@@ -170,7 +225,7 @@ def rollback(root,backup):
 
 if __name__=='__main__':
     root=Path(__file__).resolve().parents[1]
-    backup=root/'_update'/'backup_T10_16'
+    backup=root/'_update'/'backup_T10_17'
     try:
         args=sys.argv[1:]
         if args==['--check']: preflight(root); print('Preflight OK; no project file changed.')

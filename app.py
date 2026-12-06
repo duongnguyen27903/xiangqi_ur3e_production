@@ -15,7 +15,6 @@ import queue
 import threading
 import time
 from pathlib import Path
-from functools import wraps
 
 import gradio as gr
 import cv2
@@ -38,10 +37,10 @@ from robot_controller.ur3e_driver import UR3eDriver
 from robot_controller.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_CHOICES
 from robot_controller.adaptive_corner_test import AdaptiveCornerTest
 from robot_controller.live_telemetry import LiveTelemetry
-from contextlib import contextmanager, nullcontext
+from contextlib import nullcontext
 from robot_controller.gripper_session import GripperSession
 from robot_controller.pick_place import PickPlace
-from robot_controller.hardware_cycle import PickPlaceService, PhysicalTaskLock
+from robot_controller.hardware_cycle import PickPlaceService, PhysicalTaskLock, _try_work
 from vision.service import VisionService
 from robot_controller.supervised_game import SupervisedGameBridge, FullBoardConsensus
 from robot_controller.system_status import SystemStatus
@@ -80,22 +79,7 @@ task_lock = PhysicalTaskLock()  # caller-side physical tasks/commissioning only;
 vision_lock = threading.RLock()  # camera/model/registered observations
 
 
-@contextmanager
-def command_scope():
-    if not task_lock.acquire(blocking=False):
-        raise gr.Error('WORKCELL_BUSY: Ô làm việc đang thực hiện tác vụ vật lý. Chưa nhận lệnh mới; không phải trạng thái bận của riêng thiết bị.')
-    try:
-        yield
-    finally:
-        task_lock.release()
-
-
-def reject_busy_command(fn):
-    @wraps(fn)
-    def call(*args, **kwargs):
-        with command_scope():
-            return fn(*args, **kwargs)
-    return call
+ROUTE_CONFLICT = 'ROUTE_CONFLICT: tuyến vật lý/hiệu chuẩn đang sử dụng điều kiện hiện tại; chưa nhận tác vụ.'
 
 vision_service = VisionService()
 yolo = None
@@ -777,17 +761,15 @@ def corner_output(result):
     return corner_summary(result),result,route,corner_frame(route,0),0,False,result.get('plan_id'),gr.update(interactive=bool(result.get('plan_id'))),gr.update(visible=False)
 
 
-@reject_busy_command
 def corner_plan(p,z,speed,joint_speed,publishing):
-    with task_lock:
+    with _try_work(task_lock, ROUTE_CONFLICT):
         board_test.clear();corner_test.clear();hover.last_reached=None
         result={'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi lập tuyến.'} if publishing or game_bridge.reserved() else corner_test.plan(p,z,speed,joint_speed=joint_speed)
         return corner_output(result)
 
 
-@reject_busy_command
 def corner_execute(token,ok,publishing):
-    with task_lock:
+    with _try_work(task_lock, ROUTE_CONFLICT):
         if publishing or game_bridge.reserved():
             corner_test.clear();result={'error':'Tắt gửi trạng thái vào game, đợi tác vụ game kết thúc và lập tuyến mới.'}
         elif not corner_test.can_review(token) or not ok:
@@ -883,9 +865,8 @@ def grid_plan_output(result):
     return grid_summary(result),result,route,grid_route_frame(route,0),0,False,gr.update(visible=False),token,gr.update(interactive=bool(token))
 
 
-@reject_busy_command
 def grid_run(cell,z,speed,joint_speed,publishing,home=False):
-    with task_lock:
+    with _try_work(task_lock, ROUTE_CONFLICT):
         hover.last_reached=None
         corner_test.clear()
         board_test.clear()
@@ -897,9 +878,8 @@ def grid_run(cell,z,speed,joint_speed,publishing,home=False):
 def grid_home(cell,z,speed,joint_speed,publishing): return grid_run(cell,z,speed,joint_speed,publishing,True)
 
 
-@reject_busy_command
 def grid_cycle(cell,dest,z,speed,joint_speed,publishing):
-    with task_lock:
+    with _try_work(task_lock, ROUTE_CONFLICT):
         hover.last_reached=None
         corner_test.clear()
         board_test.clear()
@@ -912,9 +892,8 @@ def empty_tool_result(token,exc):
     return {'stage':'empty_tool_feedback','error':str(exc),'plan_id':token,'reached':False,'motion_command_attempted':False,'motion_accepted':False}
 
 
-@reject_busy_command
 def grid_execute(token,ok,publishing):
-    with task_lock:
+    with _try_work(task_lock, ROUTE_CONFLICT):
         if publishing or game_bridge.reserved():
             board_test.clear(); result={'error':'Tắt gửi trạng thái vào game, đợi tác vụ game kết thúc và lập tuyến mới.','reached':False,'motion_command_attempted':False}
         elif not board_test.can_review(token) or not ok:
@@ -961,9 +940,8 @@ def reach_view(height,cell):
         except Exception as e: return "",{}, {'error':str(e)},[]
 
 
-@reject_busy_command
 def reach_scan(height,cell,publishing,progress=gr.Progress()):
-    with task_lock:
+    with _try_work(task_lock, ROUTE_CONFLICT):
         if publishing or game_bridge.reserved(): return "",{}, {'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi khảo sát.'},[]
         try:
             data=reachability.run(lambda n,total:progress(n/total,desc=f"Đang truy vấn {n}/{total} pose (không chuyển động)"))
@@ -973,7 +951,7 @@ def reach_scan(height,cell,publishing,progress=gr.Progress()):
 
 
 def reach_mark(height,cell,note):
-    with task_lock:
+    with vision_lock:
         try:
             reachability.mark(cell,note)
             return reach_view(height,cell)
@@ -1024,12 +1002,19 @@ def preview_coverage(work_h,progress=gr.Progress()):
 
 
 def grip_action(action,*args):
-    # Connection only reads device registers; do not acquire a physical-task lock.
-    # Move/disconnect retain workcell exclusion and verified task boundaries.
-    physical_action = action not in ('connect', 'read')
-    with (command_scope() if physical_action else nullcontext()):
-        try:
-            if physical_action and game_bridge.reserved(): raise RuntimeError('Game có tác vụ đang chờ hoặc đang chạy; không chen lệnh tay gắp thủ công.')
+    # A snapshot selects the physical path; GripperSession rechecks it under
+    # its own local operation lock before any device write or disconnect.
+    session_config = gripper.config
+    physical_action = (action in ('move', 'disconnect') and
+                       ((session_config is not None and session_config[0] != 'simulation')
+                        or gripper.uncertain))
+    plan_invalidated = False
+    try:
+        # Real physical tasks retain the reviewed route/environment contract.
+        # Simulation, read-only connection and absent-session shutdown do not.
+        with (_try_work(task_lock, ROUTE_CONFLICT) if physical_action else nullcontext()):
+            if physical_action and game_bridge.reserved():
+                raise RuntimeError('Game có tác vụ đang chờ hoặc đang chạy; không chen lệnh tay gắp thủ công.')
             if action=='connect':
                 info=gripper.connect(*args)
             elif action=='read':
@@ -1037,16 +1022,21 @@ def grip_action(action,*args):
                     session = gripper.session_status()
                     return session['blocker'] or 'Chưa kết nối', None, '--', {'session':session}
                 info=gripper.inspect()
-            elif action=='disconnect': info=gripper.disconnect(*args,task_preflight=robot_driver.require_stationary)
+            elif action=='disconnect':
+                info=gripper.disconnect(*args,task_preflight=robot_driver.require_stationary,
+                                        expected_config=session_config)
             elif action=='move':
-                board_test.clear();corner_test.clear();hover.last_reached=None
                 target,confirmed,override_speed,speed,override_force,force,publishing,mode,port,slave,baud=args
-                if gripper.config != (mode,str(port).strip(),slave,baud):
+                if session_config != (mode,str(port).strip(),slave,baud):
                     raise RuntimeError('Cấu hình trên giao diện khác phiên đã kết nối. Đọc trạng thái hoặc ngắt phiên rồi kết nối lại.')
-                info=gripper.move(target,task_preflight=robot_driver.require_stationary,confirmed=confirmed,speed=speed if override_speed else None,force=force if override_force else None,publishing=publishing)
+                if physical_action:
+                    board_test.clear();corner_test.clear();hover.last_reached=None
+                    plan_invalidated = True
+                info=gripper.move(target,task_preflight=robot_driver.require_stationary,confirmed=confirmed,speed=speed if override_speed else None,force=force if override_force else None,publishing=publishing,expected_config=session_config)
                 evidence=feedback_after_move(pick_place,info,target)
                 if evidence is not None:info['grasp_evidence']=evidence
             else: raise ValueError('Unknown gripper action')
+            info['plan_invalidated'] = plan_invalidated
             status=info.get('status',{}); connection=info.get('connection')
             if not connection:
                 note = 'Đã dừng tự kết nối.' if info.get('outcome') == 'auto_connect_paused' else 'Đã ngắt kết nối (không phải lệnh dừng).'
@@ -1059,8 +1049,21 @@ def grip_action(action,*args):
             if info.get('outcome') in ('contact','full_force'):note+=' | Tiếp xúc/lực đạt, chưa xác nhận giữ đúng quân.'
             if 'grasp_evidence' in info:note+=' | '+info['grasp_evidence']['classification']
             return note,status.get('position_mm'),status.get('object_state','--'),info
-        except Exception as e:
-            return 'Lỗi: '+str(e)+' | Không tự thử lại lệnh chuyển động. Nếu lệnh đã gửi, không suy ra đã dừng.',None,'--',{'error':str(e),'grasp_verified':False}
+    except Exception as e:
+        return 'Lỗi: '+str(e)+' | Không tự thử lại lệnh chuyển động. Nếu lệnh đã gửi, không suy ra đã dừng.',None,'--',{'error':str(e),'grasp_verified':False,'plan_invalidated':plan_invalidated}
+
+
+def grip_plan_ui(info):
+    # Server plans were already invalidated inside the physical command scope.
+    # Update only display outputs; do not reset state or re-enter task admission.
+    if isinstance(info,dict) and info.get('plan_invalidated') is True:
+        return (*grid_plan_output({}), *corner_output({}))
+    return tuple(gr.skip() for _ in range(18))
+
+
+def grip_move_ui(*args):
+    result = grip_action('move', *args)
+    return (*result, *grip_plan_ui(result[3]))
 
 
 def initial_gripper_status():
@@ -1138,9 +1141,8 @@ def clear_manual_cycle():
     return 'Chưa thực hiện chu trình.', {}
 
 
-@reject_busy_command
 def execute_manual_cycle(src,dst,confirmed,publishing):
-    with task_lock:
+    with _try_work(task_lock, ROUTE_CONFLICT):
         try:
             if game_bridge.reserved():
                 raise RuntimeError('Game có tác vụ đang chờ hoặc đang chạy; không chen chu trình thủ công.')
@@ -1156,9 +1158,8 @@ def execute_manual_cycle(src,dst,confirmed,publishing):
             return '**Lỗi chu trình:** '+str(exc), {'status':'error','error':str(exc),'completed':False}
 
 
-@reject_busy_command
 def preview_precision(cell,z,opening,diameter,use_snapshot,publishing):
-    with task_lock:
+    with _try_work(task_lock, ROUTE_CONFLICT):
         board_test.clear();corner_test.clear()
         if publishing or game_bridge.reserved():return "Tắt gửi game và đợi tác vụ game kết thúc trước khi xem trước.",{}
         try:
@@ -1425,7 +1426,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         grip_read.click(lambda:grip_action('read'),None,grip_outputs,queue=False)
                         grip_disconnect.click(lambda x:grip_action('disconnect',x),grip_empty,grip_outputs,queue=False).success(lambda:False,None,grip_empty)
                         for btn,target in [(grip_open_btn,grip_open),(grip_close_btn,grip_close),(grip_go,grip_target)]:
-                            btn.click(lambda *a:grip_action('move',*a),[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,publish_game,grip_mode,grip_port,grip_id,grip_baud],grip_outputs,queue=False).success(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
+                            btn.click(grip_move_ui,[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,publish_game,grip_mode,grip_port,grip_id,grip_baud],grip_outputs+plan_outputs+houtputs,queue=False)
                 with gr.Tab("05 · Gắp đặt",id="pick"):
                     gr.Markdown("## 05 · Gắp đặt")
                     with gr.Accordion("0. Chẩn đoán Z thấp (không di chuyển)",open=False):

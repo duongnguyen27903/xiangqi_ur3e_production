@@ -286,9 +286,11 @@ class GripperSession:
         finally:
             self.lock.release()
 
-    def move(self, target, *, task_preflight, confirmed, speed=None, force=None, publishing=False, cancelled=lambda: False):
+    def move(self, target, *, task_preflight, confirmed, speed=None, force=None, publishing=False, cancelled=lambda: False, expected_config=...):
         # Reject busy entry before inspecting or sending a command; never queue.
         with self._operation():
+            if expected_config is not ... and self.config != expected_config:
+                raise RuntimeError('SUSGRIP session changed before command; submit a new request')
             if cancelled():
                 raise RuntimeError('Command cancelled before start')
             g = self._require()
@@ -322,8 +324,10 @@ class GripperSession:
                 if hardware: self._mark_uncertain()
                 raise
 
-    def disconnect(self, confirmed_empty=False, *, task_preflight):
+    def disconnect(self, confirmed_empty=False, *, task_preflight, expected_config=...):
         with self._operation():
+            if expected_config is not ... and self.config != expected_config:
+                raise RuntimeError('SUSGRIP session changed before command; submit a new request')
             if self.driver is None and self.config is None and not self.uncertain and not self._state_snapshot().command_pending:
                 self.pause_auto_connect()
                 return {'outcome':'auto_connect_paused', 'grasp_verified':False}
