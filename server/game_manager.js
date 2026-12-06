@@ -2,7 +2,7 @@
 
 const crypto = require('crypto');
 const Xiangqi = require('../public/js/xiangqi.js');
-const { SimulatedRobotAdapter } = require('./robot_adapter');
+const { SimulatedRobotAdapter } = require('../simulation/robot_adapter');
 
 const SIDES = new Set([Xiangqi.RED, Xiangqi.BLACK]);
 const DIFFICULTIES = new Set(['easy', 'medium', 'hard']);

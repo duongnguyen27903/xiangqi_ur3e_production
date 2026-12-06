@@ -6,11 +6,11 @@ import html
 from datetime import datetime, timezone
 from pathlib import Path
 import numpy as np
-from vision.fixed_camera import CELLS, atomic_json
-from robot_controller import ur3e_driver as motion
-from robot_controller import pose_math
-from project_config import home_q
-from robot_controller.kinematics import probe
+from camera.fixed_camera import CELLS, atomic_json
+from ur3e import ur3e_driver as motion
+from geometry import pose_math
+from system.project_config import home_q
+from geometry.kinematics import probe
 
 HEIGHTS = (20, 30, 50, 75, 100, 150)
 # Actual joint configuration recorded at J8 in the user's 1.20 RTDE log.

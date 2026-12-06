@@ -3,7 +3,7 @@ Never writes production calibration or sends robot commands.
 """
 import numpy as np
 import cv2
-from vision.fixed_camera import CORNERS, CELLS, rc, grid_pixels
+from camera.fixed_camera import CORNERS, CELLS, rc, grid_pixels
 
 # Short edges (8 intervals), long edges (9 intervals), in measured cyclic order.
 MAPPINGS = {

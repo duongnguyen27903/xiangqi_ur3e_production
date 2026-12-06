@@ -1,7 +1,7 @@
 """Explicit recorded grid verification; runtime still uses the reviewed motion planner."""
 import json
-from vision.fixed_camera import atomic_json
-from robot_controller.adaptive_board_test import AdaptiveBoardTest
+from camera.fixed_camera import atomic_json
+from motion.adaptive_board_test import AdaptiveBoardTest
 
 class CalibrationBoardTest(AdaptiveBoardTest):
     def verify(self,cell):

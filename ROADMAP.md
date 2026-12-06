@@ -217,3 +217,14 @@ Base: `main` / `7269c41b4a8196609f6ac085e701acfef8d7abcc` (PR #2 merged; stage 1
 - All current calibration_v7, config, model, robot parameters, Home, physical checks, manual reviewed routes and game protocol are preserved by the updater. No physical motion authorization is added. Existing game execution blockers are not resolved by this refactor. Legacy calibration CLI paths change to `python -m tools.calibration.<module>`. Operational diagnostic log writes remain distinct from calibration writes.
 - Verification: connector source/tree inspected; exact commit/blob pin checks, full changed-Python compile, static import/entrypoint boundary and new unresolved-name checks enforced before local installation. Local package checks are offline; no hardware or Gradio startup. Direct clone unavailable (DNS), so full-tree compile/GUI integration must be verified on target checkout. Excel tracker remains STALE. No commit/push/merge or stable claim before physical acceptance.
 
+
+
+## Component folders — structural candidate (06/12/2026)
+
+Base: `main` / `e6b36beeb2ed7ceea7528c2917a6e2330223466b`. Last whole-ticket acceptance: T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`.
+Scope: C01–C14, T11/T13 structural migration only; no new functional acceptance.
+HF01: review the exact `vision/project_datum.py` resource path when moving to `board/project_datum.py`; both have the same depth. Keep the path, data, and reporting-only validation unchanged. Unknown `__file__` usage still blocks installation.
+Canonical current source paths: [file move map](docs/tracking/component_folders/file_moves.csv). Earlier paths in historical sections remain historical.
+UR3e/Gripper retain separate device state, existing physical task coordination, D10 guards, motion algorithms and configuration. Runtime does not import calibration tools. No hardware route, speed, Home, TCP, calibration, protocol or game permissions changed. Existing R01/T12 and hardware game blockers remain.
+Start runtime via `run_all.bat`, or `python -m ui.workbench`; calibration separately via `start_calibration.bat` or `python -m tools.calibration.app`. Stop all device clients before updating or switching tools. Node server remains `npm start`. `robot_controller/.env.robot` remains an intentional data-path compatibility exception (not a Python package).
+Offline candidate preflight: Python compile, static imports and Node syntax; not GUI/native library/hardware regression tests. No matching current Development Assets supplied. Excel STALE. No automatic commit/push or stable claim.

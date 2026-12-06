@@ -12,11 +12,11 @@ def main():
     parser.add_argument('--runtime-stopped', action='store_true', required=True,
                         help='Confirm runtime and other calibration writers are stopped.')
     args = parser.parse_args()
-    from project_config import camera_config, camera_intrinsics
-    from calibration_identity import camera_profile_id
+    from system.project_config import camera_config, camera_intrinsics
+    from calibration_data.identity import camera_profile_id
     from tools.calibration.camera import CalibrationCamera as FixedCamera
     from tools.calibration.registration import CalibrationRegistration as BaseRegistration
-    from calibration_store import read_mapping
+    from calibration_data.store import read_mapping
     root = Path(__file__).resolve().parents[2]
     cfg = camera_config(root)
     profile = camera_profile_id(camera_intrinsics(root, cfg))

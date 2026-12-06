@@ -26,3 +26,14 @@ T03.03: T03.02 được báo vận hành bình thường; T03.03 candidate. Work
 HF01: xem SYSTEM_DESCRIPTION.md mục 14, R16/E15/E16/D12. Bản ghi scope/hotfix chưa nghiệm thu; workbook T02 STALE. Giữ test riêng trong Project; _update/ staging tạm; không đưa vào runtime hay GitHub. Ưu tiên chu trình thật độc lập.
 
 T03.04: dùng update.bat/_update duy nhất; HF01 preview đã được báo đạt, T03.04 chờ nghiệm thu. Workbook T02 STALE. Test Python và Node ở ZIP riêng, không chạy startup.
+
+
+## Component folders — structural candidate (06/12/2026)
+
+Base: `main` / `e6b36beeb2ed7ceea7528c2917a6e2330223466b`. Last whole-ticket acceptance: T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`.
+Scope: C01–C14, T11/T13 structural migration only; no new functional acceptance.
+HF01: review the exact `vision/project_datum.py` resource path when moving to `board/project_datum.py`; both have the same depth. Keep the path, data, and reporting-only validation unchanged. Unknown `__file__` usage still blocks installation.
+Canonical current source paths: [file move map](component_folders/file_moves.csv). Earlier paths in historical sections remain historical.
+UR3e/Gripper retain separate device state, existing physical task coordination, D10 guards, motion algorithms and configuration. Runtime does not import calibration tools. No hardware route, speed, Home, TCP, calibration, protocol or game permissions changed. Existing R01/T12 and hardware game blockers remain.
+Start runtime via `run_all.bat`, or `python -m ui.workbench`; calibration separately via `start_calibration.bat` or `python -m tools.calibration.app`. Stop all device clients before updating or switching tools. Node server remains `npm start`. `robot_controller/.env.robot` remains an intentional data-path compatibility exception (not a Python package).
+Offline candidate preflight: Python compile, static imports and Node syntax; not GUI/native library/hardware regression tests. No matching current Development Assets supplied. Excel STALE. No automatic commit/push or stable claim.

@@ -1,11 +1,11 @@
 """Explicit grasp teaching, using stationary device feedback and the stored profile."""
 from datetime import datetime, timezone
 import numpy as np
-from vision.fixed_camera import CELLS
-from robot_controller import ur3e_driver as motion, pose_math
-from robot_controller.grasp_profile import GraspProfile
-from calibration_identity import digest, profile_mismatches, verify_profile_scopes, profile_scopes, rebind_saved_profile
-from calibration_store import save_profile, read_mapping
+from camera.fixed_camera import CELLS
+from ur3e import ur3e_driver as motion; from geometry import pose_math
+from pick_place.grasp_profile import GraspProfile
+from calibration_data.identity import digest, profile_mismatches, verify_profile_scopes, profile_scopes, rebind_saved_profile
+from calibration_data.store import save_profile, read_mapping
 
 class GraspTeaching(GraspProfile):
     def reuse_saved(self, *, confirmed):
@@ -45,7 +45,7 @@ class GraspTeaching(GraspProfile):
         if not(info['verified'] and info['normal_mode'] and info['status']['ready']):
             raise ValueError('Tay gắp không sẵn sàng.')
         lo,hi=info['limits_mm']
-        from susgrip_control.controller import integer
+        from gripper.controller import integer
         op=integer(open_mm,lo,hi,'open'); cl=integer(close_mm,lo,hi,'close')
         if cl>=op: raise ValueError('Vị trí đóng phải nhỏ hơn vị trí mở.')
         s=info['status']; actual=s['position_mm']

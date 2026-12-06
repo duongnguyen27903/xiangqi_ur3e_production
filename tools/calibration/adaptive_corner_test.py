@@ -3,12 +3,12 @@ No assumed A0 mapping or reuse of mismatched fitted-grid IK results.
 """
 import math
 import numpy as np
-from calibration_identity import digest as fingerprint
-from robot_controller.adaptive_board_test import AdaptiveBoardTest
-from vision.fixed_camera import atomic_json
-from robot_controller import ur3e_driver as motion
-from robot_controller import pose_math
-from robot_controller.offline_planner import ProxyModel
+from calibration_data.identity import digest as fingerprint
+from motion.adaptive_board_test import AdaptiveBoardTest
+from camera.fixed_camera import atomic_json
+from ur3e import ur3e_driver as motion
+from geometry import pose_math
+from path_plan.offline_planner import ProxyModel
 
 class AdaptiveCornerTest(AdaptiveBoardTest):
     def __init__(self,registration,hover):
@@ -54,7 +54,7 @@ class AdaptiveCornerTest(AdaptiveBoardTest):
         survey={'seeds':[{'q_rad':np.deg2rad(x).tolist()} for x in seed_degs]}
         model=ProxyModel(b['contact_z_mm']/1000,b['piece_height_mm']/1000)
         # Exclude any sampled low hover that would put the TCP at/below piece top.
-        from robot_controller.adaptive_motion import HEIGHTS
+        from path_plan.adaptive_motion import HEIGHTS
         nodes={(cell,h):[] for h in HEIGHTS if p[2]*1000+h<=b['contact_z_mm']+b['piece_height_mm']}
         return self.identity(),poses,{'contact_z_mm':float(p[2]*1000),'piece_height_mm':max(b['piece_height_mm'],b['piece_height_mm']+b['contact_z_mm']-p[2]*1000)},survey,nodes,'live_native_raw_P',model
 

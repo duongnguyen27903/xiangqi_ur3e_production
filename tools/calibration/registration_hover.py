@@ -4,18 +4,18 @@ import math
 import time
 from pathlib import Path
 import numpy as np
-from project_config import read_yaml_mapping, robot_config
-from calibration_identity import digest as fingerprint
+from system.project_config import read_yaml_mapping, robot_config
+from calibration_data.identity import digest as fingerprint
 from tools.calibration.pendant_preview import candidate_table
-from vision.fixed_camera import atomic_json
-from robot_controller.ur3e_driver import UR3eDriver
-from robot_controller.motion_settings import DIRECT_SPEED_DEFAULT, DIRECT_SPEED_OPTIONS
-from robot_controller import ur3e_driver as motion
-from robot_controller import cartesian_motion
-from robot_controller import hover_config
-from robot_controller import hover_route
-from robot_controller import motion_settings
-from robot_controller import pose_math
+from camera.fixed_camera import atomic_json
+from ur3e.ur3e_driver import UR3eDriver
+from ur3e.motion_settings import DIRECT_SPEED_DEFAULT, DIRECT_SPEED_OPTIONS
+from ur3e import ur3e_driver as motion
+from motion import cartesian_motion
+from motion import hover_config
+from motion import hover_route
+from ur3e import motion_settings
+from geometry import pose_math
 
 
 def candidate(reg, p, clearance):
