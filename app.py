@@ -1189,14 +1189,14 @@ def preview_fixed_cycle(src, dst):
         return '**Lỗi lập tuyến:** '+str(exc), {'error':str(exc),'motion_authorized':False}
 
 
-def execute_fixed_cycle(src, dst, op, cl, hold, release, publishing):
+def execute_fixed_cycle(src, dst, op, cl, hold, release,confirmed, publishing):
     try:
         # Existing physical admission protects the other independently callable
         # app controls; the new cycle itself does not use this lock or game.
         with _try_work(task_lock, ROUTE_CONFLICT):
             if game_bridge.reserved(): raise RuntimeError('Game đang có tác vụ; không chen chu trình thủ công.')
             invalidate_manual_plans()
-            result = fixed_cycle.execute(src,dst,publishing=publishing,
+            result = fixed_cycle.execute(src,dst,confirmed=confirmed,publishing=publishing,
                                          params=dict(open_mm=op,close_mm=cl,hold_mm=hold,release_mm=release))
         if result.get('completed') is True:
             return f'**Hoàn thành {src} → {dst}; đã về Home.**', result
@@ -1595,7 +1595,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                     fixed_status=gr.Markdown("Chưa chạy.")
                     fixed_json=gr.JSON(label="Nhật ký chu trình mới")
                     fixed_preview.click(preview_fixed_cycle,[fixed_src,fixed_dst],[fixed_preview_status,fixed_preview_json],queue=False,api_name=False)
-                    fixed_run.click(execute_fixed_cycle,[fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release,publish_game],[fixed_status,fixed_json],queue=False,api_name=False)
+                    fixed_run.click(execute_fixed_cycle,[fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release,fixed_ok,publish_game],[fixed_status,fixed_json],queue=False,api_name=False)
                     for comp in (fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release,publish_game):
                         comp.change(lambda: (False,"Chưa lập tuyến.",{},"Chưa chạy.",{}),None,[fixed_ok,fixed_preview_status,fixed_preview_json,fixed_status,fixed_json],queue=False)
     for nav_tab, page_id in nav_tabs:
