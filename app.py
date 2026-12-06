@@ -83,7 +83,7 @@ vision_lock = threading.RLock()  # camera/model/registered observations
 @contextmanager
 def command_scope():
     if not task_lock.acquire(blocking=False):
-        raise gr.Error('BUSY: tác vụ vật lý đang chạy. Lệnh chưa được nhận; gọi lại khi rảnh.')
+        raise gr.Error('WORKCELL_BUSY: Ô làm việc đang thực hiện tác vụ vật lý. Chưa nhận lệnh mới; không phải trạng thái bận của riêng thiết bị.')
     try:
         yield
     finally:
@@ -1031,9 +1031,12 @@ def preview_coverage(work_h,progress=gr.Progress()):
 
 
 def grip_action(action,*args):
-    with (nullcontext() if action=='read' else command_scope()):
+    # Connection only reads device registers; do not acquire a physical-task lock.
+    # Move/disconnect retain workcell exclusion and verified task boundaries.
+    physical_action = action not in ('connect', 'read')
+    with (command_scope() if physical_action else nullcontext()):
         try:
-            if action != 'read' and game_bridge.reserved(): raise RuntimeError('Game có tác vụ đang chờ hoặc đang chạy; không chen lệnh tay gắp thủ công.')
+            if physical_action and game_bridge.reserved(): raise RuntimeError('Game có tác vụ đang chờ hoặc đang chạy; không chen lệnh tay gắp thủ công.')
             if action=='connect':
                 info=gripper.connect(*args)
             elif action=='read':

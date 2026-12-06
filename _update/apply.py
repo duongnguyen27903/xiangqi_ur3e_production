@@ -1,45 +1,23 @@
-"""T10.14: one SUSGRIP state owner; preserve device feedback and task coordination."""
+"""T10.15: read-only gripper connection independent of physical-task scope."""
 from pathlib import Path
 import ast, hashlib, json, os, re, subprocess, sys, tempfile
-BASE='988d02ead4aaca86ca9edbba5af75d817d9bba53'
-PINS={'robot_controller/gripper_session.py': 'ba264a273547279e6a778786fb104d96a1e4bb56', 'robot_controller/resource_manager.py': '3a6102e198ec90ca1fd814124b3918e7ba207dc2', 'robot_controller/hardware_cycle.py': '5c759245752a1a964d6d239281e09aafcd0a6f54', 'AGENTS.md': '7d28a480450a8a81e7ebe82ca729e5b75cfc3a4c', 'ROADMAP.md': '7122d92ca763b26e6ecc08069bf1d1f742800663', 'PROJECT_STATE.md': 'e51b72668c3036637d73c2c92d74263c58cdf838', 'ARCHITECTURE.md': '2e00eecad1fce797aac5b4e4c579d90518a0112b', 'SYSTEM_DESCRIPTION.md': '5bca2ad13cedf9308edf9e65b9527ddd1757a2c5', 'CHANGELOG.md': 'b9b94fc1a5b13c6d0bf8b71f14f48e5dd5113118', 'docs/tracking/decisions.md': 'd90b79a45f81244771d2b082f0959aec20bf28a0', 'docs/tracking/D10_motion_gate_policy.md': 'f697173db1cb94aaad7f9d96634f5a8ad1972ff8', 'docs/tracking/development_assets.md': 'a7879e08b6dbd06a6664dc9b6e1a542375b7c2cd'}
-READ_PINS={'app.py': '638bc525f352218ab3920f96f92b6a85ef6cd910', 'robot_controller/ur3e_driver.py': '65a301cac7269e889a790fcaca66f55a930b8430', 'robot_controller/supervised_game.py': '28ae71d796285abbb38cf281b42f8e4424564b80', 'susgrip_control/controller.py': 'e217b8e6a8f08374978ca657f2402d1cd7e06f27'}
-HISTORY="docs/tracking/history/T10_14/README.md"
-REMOVED="robot_controller/resource_manager.py"
-NOTE='## T10.14 — Single SUSGRIP state owner (candidate; 06/12/2026)\n- Base main `988d02ead4aaca86ca9edbba5af75d817d9bba53` (T10.13); last accepted T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. C02/C03/C08/C10/C11; D10/B02/B05/B07/D13. Move immutable GripperState and its acknowledged-command transitions into GripperSession; remove injected resources parameter and redundant per-record registration, delete production resource_manager.py. Keep one private nonwaiting lock helper per existing consuming module; no new module or shared lock. HardwareCycle keeps task-level coordination unchanged. All public feedback and connection/uncertainty behavior retained, no new status enum or UI/config change. Low-level Modbus and UR3e untouched. No route promotion, game run still blocked, R01/T12 open. Excel STALE.\n- 28/28 focused offline tests pass (21 state/device tests, 7 updater tests). Initial local test run exposed a state-field/method name collision; fixed, full focused rerun passed. Three exact current blobs verified; hardware_cycle edit anchors checked on current GitHub; full changed-file compile and tracked Python/JS audit enforced at local preflight.. GitHub connector verified current blobs; terminal clone DNS unavailable. Full matching Development Assets missing; focused offline supplement only. No Windows, full app or hardware validation; no commit/push or stable claim. Historical _update overlays not removed; user can untrack staging separately.'
-HELPER='@contextmanager\ndef _try_work(lock, message=\'BUSY: coordinated operation in progress; no command queued\'):\n    """Nonwaiting admission; the caller must explicitly submit a new request."""\n    if not lock.acquire(blocking=False):\n        raise RuntimeError(message)\n    try:\n        yield\n    finally:\n        lock.release()\n\n\n'
-STATE='@dataclass(frozen=True)\nclass GripperState:\n    config: Optional[Tuple[str, str, int, int]] = None\n    uncertain: bool = False\n    command_pending: bool = False\n\n\n'
-METHODS='    def _state_snapshot(self):\n        with self._state_lock:\n            return self._gripper_state\n\n    def _connected(self, config):\n        with self._state_lock:\n            if self._gripper_state.config is not None:\n                raise RuntimeError(\'Gripper session already connected\')\n            self._gripper_state = replace(self._gripper_state, config=tuple(config))\n\n    def _command_started(self):\n        with self._state_lock:\n            state = self._gripper_state\n            if state.config is None or state.config[0] != \'hardware\' or state.uncertain:\n                raise RuntimeError(\'No verified hardware session available for a new command\')\n            self._gripper_state = replace(state, uncertain=True, command_pending=True)\n\n    def _command_acknowledged(self):\n        with self._state_lock:\n            state = self._gripper_state\n            if not state.command_pending:\n                raise RuntimeError(\'No pending hardware command to acknowledge\')\n            self._gripper_state = replace(state, uncertain=False, command_pending=False)\n\n    def _mark_uncertain(self):\n        """A failed hardware operation is not evidence of a safe release."""\n        with self._state_lock:\n            self._gripper_state = replace(self._gripper_state, uncertain=True, command_pending=False)\n\n    def _disconnected(self, *, verified):\n        with self._state_lock:\n            # Only the existing verified disconnect path clears uncertainty.\n            state = self._gripper_state\n            hardware = state.config is not None and state.config[0] == \'hardware\'\n            self._gripper_state = GripperState(uncertain=(not verified and (state.uncertain or hardware)))\n'
+BASE='6005bd00c104a3fe3e4bb3d18ad779394514668b'
+PINS={'app.py': '638bc525f352218ab3920f96f92b6a85ef6cd910', 'AGENTS.md': 'a29e6da9a767ff7c1690a854bed74b0c55ca1295', 'ROADMAP.md': '745b1e33a3d09233b9efd93585335e1572e6508a', 'PROJECT_STATE.md': '4944c338ebc86f4d060827b517f81e727380de67', 'ARCHITECTURE.md': 'dfc34b58c3f97c91dee31fc4a41f96f01e251a8c', 'SYSTEM_DESCRIPTION.md': '4a765efaa2cfa54c3367f8f6b811516b79b1fc21', 'docs/tracking/decisions.md': '4b3a0af2cffe8fbb5ef804cb0a0a7042733006a7', 'docs/tracking/D10_motion_gate_policy.md': '157133253243954fed4fff3e43829cf02acfc4cc', 'docs/tracking/development_assets.md': '5603c551e0b89d75aea64e91e5dbbe9d49be1a1b', 'CHANGELOG.md': '93d070b7d92816433462107b80885c4c75311ae0'}
+READ_PINS={'robot_controller/hardware_cycle.py': '36360355d787859a0504d4f9c2bbf12c3f0c9a14', 'robot_controller/gripper_session.py': 'b61c9c70ec4a6b3a6096ff2fcf2f6d3a7d21b8a2', 'robot_controller/ur3e_driver.py': '65a301cac7269e889a790fcaca66f55a930b8430', 'robot_controller/supervised_game.py': '28ae71d796285abbb38cf281b42f8e4424564b80', 'susgrip_control/controller.py': 'e217b8e6a8f08374978ca657f2402d1cd7e06f27'}
+HISTORY="docs/tracking/history/T10_15/README.md"
+NOTE='## T10.15 — Independent read-only SUSGRIP connection (candidate; 06/12/2026)\n- Base main `6005bd00c104a3fe3e4bb3d18ad779394514668b` (T10.14); last accepted T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. C02/C03/C08/C10/C11, D10/B02/B05/B07/D13. Fix screenshot error at app.grip_action: connect/read no longer enter command_scope or game reservation check. Existing SUSGRIP local operation/serial locks and connection/acknowledgement validation still apply. Initial auto-connect unchanged. Move/disconnect retain workcell exclusion, game pending/active guard, stationary/STOPPED and all existing feedback/route checks. Distinguish WORKCELL_BUSY from device BUSY in command_scope. No physical command during a conflicting workcell task; no queue, auto retry, motion changes or new module. Arm RTDE Control/native queries remain coordinated because they open the control program. Camera epoch and cycle unchanged. R01/T12 open; game run remains blocked. Excel STALE.\n- 15/15 focused offline tests passed (13 callback scenarios, 2 updater anchor/blob checks). Tests use the inspected callback excerpt and injected devices/lock; no whole-app execution or physical tests. GitHub connector verified HEAD and source anchors; full app compile and blob pin enforcement at local --check. Terminal clone DNS unavailable. Full matching Development Assets missing; offline supplement only. No auto commit/push or stable claim. Historical _update overlay not removed.'
 def rep(s,old,new,n=1):
     if s.count(old)!=n: raise ValueError('Unexpected anchor count '+str(s.count(old))+': '+repr(old[:100]))
     return s.replace(old,new)
 
-
-
 def transform(rel,s):
-    if rel==REMOVED:
-        return None
-    if rel=='robot_controller/gripper_session.py':
-        s=rep(s,'from robot_controller.resource_manager import ResourceManager, try_work\n','from dataclasses import dataclass, replace\nfrom typing import Optional, Tuple\n')
-        s=rep(s,'class GripperSession:',HELPER+STATE+'class GripperSession:')
-        s=rep(s,'def __init__(self, stationary, factory=GripperController, *, resources=None):','def __init__(self, stationary, factory=GripperController):')
-        s=rep(s,'        self.resources = resources if resources is not None else ResourceManager()\n','        self._state_lock = Lock()\n        self._gripper_state = GripperState()\n')
-        s=rep(s,'        self.resources.bind_gripper()\n','')
-        s=rep(s,'    @property\n    def busy(self):',METHODS+'\n    @property\n    def busy(self):')
-        for n,count in [('gripper_state',7),('connected',1),('command_started',1),('command_acknowledged',1),('mark_uncertain',4),('disconnected',2)]:
-            s=rep(s,'self.resources.'+n+'(', 'self._'+('state_snapshot' if n=='gripper_state' else n)+'(',count)
-        s=rep(s,'with try_work(', 'with _try_work(',3)
-        s=rep(s,', try_work(self.lock,', ', _try_work(self.lock,',1)
-    elif rel=='robot_controller/hardware_cycle.py':
-        s=rep(s,'from robot_controller.resource_manager import try_work\n','')
-        s=rep(s,'class PhysicalTaskLock:',HELPER+'class PhysicalTaskLock:')
-        s=rep(s,'with try_work(self.task_lock)', 'with _try_work(self.task_lock)',3)
-    elif rel.endswith('.md'):
+    if rel.endswith('.md'):
         return s.rstrip()+'\n\n'+NOTE+'\n'
-    else: raise ValueError(rel)
-    if re.search(r'\b(?:ResourceManager|resource_manager|resources)\b',s):
-        raise ValueError('Residual resource manager dependency: '+rel)
+    if rel!='app.py': raise ValueError(rel)
+    s=rep(s,"raise gr.Error('BUSY: tác vụ vật lý đang chạy. Lệnh chưa được nhận; gọi lại khi rảnh.')", "raise gr.Error('WORKCELL_BUSY: Ô làm việc đang thực hiện tác vụ vật lý. Chưa nhận lệnh mới; không phải trạng thái bận của riêng thiết bị.')")
+    s=rep(s,"    with (nullcontext() if action=='read' else command_scope()):\n        try:\n            if action != 'read' and game_bridge.reserved():", "    # Connection only reads device registers; do not acquire a physical-task lock.\n    # Move/disconnect retain workcell exclusion and verified task boundaries.\n    physical_action = action not in ('connect', 'read')\n    with (command_scope() if physical_action else nullcontext()):\n        try:\n            if physical_action and game_bridge.reserved():")
     return s
+
 def git_blob(raw):
     return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
 
@@ -51,7 +29,7 @@ def verify(raw,expected):
 
 def atomic(path,raw):
     path.parent.mkdir(parents=True,exist_ok=True)
-    fd,name=tempfile.mkstemp(dir=path.parent,prefix='.t1011-')
+    fd,name=tempfile.mkstemp(dir=path.parent,prefix='.t1015-')
     try:
         with os.fdopen(fd,'wb') as f: f.write(raw)
         os.replace(name,path)
@@ -86,7 +64,7 @@ def preflight(root):
         if rel.endswith('.py'): compile(new,rel,'exec')
         if b'\r\n' in raw: new=new.replace('\n','\r\n')
         changes[rel]=new.encode('utf-8')
-    changes[HISTORY]=('# T10.14 candidate\n\n'+NOTE+'\n').encode('utf-8')
+    changes[HISTORY]=('# T10.15 candidate\n\n'+NOTE+'\n').encode('utf-8')
     audit_runtime(root,changes)
     return originals,changes
 
@@ -109,7 +87,7 @@ def apply(root,backup):
     except BaseException:
         for rel in reversed(written): put(root/rel,originals.get(rel))
         raise
-    print('Applied single SUSGRIP state owner; resource_manager.py removed. Backup:',backup)
+    print('Applied independent read-only SUSGRIP connection. Backup:',backup)
 
 def rollback(root,backup):
     m=json.loads((backup/'manifest.json').read_text())
@@ -131,7 +109,7 @@ def rollback(root,backup):
 
 if __name__=='__main__':
     root=Path(__file__).resolve().parents[1]
-    backup=root/'_update'/'backup_T10_14'
+    backup=root/'_update'/'backup_T10_15'
     try:
         args=sys.argv[1:]
         if args==['--check']: preflight(root); print('Preflight OK; no project file changed.')
