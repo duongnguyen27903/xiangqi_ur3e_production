@@ -30,49 +30,46 @@ class PickPlaceService:
     The executor requires real review results, including environment, endpoint
     and feedback verification. It is not invoked by the current product.
     """
-    def __init__(self, pick_place, work_lock, *, resources=None, snapshot_provider=None):
+    def __init__(self, pick_place, task_lock, *, snapshot_provider=None):
         self.pp = pick_place
-        self.work_lock = work_lock
-        self.resources = resources
+        self.task_lock = task_lock
         self.snapshot_provider = snapshot_provider
         self._prepared = None
-        if resources is not None and (resources.work_lock is not work_lock or
-                                      pick_place.grip.resources is not resources):
-            raise ValueError('HardwareCycle and gripper must share ResourceManager')
+        if pick_place.driver.task_lock is not task_lock or pick_place.grip.task_lock is not task_lock:
+            raise ValueError('Physical task callers must use the same workcell exclusion')
 
     UNAVAILABLE_REASON = 'Chưa có quy trình gắp–đặt thật đã được xác minh vật lý.'
 
     def admission_report(self):
         """Independent application gates, not a hardware readiness or motion permit."""
-        with self.work_lock:
-            reasons = [self.UNAVAILABLE_REASON]
-            flags = {}
-            try:
-                safety = robot_config(self.pp.reg.root)['safety']
-                flags = {k: safety.get(k) for k in ('enable_motion', 'tcp_payload_verified', 'collision_review_verified')}
-                if any(v is not True for v in flags.values()):
-                    reasons.append('Chưa nghiệm thu và cấp quyền motion/TCP-payload/collision trong cấu hình robot.')
-            except Exception as exc:
-                reasons.append('Cấu hình robot: '+str(exc))
-            profile = self.pp.profile_status()
-            camera = self.pp.reg.camera_status()
-            session = self.pp.grip.session_status()
-            reasons.extend(profile['reasons'])
-            reasons.extend(camera['reasons'])
-            if session['blocker']:
-                reasons.append(session['blocker'])
-            return {'reasons': list(dict.fromkeys(reasons)), 'cycle_execution': 'not_integrated',
-                    'route_verification': {'native_contract_available': True,
-                                            'physical_review_integrated': False,
-                                            'manual_reviewed_route_entry': True,
-                                            'missing_evidence': ['physical_collision_environment',
-                                                                 'grasp_retention_and_placement']},
-                    'safety_flags': flags, 'calibration': profile, 'camera': camera,
-                    'gripper_session': session}
+        reasons = [self.UNAVAILABLE_REASON]
+        flags = {}
+        try:
+            safety = robot_config(self.pp.reg.root)['safety']
+            flags = {k: safety.get(k) for k in ('enable_motion', 'tcp_payload_verified', 'collision_review_verified')}
+            if any(v is not True for v in flags.values()):
+                reasons.append('Chưa nghiệm thu và cấp quyền motion/TCP-payload/collision trong cấu hình robot.')
+        except Exception as exc:
+            reasons.append('Cấu hình robot: '+str(exc))
+        profile = self.pp.profile_status()
+        camera = self.pp.reg.camera_status()
+        session = self.pp.grip.session_status()
+        reasons.extend(profile['reasons'])
+        reasons.extend(camera['reasons'])
+        if session['blocker']:
+            reasons.append(session['blocker'])
+        return {'reasons': list(dict.fromkeys(reasons)), 'cycle_execution': 'not_integrated',
+                'route_verification': {'native_contract_available': True,
+                                        'physical_review_integrated': False,
+                                        'manual_reviewed_route_entry': True,
+                                        'missing_evidence': ['physical_collision_environment',
+                                                             'grasp_retention_and_placement']},
+                'safety_flags': flags, 'calibration': profile, 'camera': camera,
+                'gripper_session': session}
 
     def discard_prepared(self):
         """Invalidate a pending manual candidate; no hardware operation."""
-        with self.work_lock:
+        with self.task_lock:
             self._prepared = None
 
     @staticmethod
@@ -124,7 +121,7 @@ class PickPlaceService:
         The candidate is server-local, single-use and never an execution permit.
         Native planning checks empty-tool feedback without requiring COM disconnect.
         """
-        with try_work(self.work_lock), self.pp.grip.lock:
+        with try_work(self.task_lock):
             self._prepared = None
             if not confirmed or publishing:
                 raise RuntimeError('Supervised confirmation required; game publishing must be off')
@@ -182,7 +179,7 @@ class PickPlaceService:
                'stage': 'preflight', 'status': 'blocked', 'events': [],
                'motion_command_attempted': False, 'gripper_command_attempted': False,
                'completed': False, 'home_reached': False}
-        with try_work(self.work_lock):
+        with try_work(self.task_lock):
             try:
                 SafetyService.check_request(cancelled, confirmed, publishing)
                 log['error'] = self.UNAVAILABLE_REASON
@@ -212,7 +209,7 @@ class PickPlaceService:
         def save():
             atomic_json(path, log)
 
-        with try_work(self.work_lock), self.pp.grip.lock:
+        with try_work(self.task_lock), self.pp.grip.lock:
             try:
                 SafetyService.admit(cancelled, confirmed, publishing, review_route)
                 reg, key = self.pp.context()
@@ -271,7 +268,7 @@ class PickPlaceService:
                     require_tcp_height(pose)
                     if not motion.at_home(q, home): raise RuntimeError('Cycle must start at reviewed Home')
                 # Keep the gripper session connected throughout; other app actions
-                # remain excluded by work_lock and the gripper session lock.
+                # cannot interleave physical writes; this accepted cycle holds the local serial lock.
                 # Close the arm's RTDE control program between legs, allowing the
                 # existing stationary/STOPPED check to protect each gripper command.
                 log['status'] = 'running'

@@ -1,4 +1,4 @@
-"""Read-only monitoring; independent of RTDE Control and work_lock."""
+"""Read-only monitoring; independent of RTDE Control and physical task admission."""
 import math
 import threading
 import time

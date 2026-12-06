@@ -1,8 +1,8 @@
 """Independent supervised gripper commissioning. No UR motion or auto recovery."""
 import math
-from threading import Event, Lock, Thread
+from threading import Event, Lock, RLock, Thread
 from contextlib import contextmanager
-from robot_controller.resource_manager import ResourceManager, try_work
+from robot_controller.resource_manager import ResourceManager, PhysicalTaskLock, try_work
 from susgrip_control import GripperController
 from susgrip_control.controller import integer
 
@@ -10,11 +10,12 @@ from susgrip_control.controller import integer
 class GripperSession:
     AUTO_CONNECT_INTERVAL_S = 3.0
 
-    def __init__(self, stationary, factory=GripperController, *, resources=None):
+    def __init__(self, stationary, factory=GripperController, *, resources=None, task_lock=None):
         self.stationary = stationary
         self.factory = factory
         self.resources = resources if resources is not None else ResourceManager()
-        self.lock = self.resources.work_lock
+        self.task_lock = PhysicalTaskLock() if task_lock is None else task_lock
+        self.lock = RLock()  # local serial I/O and connection state
         self._operation_lock = Lock()
         self.resources.bind_gripper()
         self.driver = None
@@ -34,7 +35,7 @@ class GripperSession:
     def _operation(self):
         if self.busy:
             raise RuntimeError('BUSY: SUSGRIP operation already running')
-        with try_work(self.lock), try_work(self._operation_lock, 'BUSY: SUSGRIP operation already running'):
+        with try_work(self.task_lock), try_work(self._operation_lock, 'BUSY: SUSGRIP operation already running'), try_work(self.lock, 'BUSY: SUSGRIP serial I/O'):
             yield
 
     @property
@@ -114,7 +115,7 @@ class GripperSession:
         return {**info, 'connection':list(self.config), 'limits_mm':list(limits if limits is not None else self.driver.position_limits(info['offset_mm'])), 'outcome':outcome, 'grasp_verified':False}
 
     def inspect(self):
-        with self.lock:
+        with try_work(self.lock, 'BUSY: SUSGRIP serial I/O'):
             return self._report(self._require().inspect())
 
     def pause_auto_connect(self):
@@ -124,7 +125,10 @@ class GripperSession:
 
     def _auto_connect_once(self, settings):
         """Only establish a missing initial session. Never recover a command."""
+        if not self.task_lock.acquire(blocking=False):
+            return
         if not self.lock.acquire(blocking=False):
+            self.task_lock.release()
             return
         try:
             if self._auto_stop.is_set():
@@ -148,6 +152,7 @@ class GripperSession:
                 print('SUSGRIP auto-connect: connected (read only)', flush=True)
         finally:
             self.lock.release()
+            self.task_lock.release()
 
     def _auto_connect_loop(self, settings):
         while not self._auto_stop.wait(self.AUTO_CONNECT_INTERVAL_S):
@@ -172,37 +177,42 @@ class GripperSession:
 
     def session_status(self):
         """Application-owned session state only, no serial request."""
-        with self.lock:
-            state = self.resources.gripper_state()
-            config = state.config
-            result = {'config': list(config) if config else None,
-                      'driver_initialized': self.driver is not None,
-                      'uncertain': state.uncertain, 'command_pending': state.command_pending, 'busy': self.busy,
-                      'startup_attempted': self.startup_attempted,
-                      'auto_connect_enabled': self.auto_connect_enabled,
-                      'auto_connect_pending': bool(self.auto_connect_enabled and not self._auto_stop.is_set()),
-                      'auto_connect_attempts': self.auto_connect_attempts,
-                      'startup_error': self.startup_error, 'blocker': None}
-            if not config or config[0] != 'hardware' or self.driver is None:
-                result['blocker'] = ('SUSGRIP: '+self.startup_error if self.startup_error else
-                                     'SUSGRIP: chưa mở phiên hardware trong ứng dụng.')
-                if result['auto_connect_pending']:
-                    result['blocker'] += ' Đang tự thử lại khi rảnh.'
-                elif state.uncertain:
-                    result['blocker'] += ' Trạng thái chưa xác minh; không tự kết nối lại.'
-                elif self.startup_attempted and not self.auto_connect_enabled and not self.startup_error:
-                    result['blocker'] += ' auto_connect=false trong cấu hình.'
-                elif self.auto_connect_enabled and self._auto_stop.is_set():
-                    result['blocker'] += ' Tự kết nối đã dừng trong phiên ứng dụng.'
+        state = self.resources.gripper_state()
+        startup_error = self.startup_error
+        initialized = self.driver is not None
+        config = state.config
+        result = {'config': list(config) if config else None,
+                  'driver_initialized': initialized,
+                  'uncertain': state.uncertain, 'command_pending': state.command_pending, 'busy': self.busy,
+                  'startup_attempted': self.startup_attempted,
+                  'auto_connect_enabled': self.auto_connect_enabled,
+                  'auto_connect_pending': bool(self.auto_connect_enabled and not self._auto_stop.is_set()),
+                  'auto_connect_attempts': self.auto_connect_attempts,
+                  'startup_error': startup_error, 'blocker': None}
+        if not config or config[0] != 'hardware' or not initialized:
+            result['blocker'] = ('SUSGRIP: '+startup_error if startup_error else
+                                 'SUSGRIP: chưa mở phiên hardware trong ứng dụng.')
+            if result['auto_connect_pending']:
+                result['blocker'] += ' Đang tự thử lại khi rảnh.'
             elif state.uncertain:
-                result['blocker'] = 'SUSGRIP: trạng thái lệnh chưa được xác minh (uncertain=True).'
-            return result
+                result['blocker'] += ' Trạng thái chưa xác minh; không tự kết nối lại.'
+            elif self.startup_attempted and not self.auto_connect_enabled and not startup_error:
+                result['blocker'] += ' auto_connect=false trong cấu hình.'
+            elif self.auto_connect_enabled and self._auto_stop.is_set():
+                result['blocker'] += ' Tự kết nối đã dừng trong phiên ứng dụng.'
+        elif state.uncertain:
+            result['blocker'] = 'SUSGRIP: trạng thái lệnh chưa được xác minh (uncertain=True).'
+        return result
 
     def connection_status(self):
         """Read the real device if a hardware session exists; never open or write."""
-        with self.lock:
+        if not self.lock.acquire(blocking=False):
+            return {'connected': False, 'ready': False, 'busy': True,
+                    'session': self.session_status(), 'connection_verified': False,
+                    'note': 'SUSGRIP: đang bận I/O; chưa có xác nhận kết nối mới.'}
+        try:
             session = self.session_status()
-            result = {'connected': False, 'ready': False, 'session': session}
+            result = {'connected': False, 'ready': False, 'session': session, 'busy': session['busy']}
             config = session['config']
             if not config or config[0] != 'hardware' or not session['driver_initialized']:
                 result['note'] = session['blocker']
@@ -214,7 +224,7 @@ class GripperSession:
                 result.update(telemetry=status, firmware=info['firmware'],
                               verified=info['verified'], normal_mode=info['normal_mode'],
                               offset_mm=info['offset_mm'], motion=info['motion'])
-                result['ready'] = bool(not session['uncertain'] and not session['command_pending']
+                result['ready'] = bool(not session['busy'] and not session['uncertain'] and not session['command_pending']
                                        and info['verified'] and info['normal_mode'] and status['ready']
                                        and not status['moving'] and not status['emcy'] and status['error'] == 0)
                 if not result['ready']:
@@ -222,6 +232,8 @@ class GripperSession:
             except Exception as exc:
                 result['error'] = 'SUSGRIP: '+str(exc)
             return result
+        finally:
+            self.lock.release()
 
     def move(self, target, *, confirmed, speed=None, force=None, publishing=False, cancelled=lambda: False):
         # Reject busy entry before inspecting or sending a command; never queue.
@@ -282,7 +294,7 @@ class GripperSession:
     def close(self):
         # Process exit is not a stop. No register writes.
         self._auto_stop.set()
-        with self.lock:
+        with self.task_lock, self.lock:
             if self.driver is not None:
                 try:
                     self.driver.disconnect()

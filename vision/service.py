@@ -1,6 +1,7 @@
 """Independent latest camera observation; never grants motion authority.
-Raw acquisition does not acquire the device work lock. A busy device yields
-raw preview only; registered recognition remains serialized with calibration.
+Raw acquisition and diagnostic inference do not hold physical-task exclusion.
+Only fresh idle observations may update registered game evidence; calibration
+remains synchronized at its own data boundary.
 """
 from dataclasses import dataclass
 from threading import RLock

@@ -11,7 +11,6 @@ from urllib.parse import urlparse
 
 import websocket
 from robot_controller.game_cycle import decode_move
-from robot_controller.resource_manager import ResourceManager
 
 PROTOCOL = 'supervised-cycle-v1'
 
@@ -48,7 +47,7 @@ class FullBoardConsensus:
 
 
 class SupervisedGameBridge:
-    def __init__(self, url, cycle, consensus, reset_vision, *, resources=None, invalidate_manual=None,
+    def __init__(self, url, cycle, consensus, reset_vision, *, invalidate_manual=None,
                  status_provider):
         parsed = urlparse(url)
         if parsed.scheme != 'ws' or parsed.hostname not in ('127.0.0.1','localhost','::1'):
@@ -63,12 +62,6 @@ class SupervisedGameBridge:
         self.ws = None
         self.state = None
         self.pending = None
-        configured = getattr(cycle, 'resources', None)
-        self.resources = resources if resources is not None else configured
-        if self.resources is None:
-            self.resources = ResourceManager(work_lock=cycle.work_lock)
-        if self.resources.work_lock is not cycle.work_lock or (configured is not None and configured is not self.resources):
-            raise ValueError('Game bridge and cycle must share the same ResourceManager lock')
         self._armed = False
         self._active = False
         self.cancel = threading.Event()
@@ -88,7 +81,7 @@ class SupervisedGameBridge:
             return self._active
 
     def _revoke_locked(self):
-        # Call with bridge.lock. Revocation never waits on work_lock.
+        # Call with bridge.lock. Revocation never waits on task_lock.
         self.cancel.set()
         self.pending = None
         self._armed = False
@@ -114,8 +107,10 @@ class SupervisedGameBridge:
             if self.active or self.ws is None:
                 return
             serial = self.serial
+        if self.cycle.task_lock.active:
+            return
         report = self.status_provider()
-        if report is None:
+        if report is None or report.get('busy') or self.cycle.task_lock.active:
             return
         with self.lock:
             if self.active or self.ws is None or serial != self.serial:
@@ -155,7 +150,7 @@ class SupervisedGameBridge:
             elif kind == 'ARM_ROBOT_CONTROLLER':
                 # ARM permits future game tasks, not idle-device reservation.
                 # Never queue ARM behind a long operation on the WS thread.
-                if not self.cycle.work_lock.acquire(blocking=False):
+                if not self.cycle.task_lock.acquire(blocking=False):
                     with self.lock:
                         if self.ws is ws:
                             self.send({'type':'ROBOT_ARM_FAILED','message':'Thiết bị đang bận; thử ARM lại khi tác vụ kết thúc.'})
@@ -175,7 +170,7 @@ class SupervisedGameBridge:
                             self.cancel.clear()
                             self.send({'type':'ROBOT_ARMED','armed':True})
                 finally:
-                    self.cycle.work_lock.release()
+                    self.cycle.task_lock.release()
             elif kind in ('DISARM_ROBOT_CONTROLLER','STOP_ROBOT_MOTION'):
                 with self.lock:
                     if self.ws is not ws: return
@@ -228,7 +223,7 @@ class SupervisedGameBridge:
         """Explicit local user action; a task cannot be replayed or self-start."""
         if not confirmed or not publishing:
             return 'Cần bật gửi game để có camera và xác nhận giám sát.', {}, False, ''
-        if not self.cycle.work_lock.acquire(blocking=False):
+        if not self.cycle.task_lock.acquire(blocking=False):
             return 'BUSY: tác vụ phối hợp đang chạy; chưa thực thi yêu cầu, hãy gọi lại sau.', {'busy': True}, False, ''
         try:
             with self.lock:
@@ -298,4 +293,4 @@ class SupervisedGameBridge:
                             self.send({'type':'ROBOT_DISARMED','armed':False,'message':'Chu trình đã trả về; kiểm tra trạng thái thực tế.'})
             return self.last, report, False, ''
         finally:
-            self.cycle.work_lock.release()
+            self.cycle.task_lock.release()

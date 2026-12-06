@@ -38,7 +38,8 @@ from robot_controller.ur3e_driver import UR3eDriver
 from robot_controller.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_CHOICES
 from robot_controller.adaptive_corner_test import AdaptiveCornerTest
 from robot_controller.live_telemetry import LiveTelemetry
-from robot_controller.resource_manager import ResourceManager
+from robot_controller.resource_manager import PhysicalTaskLock
+from contextlib import contextmanager, nullcontext
 from robot_controller.gripper_session import GripperSession
 from robot_controller.pick_place import PickPlace
 from robot_controller.hardware_cycle import PickPlaceService
@@ -76,20 +77,25 @@ detector = ChessboardDetector(
 print("Detector ready.")
 FIXED_CONFIG = camera_config(ROOT)
 fixed = FixedCamera(ROOT / "calibration_v7/board_session.json", FIXED_CONFIG["min_corner_score"], FIXED_CONFIG["max_corner_drift_px"], FIXED_CONFIG["stable_frames"])
-device_resources = ResourceManager()
-work_lock = device_resources.work_lock
+task_lock = PhysicalTaskLock()  # only physical tasks and commissioning mutations
+vision_lock = threading.RLock()  # camera/model/registered observations
+
+
+@contextmanager
+def command_scope():
+    if not task_lock.acquire(blocking=False):
+        raise gr.Error('BUSY: tác vụ vật lý đang chạy. Lệnh chưa được nhận; gọi lại khi rảnh.')
+    try:
+        yield
+    finally:
+        task_lock.release()
 
 
 def reject_busy_command(fn):
-    """Do not let a stale hardware request wait behind another operation."""
     @wraps(fn)
     def call(*args, **kwargs):
-        if not work_lock.acquire(blocking=False):
-            raise gr.Error('BUSY: tác vụ phối hợp đang chạy. Lệnh chưa được nhận; gọi lại khi rảnh.')
-        try:
+        with command_scope():
             return fn(*args, **kwargs)
-        finally:
-            work_lock.release()
     return call
 
 vision_service = VisionService()
@@ -102,7 +108,7 @@ if fixed.data.get("corners") is not None and fixed.data.get("profile_id") != pro
     fixed.data.update(corners=None, image_wh=None, samples={}, top_pixels={}, top_checks={}, board_pixel_checks={})
     fixed.save()
 registration = BaseRegistration(ROOT, fixed, profile_id)
-robot_driver = UR3eDriver(ROOT, work_lock=work_lock)
+robot_driver = UR3eDriver(ROOT, task_lock=task_lock)
 hover = RegistrationHover(registration, robot_driver)
 board_test = AdaptiveBoardTest(registration,robot_driver)
 corner_test = AdaptiveCornerTest(registration,hover)
@@ -116,7 +122,7 @@ def check_arm_stationary():
     with robot_driver.receive(ip) as rr:
         arm_motion.state(rr,True)
 
-gripper=GripperSession(check_arm_stationary, resources=device_resources)
+gripper=GripperSession(check_arm_stationary, task_lock=task_lock)
 gripper_settings = dict(DEFAULT_SUSGRIP_CONNECTION)
 gripper_config_error = None
 try:
@@ -127,7 +133,7 @@ atexit.register(gripper.close)
 pick_place=PickPlace(registration,robot_driver,gripper=gripper)
 # Explicit composition of implemented components; candidate preparation only.
 # The live observation adapter is evaluated only when the service is called.
-hardware_cycle=PickPlaceService(pick_place,work_lock,resources=device_resources,
+hardware_cycle=PickPlaceService(pick_place,task_lock,
                                snapshot_provider=lambda src,dst,**kw: manual_cycle_snapshot(src,dst,**kw))
 precision_preview=PrecisionPreview(registration,robot_driver)
 
@@ -289,19 +295,32 @@ stabilizer = TemporalBoardStabilizer(
 )
 publisher = WebSocketPublisher(WS_URL)
 full_consensus = FullBoardConsensus(STABLE_FRAMES)
+last_consensus_epoch = None
 
 def reset_game_vision():
-    stabilizer.reset()
-    full_consensus.reset()
-    publisher.clear()
+    with vision_lock:
+        stabilizer.reset()
+        full_consensus.reset()
+        publisher.clear()
 
 def invalidate_manual_plans():
     board_test.clear(); corner_test.clear(); hover.last_reached=None
 
-system_status = SystemStatus(work_lock, robot_driver.connection_status,
-                             gripper.connection_status, hardware_cycle.admission_report)
+def read_admission_status():
+    if not vision_lock.acquire(blocking=False):
+        return {'reasons':['Camera/hiệu chuẩn đang cập nhật; chưa có kết luận mới.'], 'busy':True}
+    try:
+        report = hardware_cycle.admission_report()
+        report['busy'] = task_lock.active
+        return report
+    finally:
+        vision_lock.release()
+
+
+system_status = SystemStatus(robot_driver.connection_status,
+                             gripper.connection_status, read_admission_status)
 game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, full_consensus, reset_game_vision,
-                                   resources=device_resources, invalidate_manual=invalidate_manual_plans,
+                                   invalidate_manual=invalidate_manual_plans,
                                    status_provider=system_status.collect)
 
 
@@ -333,28 +352,69 @@ def verify_yolo_board(frame, expected):
         return False, 'YOLO chưa xác minh: '+str(exc)
 
 
+def commit_game_frame(frame, board, received_ms, received_monotonic, enabled):
+    """Only idle, fresh observations may affect game consensus or publication.
+
+    Native inference runs outside the task-state guard. If a physical task begins
+    during YOLO, discard the result even if that task has already ended.
+    Called with vision_lock held.
+    """
+    global last_consensus_epoch
+    with task_lock.observation(received_monotonic) as epoch:
+        if epoch is None:
+            return False
+        if last_consensus_epoch != epoch:
+            reset_game_vision()
+            last_consensus_epoch = epoch
+        if not enabled or not 0 <= int(time.time()*1000)-received_ms <= 5000:
+            reset_game_vision()
+            return False
+        strict = full_consensus.observe(board, received_ms)
+        stable_result = stabilizer.observe(board)
+        verify_due = strict and received_ms-full_consensus.last_sent >= 2000
+        if not verify_due:
+            if stable_result is not None and not strict:
+                publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":False,"knownCells":stable_result["known_cells"],"confidence":stable_result["confidence"],"board":stable_result["board"]})
+            return True
+    ok,note = verify_yolo_board(frame,board)
+    with task_lock.observation(received_monotonic) as epoch:
+        if epoch is None:
+            return False
+        if not 0 <= int(time.time()*1000)-received_ms <= 5000:
+            reset_game_vision()
+            return False
+        full_consensus.last_sent = received_ms
+        full_consensus.yolo_note = note
+        full_consensus.yolo_timestamp = received_ms if ok else 0
+        publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":True,"yoloVerified":bool(ok),"knownCells":90,"board":board})
+        return True
+
+
 def detect_frame(frame, publish_game=False):
     observation = vision_service.observe(frame)
-    # Never queue pre-motion frames behind a long robot operation. The raw
-    # camera continues independently; no registered evidence while busy.
-    if not work_lock.acquire(blocking=False):
-        return frame, None, [], "<p>Ảnh trực tiếp; thiết bị đang bận, không xác minh bàn.</p>", vision_service.status(), publisher.status_text()
+    # Raw acquisition and diagnostic inference are independent of physical tasks.
+    if not vision_lock.acquire(blocking=False):
+        return frame, None, [], "<p>Ảnh trực tiếp; bộ nhận dạng đang bận.</p>", vision_service.status(), publisher.status_text()
     try:
         received_ms = observation.received_ms if observation is not None else int(time.time()*1000)
-        if observation is not None and time.monotonic()-observation.received_monotonic > 2:
-            reset_game_vision()
+        stamp = observation.received_monotonic if observation is not None else time.monotonic()
+        if time.monotonic()-stamp > 2:
+            with task_lock.observation(stamp) as epoch:
+                if epoch is not None: reset_game_vision()
             return frame, None, [], "<p>Ảnh cũ; bỏ qua.</p>", vision_service.status(), publisher.status_text()
-        return _detect_frame(frame, publish_game, received_ms,
-                             received_monotonic=observation.received_monotonic if observation is not None else None)
+        return _detect_frame(frame, publish_game, received_ms, received_monotonic=stamp)
     finally:
-        work_lock.release()
+        vision_lock.release()
 
 
 def _detect_frame(frame, publish_game, received_ms=None, *, received_monotonic=None):
     received_ms = received_ms or int(time.time()*1000)
     received_monotonic = time.monotonic() if received_monotonic is None else received_monotonic
     if frame is None:
-        fixed.raw=None; fixed.invalidate(); reset_game_vision()
+        fixed.raw=None
+        with task_lock.observation(received_monotonic) as epoch:
+            if epoch is not None:
+                fixed.invalidate(); reset_game_vision()
         return None, None, [], "<p>Đang chờ camera...</p>", "", publisher.status_text()
     started = time.perf_counter()
     diagnostic_img = None
@@ -393,9 +453,15 @@ def _detect_frame(frame, publish_game, received_ms=None, *, received_monotonic=N
         # Live ONNX is a monitor, not the geometry source after an operator lock.
         has_lock = fixed.data.get("corners") is not None
         try:
-            live = fixed.observe(frame, points, raw_scores, received_monotonic=received_monotonic)
-            geometry_observed = True
-            live_error = None
+            with task_lock.observation(received_monotonic) as epoch:
+                if epoch is not None:
+                    live = fixed.observe(frame, points, raw_scores, received_monotonic=received_monotonic)
+                    geometry_observed = True
+                    live_error = None
+                else:
+                    # Diagnostic perspective only; do not alter registered evidence.
+                    live = matrix(points, frame.shape)
+                    live_error = 'Tác vụ vật lý đang chạy hoặc ảnh thuộc tác vụ trước.'
         except ValueError as exc:
             live = None
             live_error = str(exc)
@@ -406,6 +472,8 @@ def _detect_frame(frame, publish_game, received_ms=None, *, received_monotonic=N
             used_corners = np.asarray(fixed.data["corners"], dtype=float)
             draw_m = matrix(used_corners, frame.shape)
             try:
+                if not geometry_observed:
+                    raise ValueError(live_error or "Chỉ xem trước; chưa có ảnh xác minh mới.")
                 fixed.locked()
                 lock_ok = True
                 lock_note = "LOCK OK / FIXED perspective"
@@ -443,23 +511,7 @@ def _detect_frame(frame, publish_game, received_ms=None, *, received_monotonic=N
         labels, board = parse_detector_output(labels_text)
         frame_known_cells = sum(1 for row in board for cell in row if cell != "UNKNOWN")
         publish_game = bool(publish_game and 0 <= int(time.time()*1000)-received_ms <= 5000)
-        if publish_game:
-            strict = full_consensus.observe(board, received_ms)
-            stable_result = stabilizer.observe(board)
-            if strict and (received_ms-full_consensus.last_sent >= 2000):
-                full_consensus.last_sent = received_ms
-                ok,note=verify_yolo_board(frame,board)
-                full_consensus.yolo_note=note
-                ok = bool(ok and 0 <= int(time.time()*1000)-received_ms <= 5000)
-                if not ok and int(time.time()*1000)-received_ms > 5000:
-                    reset_game_vision()
-                    return overlay,rectified_img,[],"<p>Ảnh đã cũ sau nhận dạng; không gửi game.</p>",vision_service.status(),publisher.status_text()
-                full_consensus.yolo_timestamp=received_ms if ok else 0
-                publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":True,"yoloVerified":ok,"knownCells":90,"board":board})
-            elif stable_result is not None and not strict:
-                publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":False,"knownCells":stable_result["known_cells"],"confidence":stable_result["confidence"],"board":stable_result["board"]})
-        else:
-            reset_game_vision()
+        publish_game = commit_game_frame(frame, board, received_ms, received_monotonic, publish_game)
         table = [[LABEL_TO_CHINESE.get(ch, ch) for ch in row] for row in labels]
         elapsed = time.perf_counter()-started
         timing=f"{lock_note} | Nguon khoa: {fixed.data.get('corner_source','cu') if has_lock and not resolution_changed else 'ONNX xem truoc'} | {w}x{h} px | {frame_known_cells}/90 | {elapsed:.2f}s | Game publish: {publish_game}"
@@ -470,8 +522,10 @@ def _detect_frame(frame, publish_game, received_ms=None, *, received_monotonic=N
         return overlay,rectified_img,table,html,timing,publisher.status_text()
     except Exception as exc:
         # Preserve valid geometry even if the independent piece classifier fails.
-        if not geometry_observed: fixed.invalidate()
-        reset_game_vision()
+        with task_lock.observation(received_monotonic) as epoch:
+            if epoch is not None:
+                if not geometry_observed: fixed.invalidate()
+                reset_game_vision()
         message=f"{type(exc).__name__}: {exc}"
         if diagnostic_scores:
             message += " | " + diagnostic_scores
@@ -491,7 +545,7 @@ def after_lock():
 
 
 def lock_board():
-    with work_lock:
+    with task_lock, vision_lock:
         try:
             if game_bridge.reserved(): raise ValueError('Game có tác vụ đang chờ hoặc đang chạy; chưa thể khóa lại camera.')
             fixed.freeze(True)
@@ -500,7 +554,7 @@ def lock_board():
 
 
 def capture_pose(cell, confirmed):
-    with work_lock:
+    with task_lock, vision_lock:
         try:
             fixed.saved_lock()  # RTDE sampling does not require live image visibility.
             if not confirmed: raise ValueError("Confirm tool datum and active TCP first")
@@ -526,7 +580,7 @@ def capture_pose(cell, confirmed):
 
 
 def record_board_pixel(cell,u,v,confirmed):
-    with work_lock:
+    with task_lock, vision_lock:
         try:
             fixed.record_board_pixel(cell,(u,v),confirmed)
             return f"Đã ghi pixel giao điểm {cell}: ({u}, {v})",fixed.report()
@@ -534,7 +588,7 @@ def record_board_pixel(cell,u,v,confirmed):
 
 
 def record_top(cell,u,v,confirmed):
-    with work_lock:
+    with task_lock, vision_lock:
         try:
             if game_bridge.reserved(): raise ValueError('Game có tác vụ đang chờ hoặc đang chạy; chưa thể đổi hiệu chuẩn.')
             fixed.record_top(cell,(u,v),confirmed)
@@ -550,7 +604,7 @@ def record_top(cell,u,v,confirmed):
 
 
 def raw_snapshot():
-    with work_lock:
+    with vision_lock:
         try: return fixed.require_fresh()[1]
         except ValueError: return None
 
@@ -560,7 +614,7 @@ def select_pixel(evt: gr.SelectData):
 
 
 def export_board():
-    with work_lock:
+    with vision_lock:
         try:
             if registration.binding.exists():
                 result, paths=registration.export()
@@ -571,7 +625,7 @@ def export_board():
 
 
 def inspect_cell(cell):
-    with work_lock:
+    with vision_lock:
         try:
             if registration.binding.exists(): return registration.cell(cell)
             return next(x for x in fixed.cell_table() if x['cell']==cell)
@@ -579,8 +633,8 @@ def inspect_cell(cell):
 
 
 def manual_cycle_snapshot(src, dst, *, after=None):
-    """Revalidate latest raw acquisition under cycle lock; no game publish."""
-    with work_lock:
+    """Revalidate latest raw acquisition under task + vision locks; no game publish."""
+    with task_lock, vision_lock:
         deadline = time.monotonic() + 5.0
         while True:
             item = vision_service.fresh()
@@ -604,7 +658,7 @@ def manual_cycle_snapshot(src, dst, *, after=None):
 
 def inspect_yolo(src,dst):
     global yolo
-    with work_lock:
+    with vision_lock:
         try:
             captured_monotonic,frame,_,_=fixed.require_fresh(); fixed.locked()
             if yolo is None:
@@ -618,7 +672,7 @@ def inspect_yolo(src,dst):
                 cv2.putText(image,f"{d.class_name} {d.confidence:.2f}",(x1,max(12,y1-5)),cv2.FONT_HERSHEY_SIMPLEX,.4,(80,240,100),1)
                 raw.append({'class':d.class_name,'confidence':d.confidence,'pixel_uv':list(d.center_uv)})
             # Read-only result refers to the validated snapshot captured before inference.
-            # work_lock prevents a concurrent re-lock while inference runs.
+            # vision_lock prevents a concurrent re-lock while inference runs.
             result={'motion_authorized':False,'raw_detections':raw,'snapshot_only':True,'captured_monotonic':captured_monotonic}
             try:
                 preview=registration.piece_preview(detections,src,dst,intrinsics=intrinsics)
@@ -636,7 +690,7 @@ def inspect_yolo(src,dst):
 
 
 def show_locked_a0():
-    with work_lock:
+    with vision_lock:
         try:
             registration.identity()
             return locked_camera_view(fixed)
@@ -645,14 +699,12 @@ def show_locked_a0():
 
 
 def dashboard_camera_status():
-    # No additional camera or detector. Do not block the telemetry/UI timer
-    # waiting for a long hardware action holding work_lock.
-    if not work_lock.acquire(blocking=False):
+    if not vision_lock.acquire(blocking=False):
         return vision_service.status()
     try:
         return camera_health(fixed)
     finally:
-        work_lock.release()
+        vision_lock.release()
 
 
 def dashboard_tab(value):
@@ -660,7 +712,7 @@ def dashboard_tab(value):
 
 
 def registration_status():
-    with work_lock:
+    with vision_lock:
         try:
             d,_=registration.export()
             summary={k:v for k,v in d.items() if k not in ('cells','measured_poses_mm_rad')}
@@ -669,7 +721,7 @@ def registration_status():
 
 
 def bind_reference(a0, confirmed):
-    with work_lock:
+    with task_lock, vision_lock:
         try:
             if game_bridge.reserved(): raise ValueError('Game có tác vụ đang chờ hoặc đang chạy; chưa thể ghép tọa độ.')
             d,files=registration.bind(a0,confirmed)
@@ -679,7 +731,7 @@ def bind_reference(a0, confirmed):
 
 
 def export_reference():
-    with work_lock:
+    with vision_lock:
         try:
             d,files=registration.export()
             return "Đã xuất bảng 90 điểm.",{k:v for k,v in d.items() if k not in ('cells','measured_poses_mm_rad')},files
@@ -687,7 +739,7 @@ def export_reference():
 
 
 def reference_move(src,dst):
-    with work_lock:
+    with vision_lock:
         try: return registration.move(src,dst)
         except Exception as e: return {"error":str(e),"motion_authorized":False}
 
@@ -696,7 +748,7 @@ def reference_game_move():
     try:
         with urlopen('http://127.0.0.1:'+os.getenv('PORT','3000')+'/api/state',timeout=2) as response:
             state=json.load(response)
-        with work_lock: return registration.game_move(state)
+        with vision_lock: return registration.game_move(state)
     except Exception as e: return {"error":str(e),"motion_authorized":False}
 
 
@@ -730,7 +782,7 @@ def corner_output(result):
 
 @reject_busy_command
 def corner_plan(p,z,speed,joint_speed,publishing):
-    with work_lock:
+    with task_lock:
         board_test.clear();corner_test.clear();hover.last_reached=None
         result={'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi lập tuyến.'} if publishing or game_bridge.reserved() else corner_test.plan(p,z,speed,joint_speed=joint_speed)
         return corner_output(result)
@@ -738,7 +790,7 @@ def corner_plan(p,z,speed,joint_speed,publishing):
 
 @reject_busy_command
 def corner_execute(token,ok,publishing):
-    with work_lock:
+    with task_lock:
         if publishing or game_bridge.reserved():
             corner_test.clear();result={'error':'Tắt gửi trạng thái vào game, đợi tác vụ game kết thúc và lập tuyến mới.'}
         elif not corner_test.can_review(token) or not ok:
@@ -755,12 +807,12 @@ def corner_execute(token,ok,publishing):
 
 
 def reset_corner():
-    with work_lock:corner_test.clear();hover.last_reached=None
+    with task_lock:corner_test.clear();hover.last_reached=None
     return corner_output({})
 
 
 def confirm_hover(p,z):
-    with work_lock:
+    with task_lock, vision_lock:
         try:
             d,files=corner_test.confirm_corner(p,z)
             return 'Đã xác nhận '+p+' là A0; đã lưu 90 giao điểm.', {k:v for k,v in d.items() if k not in ('cells','measured_poses_mm_rad')},files,gr.update(visible=False)
@@ -769,13 +821,13 @@ def confirm_hover(p,z):
 
 
 def grid_preview(cell,z):
-    with work_lock:
+    with vision_lock:
         try: return board_test.preview(cell,z)
         except Exception as e: return {'error':str(e)}
 
 
 def grid_progress():
-    with work_lock:
+    with vision_lock:
         try: return board_test.progress()
         except Exception as e: return {'error':str(e)}
 
@@ -836,7 +888,7 @@ def grid_plan_output(result):
 
 @reject_busy_command
 def grid_run(cell,z,speed,joint_speed,publishing,home=False):
-    with work_lock:
+    with task_lock:
         hover.last_reached=None
         corner_test.clear()
         board_test.clear()
@@ -850,7 +902,7 @@ def grid_home(cell,z,speed,joint_speed,publishing): return grid_run(cell,z,speed
 
 @reject_busy_command
 def grid_cycle(cell,dest,z,speed,joint_speed,publishing):
-    with work_lock:
+    with task_lock:
         hover.last_reached=None
         corner_test.clear()
         board_test.clear()
@@ -865,7 +917,7 @@ def empty_tool_result(token,exc):
 
 @reject_busy_command
 def grid_execute(token,ok,publishing):
-    with work_lock:
+    with task_lock:
         if publishing or game_bridge.reserved():
             board_test.clear(); result={'error':'Tắt gửi trạng thái vào game, đợi tác vụ game kết thúc và lập tuyến mới.','reached':False,'motion_command_attempted':False}
         elif not board_test.can_review(token) or not ok:
@@ -894,18 +946,18 @@ def grid_route_frame(result,percent):
 
 
 def grid_verify(cell):
-    with work_lock:
+    with task_lock:
         try: return board_test.verify(cell),gr.update(visible=False)
         except Exception as e: return {'error':str(e)},gr.update(visible=False)
 
 
 def reset_grid():
-    with work_lock: board_test.clear()
+    with task_lock: board_test.clear()
     return grid_plan_output({})
 
 
 def reach_view(height,cell):
-    with work_lock:
+    with vision_lock:
         try:
             data=reachability.load(); table,detail=reachability.render(data,height,cell)
             return table,detail,reachability.summary(data),[str(reachability.report_path),str(reachability.csv_path)]
@@ -914,7 +966,7 @@ def reach_view(height,cell):
 
 @reject_busy_command
 def reach_scan(height,cell,publishing,progress=gr.Progress()):
-    with work_lock:
+    with task_lock:
         if publishing or game_bridge.reserved(): return "",{}, {'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi khảo sát.'},[]
         try:
             data=reachability.run(lambda n,total:progress(n/total,desc=f"Đang truy vấn {n}/{total} pose (không chuyển động)"))
@@ -924,7 +976,7 @@ def reach_scan(height,cell,publishing,progress=gr.Progress()):
 
 
 def reach_mark(height,cell,note):
-    with work_lock:
+    with task_lock:
         try:
             reachability.mark(cell,note)
             return reach_view(height,cell)
@@ -974,16 +1026,16 @@ def preview_coverage(work_h,progress=gr.Progress()):
         return [],{'error':str(e),'motion_authorized':False},None
 
 
-@reject_busy_command
 def grip_action(action,*args):
-    with work_lock:
+    with (nullcontext() if action=='read' else command_scope()):
         try:
             if action != 'read' and game_bridge.reserved(): raise RuntimeError('Game có tác vụ đang chờ hoặc đang chạy; không chen lệnh tay gắp thủ công.')
             if action=='connect':
                 info=gripper.connect(*args)
             elif action=='read':
                 if gripper.driver is None:
-                    return initial_gripper_status()
+                    session = gripper.session_status()
+                    return session['blocker'] or 'Chưa kết nối', None, '--', {'session':session}
                 info=gripper.inspect()
             elif action=='disconnect': info=gripper.disconnect(*args)
             elif action=='move':
@@ -1036,7 +1088,7 @@ def grasp_summary(data):
 
 
 def read_grasp():
-    with work_lock:
+    with vision_lock:
         status = pick_place.profile_status()
         try: data=pick_place.load_preview()
         except Exception as e:data={'error':str(e)}
@@ -1044,7 +1096,7 @@ def read_grasp():
 
 
 def teach_grasp(role,cell,op,cl,ok,publishing):
-    with work_lock:
+    with task_lock, vision_lock:
         board_test.clear();corner_test.clear()
         try:
             if publishing or game_bridge.reserved():raise ValueError('Tắt gửi game và đợi tác vụ game kết thúc trước khi ghi mẫu.')
@@ -1054,7 +1106,7 @@ def teach_grasp(role,cell,op,cl,ok,publishing):
 
 
 def reuse_saved_grasp(confirmed,publishing):
-    with work_lock:
+    with task_lock, vision_lock:
         try:
             if publishing or game_bridge.reserved():
                 raise ValueError('Tắt gửi game và đợi tác vụ game kết thúc trước khi liên kết lại hồ sơ.')
@@ -1066,7 +1118,7 @@ def reuse_saved_grasp(confirmed,publishing):
 
 
 def read_teach_defaults():
-    with work_lock:
+    with vision_lock:
         try:
             d=pick_place.load_preview().get('device',{})
             return d.get('open_mm',GRASP_DEFAULTS['open_mm']),d.get('close_mm',GRASP_DEFAULTS['close_mm'])
@@ -1074,7 +1126,7 @@ def read_teach_defaults():
 
 
 def read_grasp_evidence(phase):
-    with work_lock:
+    with task_lock:
         try:
             record=capture_live_grasp(pick_place,gripper,robot_driver,phase)
             result=record['evidence']
@@ -1088,7 +1140,7 @@ def clear_manual_cycle():
 
 @reject_busy_command
 def execute_manual_cycle(src,dst,confirmed,publishing):
-    with work_lock:
+    with task_lock:
         try:
             if game_bridge.reserved():
                 raise RuntimeError('Game có tác vụ đang chờ hoặc đang chạy; không chen chu trình thủ công.')
@@ -1106,7 +1158,7 @@ def execute_manual_cycle(src,dst,confirmed,publishing):
 
 @reject_busy_command
 def preview_precision(cell,z,opening,diameter,use_snapshot,publishing):
-    with work_lock:
+    with task_lock:
         board_test.clear();corner_test.clear()
         if publishing or game_bridge.reserved():return "Tắt gửi game và đợi tác vụ game kết thúc trước khi xem trước.",{}
         try:
