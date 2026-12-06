@@ -38,11 +38,10 @@ from robot_controller.ur3e_driver import UR3eDriver
 from robot_controller.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_CHOICES
 from robot_controller.adaptive_corner_test import AdaptiveCornerTest
 from robot_controller.live_telemetry import LiveTelemetry
-from robot_controller.resource_manager import PhysicalTaskLock
 from contextlib import contextmanager, nullcontext
 from robot_controller.gripper_session import GripperSession
 from robot_controller.pick_place import PickPlace
-from robot_controller.hardware_cycle import PickPlaceService
+from robot_controller.hardware_cycle import PickPlaceService, PhysicalTaskLock
 from vision.service import VisionService
 from robot_controller.supervised_game import SupervisedGameBridge, FullBoardConsensus
 from robot_controller.system_status import SystemStatus
@@ -77,7 +76,7 @@ detector = ChessboardDetector(
 print("Detector ready.")
 FIXED_CONFIG = camera_config(ROOT)
 fixed = FixedCamera(ROOT / "calibration_v7/board_session.json", FIXED_CONFIG["min_corner_score"], FIXED_CONFIG["max_corner_drift_px"], FIXED_CONFIG["stable_frames"])
-task_lock = PhysicalTaskLock()  # only physical tasks and commissioning mutations
+task_lock = PhysicalTaskLock()  # caller-side physical tasks/commissioning only; never passed to a driver
 vision_lock = threading.RLock()  # camera/model/registered observations
 
 
@@ -108,7 +107,7 @@ if fixed.data.get("corners") is not None and fixed.data.get("profile_id") != pro
     fixed.data.update(corners=None, image_wh=None, samples={}, top_pixels={}, top_checks={}, board_pixel_checks={})
     fixed.save()
 registration = BaseRegistration(ROOT, fixed, profile_id)
-robot_driver = UR3eDriver(ROOT, task_lock=task_lock)
+robot_driver = UR3eDriver(ROOT)
 hover = RegistrationHover(registration, robot_driver)
 board_test = AdaptiveBoardTest(registration,robot_driver)
 corner_test = AdaptiveCornerTest(registration,hover)
@@ -122,14 +121,19 @@ def check_arm_stationary():
     with robot_driver.receive(ip) as rr:
         arm_motion.state(rr,True)
 
-gripper=GripperSession(check_arm_stationary, task_lock=task_lock)
+gripper=GripperSession(check_arm_stationary)
 gripper_settings = dict(DEFAULT_SUSGRIP_CONNECTION)
 gripper_config_error = None
 try:
     gripper_settings = susgrip_connection(ROOT)
 except Exception as exc:
     gripper_config_error = str(exc)  # no fallback auto-connect on invalid configuration
-atexit.register(gripper.close)
+def close_gripper_at_exit():
+    # Preserve task/connection lifetime on process exit, without a driver-level shared lock.
+    with task_lock:
+        gripper.close()
+
+atexit.register(close_gripper_at_exit)
 pick_place=PickPlace(registration,robot_driver,gripper=gripper)
 # Explicit composition of implemented components; candidate preparation only.
 # The live observation adapter is evaluated only when the service is called.

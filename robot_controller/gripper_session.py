@@ -1,8 +1,8 @@
-"""Independent supervised gripper commissioning. No UR motion or auto recovery."""
+"""Local SUSGRIP operations and acknowledgement. Physical callers coordinate their tasks."""
 import math
 from threading import Event, Lock, RLock, Thread
 from contextlib import contextmanager
-from robot_controller.resource_manager import ResourceManager, PhysicalTaskLock, try_work
+from robot_controller.resource_manager import ResourceManager, try_work
 from susgrip_control import GripperController
 from susgrip_control.controller import integer
 
@@ -10,11 +10,10 @@ from susgrip_control.controller import integer
 class GripperSession:
     AUTO_CONNECT_INTERVAL_S = 3.0
 
-    def __init__(self, stationary, factory=GripperController, *, resources=None, task_lock=None):
+    def __init__(self, stationary, factory=GripperController, *, resources=None):
         self.stationary = stationary
         self.factory = factory
         self.resources = resources if resources is not None else ResourceManager()
-        self.task_lock = PhysicalTaskLock() if task_lock is None else task_lock
         self.lock = RLock()  # local serial I/O and connection state
         self._operation_lock = Lock()
         self.resources.bind_gripper()
@@ -35,7 +34,7 @@ class GripperSession:
     def _operation(self):
         if self.busy:
             raise RuntimeError('BUSY: SUSGRIP operation already running')
-        with try_work(self.task_lock), try_work(self._operation_lock, 'BUSY: SUSGRIP operation already running'), try_work(self.lock, 'BUSY: SUSGRIP serial I/O'):
+        with try_work(self._operation_lock, 'BUSY: SUSGRIP operation already running'), try_work(self.lock, 'BUSY: SUSGRIP serial I/O'):
             yield
 
     @property
@@ -125,10 +124,7 @@ class GripperSession:
 
     def _auto_connect_once(self, settings):
         """Only establish a missing initial session. Never recover a command."""
-        if not self.task_lock.acquire(blocking=False):
-            return
         if not self.lock.acquire(blocking=False):
-            self.task_lock.release()
             return
         try:
             if self._auto_stop.is_set():
@@ -152,7 +148,6 @@ class GripperSession:
                 print('SUSGRIP auto-connect: connected (read only)', flush=True)
         finally:
             self.lock.release()
-            self.task_lock.release()
 
     def _auto_connect_loop(self, settings):
         while not self._auto_stop.wait(self.AUTO_CONNECT_INTERVAL_S):
@@ -294,7 +289,7 @@ class GripperSession:
     def close(self):
         # Process exit is not a stop. No register writes.
         self._auto_stop.set()
-        with self.task_lock, self.lock:
+        with self.lock:
             if self.driver is not None:
                 try:
                     self.driver.disconnect()

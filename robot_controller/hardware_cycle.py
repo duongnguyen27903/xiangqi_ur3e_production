@@ -6,6 +6,8 @@ to the UI or game. No automatic motion or recovery.
 """
 from datetime import datetime, timezone
 from copy import deepcopy
+from threading import Lock, RLock
+from contextlib import contextmanager
 import math
 import time
 from uuid import uuid4
@@ -24,6 +26,52 @@ from robot_controller.resource_manager import try_work
 from robot_controller.work_height import MIN_TCP_Z_MM, require_tcp_height, RELEASE_LIFT_MM, POSITION_TOLERANCE_MM, cycle_arrived
 
 
+class PhysicalTaskLock:
+    """Exclusive physical/commissioning task, independent of vision and serial reads.
+
+    Reentrant for a synchronous caller's nested steps. Camera evidence may commit
+    only if acquired after the last task and no task is active. The short state
+    lock is never held during inference or I/O to physical devices.
+    """
+    def __init__(self):
+        self._mutex = RLock()
+        self._state = Lock()
+        self._depth = 0
+        self._last_release = float('-inf')
+
+    def acquire(self, blocking=True):
+        if not self._mutex.acquire(blocking=blocking):
+            return False
+        with self._state:
+            self._depth += 1
+        return True
+
+    def release(self):
+        with self._state:
+            self._mutex.release()
+            self._depth -= 1
+            if self._depth == 0:
+                self._last_release = time.monotonic()
+
+    def __enter__(self):
+        self.acquire()
+        return self
+
+    def __exit__(self, *_):
+        self.release()
+
+    @property
+    def active(self):
+        with self._state:
+            return self._depth != 0
+
+    @contextmanager
+    def observation(self, received_monotonic):
+        # The caller holds its vision-data lock. No inference in this scope.
+        with self._state:
+            yield self._last_release if self._depth == 0 and received_monotonic > self._last_release else None
+
+
 class PickPlaceService:
     """Prepare a candidate and retain the independent supervised executor.
 
@@ -31,12 +79,11 @@ class PickPlaceService:
     and feedback verification. It is not invoked by the current product.
     """
     def __init__(self, pick_place, task_lock, *, snapshot_provider=None):
+        # This is an application task coordinator, never a driver dependency.
         self.pp = pick_place
         self.task_lock = task_lock
         self.snapshot_provider = snapshot_provider
         self._prepared = None
-        if pick_place.driver.task_lock is not task_lock or pick_place.grip.task_lock is not task_lock:
-            raise ValueError('Physical task callers must use the same workcell exclusion')
 
     UNAVAILABLE_REASON = 'Chưa có quy trình gắp–đặt thật đã được xác minh vật lý.'
 

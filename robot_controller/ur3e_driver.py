@@ -5,7 +5,6 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 from threading import Lock
-from robot_controller.resource_manager import PhysicalTaskLock, try_work
 import numpy as np
 from robot_controller.pose_math import vec, angle
 from robot_controller.motion_settings import direct_config_status
@@ -34,9 +33,8 @@ def dashboard(ip, command):
 
 
 class UR3eDriver:
-    def __init__(self, root, *, task_lock=None):
+    def __init__(self, root):
         self.root = Path(root)
-        self.task_lock = PhysicalTaskLock() if task_lock is None else task_lock
         self._control_lock = Lock()
 
     @property
@@ -57,9 +55,10 @@ class UR3eDriver:
 
     @contextmanager
     def control(self,ip):
-        if self.busy:
+        """Local controller access; callers in the workcell must coordinate physical tasks."""
+        if not self._control_lock.acquire(blocking=False):
             raise RuntimeError('BUSY: UR3e control operation already running')
-        with try_work(self.task_lock), try_work(self._control_lock, 'BUSY: UR3e control operation already running'):
+        try:
             if dashboard(ip,'is in remote control').lower()!='true' or not dashboard(ip,'programState').upper().startswith('STOPPED'):
                 raise RuntimeError('Require Remote Control and no other running program/client')
             from rtde_control import RTDEControlInterface
@@ -68,6 +67,8 @@ class UR3eDriver:
             finally:
                 try: ctl.stopScript()
                 finally: ctl.disconnect()
+        finally:
+            self._control_lock.release()
 
 
     @staticmethod
