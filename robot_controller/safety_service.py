@@ -6,14 +6,14 @@ from calibration_identity import digest
 
 class SafetyService:
     @staticmethod
-    def check_request(cancelled, confirmed, publishing):
+    def check_request(cancelled, confirmed):
         if cancelled(): raise RuntimeError('Task cancelled before start')
-        if not confirmed or publishing:
-            raise RuntimeError('Supervised cycle confirmation required; game publishing must be off')
+        if not confirmed:
+            raise RuntimeError('Supervised cycle confirmation required')
 
     @staticmethod
-    def admit(cancelled, confirmed, publishing, review_route):
-        SafetyService.check_request(cancelled, confirmed, publishing)
+    def admit(cancelled, confirmed, review_route):
+        SafetyService.check_request(cancelled, confirmed)
         if not callable(review_route):
             raise RuntimeError('A real reviewed-route operation is required; preview cannot execute')
 

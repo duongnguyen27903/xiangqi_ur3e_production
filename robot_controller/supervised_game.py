@@ -1,7 +1,6 @@
-"""Supervised game protocol bridge. Network messages never start motion.
+"""Game Server session bridge; no local per-move approval or physical executor.
 
-The current product cannot execute an unverified loaded route. The camera
-snapshot is game evidence, not a safety sensor or a replacement for verification.
+The current hardware game path is unavailable. Never promote camera evidence to motion permission.
 """
 from copy import deepcopy
 import json
@@ -10,9 +9,8 @@ import time
 from urllib.parse import urlparse
 
 import websocket
-from robot_controller.game_cycle import decode_move
 
-PROTOCOL = 'supervised-cycle-v1'
+PROTOCOL = 'game-server-cycle-v2'
 
 
 class FullBoardConsensus:
@@ -47,8 +45,7 @@ class FullBoardConsensus:
 
 
 class SupervisedGameBridge:
-    def __init__(self, url, cycle, consensus, reset_vision, *, invalidate_manual=None,
-                 status_provider):
+    def __init__(self, url, cycle, *, status_provider):
         parsed = urlparse(url)
         if parsed.scheme != 'ws' or parsed.hostname not in ('127.0.0.1','localhost','::1'):
             raise ValueError('Game hardware bridge requires local WebSocket')
@@ -56,12 +53,9 @@ class SupervisedGameBridge:
         if not callable(status_provider):
             raise TypeError('System status provider required')
         self.status_provider = status_provider
-        self.consensus, self.reset_vision = consensus, reset_vision
-        self.invalidate_manual = invalidate_manual
         self.lock = threading.RLock()
         self.ws = None
         self.state = None
-        self.pending = None
         self._armed = False
         self._active = False
         self.cancel = threading.Event()
@@ -83,7 +77,6 @@ class SupervisedGameBridge:
     def _revoke_locked(self):
         # Call with bridge.lock. Revocation never waits on task_lock.
         self.cancel.set()
-        self.pending = None
         self._armed = False
 
     def start(self):
@@ -115,8 +108,13 @@ class SupervisedGameBridge:
         with self.lock:
             if self.active or self.ws is None or serial != self.serial:
                 return
+            # This bridge has no integrated physical game executor.
+            report = dict(report)
+            report['ready'] = False
+            report['reasons'] = list(dict.fromkeys([*report.get('reasons', []), 'Chưa tích hợp bộ thực thi game thật.']))
+            report['capabilities'] = dict(report.get('capabilities', {}), pick_place=False)
             self.send({'type':'ROBOT_READY', 'protocol':PROTOCOL, 'armed':self.armed,
-                       'backend':'supervised HardwareCycle', **report})
+                       'backend':'game server / execution unavailable', **report})
 
 
     def _open(self, ws):
@@ -148,7 +146,7 @@ class SupervisedGameBridge:
                     if self.ws is not ws: return
                     self.state = data
             elif kind == 'ARM_ROBOT_CONTROLLER':
-                # ARM permits future game tasks, not idle-device reservation.
+                # ARM is session-level authorization, never per-move approval.
                 # Never queue ARM behind a long operation on the WS thread.
                 if not self.cycle.task_lock.acquire(blocking=False):
                     with self.lock:
@@ -163,12 +161,9 @@ class SupervisedGameBridge:
                     with self.lock:
                         if self.ws is not ws:
                             return
-                        if reasons or self.active or self.pending is not None:
-                            self.send({'type':'ROBOT_ARM_FAILED','message':'; '.join(reasons) or 'Bridge busy'})
-                        else:
-                            self._armed = True
-                            self.cancel.clear()
-                            self.send({'type':'ROBOT_ARMED','armed':True})
+                        reasons = list(reasons)
+                        reasons.append('Chưa tích hợp bộ thực thi game thật.')
+                        self.send({'type':'ROBOT_ARM_FAILED','message':'; '.join(dict.fromkeys(reasons))})
                 finally:
                     self.cycle.task_lock.release()
             elif kind in ('DISARM_ROBOT_CONTROLLER','STOP_ROBOT_MOTION'):
@@ -180,13 +175,10 @@ class SupervisedGameBridge:
             elif kind == 'ROBOT_EXECUTE_MOVE':
                 with self.lock:
                     if self.ws is not ws: return
-                    if not self.armed or self.active or self.pending is not None or self.cancel.is_set():
-                        self.send({'type':'ROBOT_EXECUTION_FAILED','taskId':data.get('taskId'),'status':'FAILED','message':'Bridge chưa ARM hoặc đang bận.'})
-                    else:
-                        self.pending = deepcopy(data)
-                        self.pending['_received_ms'] = int(time.time()*1000)
-                        self.last = 'Chờ xác nhận cục bộ đúng mã task.'
-                        self.send({'type':'ROBOT_STATUS','taskId':data.get('taskId'),'phase':'AWAITING_LOCAL_CONFIRMATION','message':self.last})
+                    # No queued task, local button, automatic motion, or fake completion.
+                    self.send({'type':'ROBOT_EXECUTION_FAILED','taskId':data.get('taskId'),
+                               'revision':data.get('revision'),'status':'FAILED',
+                               'message':'Chưa tích hợp bộ thực thi game thật; không phát lệnh thiết bị.'})
         except Exception as exc:
             with self.lock:
                 if self.ws is ws:
@@ -204,93 +196,6 @@ class SupervisedGameBridge:
             self.halt.wait(2)
 
     def reserved(self):
-        """Pending or active game task, never an idle armed match."""
+        """Session-level exclusion while an authorized hardware match is active."""
         with self.lock:
-            return self.active or self.pending is not None
-
-    def describe(self):
-        with self.lock:
-            p = deepcopy(self.pending)
-            if not p: return self.last, {}
-            src, dst = p.get('from',{}), p.get('to',{})
-            def cell(pos): return f"{chr(65+pos['r'])}{pos['c']}"
-            note = f"Task {p['taskId']} | {cell(src)} → {cell(dst)} | {p['piece']}"
-            if p.get('capturedPiece'):
-                note += ' | Ăn quân hỗ trợ: khi robot ở Home, lấy riêng quân bị ăn khỏi ô đích; không di chuyển quân nguồn.'
-            return note, {k:v for k,v in p.items() if not k.startswith('_')}
-
-    def execute(self, task_id, confirmed, publishing):
-        """Explicit local user action; a task cannot be replayed or self-start."""
-        if not confirmed or not publishing:
-            return 'Cần bật gửi game để có camera và xác nhận giám sát.', {}, False, ''
-        if not self.cycle.task_lock.acquire(blocking=False):
-            return 'BUSY: tác vụ phối hợp đang chạy; chưa thực thi yêu cầu, hãy gọi lại sau.', {'busy': True}, False, ''
-        try:
-            with self.lock:
-                p = deepcopy(self.pending)
-                state = deepcopy(self.state or {})
-                if not p or p.get('taskId') != str(task_id).strip() or not self.armed or self.active or self.cancel.is_set():
-                    return 'Task không còn hợp lệ hoặc mã không khớp.', {}, False, ''
-                if (state.get('executionMode') != 'hardware' or state.get('gameStatus') != 'ROBOT_MOVING' or
-                    state.get('revision') != p.get('revision') or state.get('board') != p.get('beforeBoard') or
-                    state.get('currentTurn') != p.get('robotSide')):
-                    return 'Server state chưa khớp task; cập nhật rồi kiểm tra lại.', {}, False, ''
-            reasons = self.blockers()
-            if reasons: return '; '.join(reasons), {}, False, ''
-            try:
-                pre = deepcopy(p['beforeBoard'])
-                cmd = deepcopy(p)
-                if p.get('capturedPiece') is not None:
-                    if p.get('operation') != 'CAPTURE_AND_MOVE': raise ValueError('Capture operation mismatch')
-                    r,c = p['to']['r'],p['to']['c']
-                    if pre[r][c] != p['capturedPiece'] or not p['capturedPiece'].startswith(p['humanSide']+'_'):
-                        raise ValueError('Captured piece mismatch')
-                    pre[r][c] = None
-                    cmd.update(operation='PICK_AND_PLACE',capturedPiece=None)
-                src,dst = decode_move(cmd,pre,state['revision'])
-                observed,stamp = self.consensus.fresh()
-                if observed != pre or stamp <= p['_received_ms']:
-                    return 'Chờ camera mới đủ 90 ô khớp bàn trước gắp (nếu ăn quân, chỉ lấy quân bị ăn).', {}, False, ''
-            except Exception as exc:
-                return str(exc), {}, False, ''
-            with self.lock:
-                if not self.armed or self.cancel.is_set() or not self.pending or self.pending['taskId'] != p['taskId']:
-                    return 'Task đã bị hủy.', {}, False, ''
-                if self._active:
-                    return 'Task đang chạy.', {}, False, ''
-                self._active = True
-                self.pending = None; serial = self.serial
-            report = {}
-            try:
-                if self.invalidate_manual is not None:
-                    self.invalidate_manual()
-                self.reset_vision()  # no buffered game evidence during a cycle
-                with self.lock:
-                    if serial != self.serial or self.cancel.is_set() or not self.send({'type':'ROBOT_STATUS','taskId':p['taskId'],'phase':'EXECUTING','message':'Đang thực hiện chu trình thật có giám sát.'}):
-                        raise RuntimeError('Game session cancelled before cycle start')
-                report = self.cycle.run(src,dst,confirmed=True,publishing=False,cancelled=self.cancel.is_set)
-                ok = (report.get('status') == 'complete' and report.get('completed') is True and report.get('home_reached') is True and not self.cancel.is_set())
-                with self.lock:
-                    if serial == self.serial:
-                        self.send({'type':'ROBOT_EXECUTION_DONE' if ok else 'ROBOT_EXECUTION_FAILED','taskId':p['taskId'],'revision':p['revision'],'status':'SUCCESS' if ok else 'FAILED','cycleCompleted':ok,'homeReached':report.get('home_reached') is True,'cycleId':report.get('cycle_id'),'message':report.get('error','')})
-                self.last = 'Chu trình hoàn tất; chờ ảnh mới xác minh.' if ok else 'Chu trình lỗi/bị chặn; không tự chạy lại.'
-            except Exception as exc:
-                self.last = str(exc)
-                with self.lock:
-                    if serial == self.serial: self.send({'type':'ROBOT_EXECUTION_FAILED','taskId':p['taskId'],'status':'FAILED','message':str(exc)})
-            finally:
-                try:
-                    self.reset_vision()
-                except Exception as exc:
-                    with self.lock:
-                        self.last = 'Lỗi reset camera: ' + str(exc)
-                        self._revoke_locked()
-                finally:
-                    with self.lock:
-                        self._active = False
-                        if self.cancel.is_set() and serial == self.serial:
-                            # ACK means session permission revoked, not certified safety.
-                            self.send({'type':'ROBOT_DISARMED','armed':False,'message':'Chu trình đã trả về; kiểm tra trạng thái thực tế.'})
-            return self.last, report, False, ''
-        finally:
-            self.cycle.task_lock.release()
+            return self.armed or self.active

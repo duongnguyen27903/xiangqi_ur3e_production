@@ -128,7 +128,7 @@ function renderBoard() {
       ? `Hardware: bạn di chuyển quân ${sideName(humanSide)}; robot được phân công phe ${sideName(robotSide)}.`
       : state.gameStatus === 'WAITING_FOR_PICK_PLACE_CAPABILITY'
         ? `Đến lượt ${sideName(robotSide)} nhưng chu trình gắp đặt chưa đủ điều kiện nghiệm thu.`
-        : `Xem task tại Workbench :7860; chỉ chạy sau xác nhận cục bộ và kiểm tra tuyến.`;
+        : `Game Server đang điều phối lượt robot; theo dõi trạng thái tại đây.`;
   }
   els.revision.textContent = state.revision;
   els.positionSource.textContent = state.positionSource === 'CAMERA' ? 'Camera hiện tại' : 'Thế chuẩn';
@@ -141,7 +141,7 @@ function renderBoard() {
   els.arm.classList.toggle('hidden', state.executionMode !== 'hardware');
   els.arm.textContent = state.robotDisarmPending ? 'ĐANG DISARM…' : state.hardwareArmed ? 'DISARM ROBOT' : state.robotArmPending ? 'ĐANG ARM…' : 'ARM ROBOT';
   els.arm.disabled = state.robotArmPending || state.robotDisarmPending || state.gameStatus === 'ROBOT_MOVING' || state.gameStatus === 'VERIFYING' || (!state.hardwareArmed && !state.robotClientReady);
-  els.arm.title = state.hardwareArmed ? 'Hủy ARM khi robot không chạy task' : state.robotClientReady ? 'Cấp quyền game có giám sát; mỗi task vẫn cần xác nhận cục bộ' : (state.robotHealth?.reasons || ['Robot RTDE chưa READY']).join(' · ');
+  els.arm.title = state.hardwareArmed ? 'Kết thúc quyền điều phối khi robot không chạy task' : state.robotClientReady ? 'Bắt đầu phiên điều phối Game Server' : (state.robotHealth?.reasons || ['Robot RTDE chưa READY']).join(' · ');
   $('stopTaskBtn').classList.toggle('hidden', state.executionMode !== 'hardware' || !['ROBOT_MOVING','VERIFYING'].includes(state.gameStatus));
   $('recoverTaskBtn').classList.toggle('hidden', state.executionMode !== 'hardware' || state.gameStatus !== 'ERROR' || state.hardwareArmed || state.robotDisarmPending);
   els.arm.classList.toggle('btn-danger', !state.hardwareArmed);

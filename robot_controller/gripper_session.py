@@ -286,7 +286,7 @@ class GripperSession:
         finally:
             self.lock.release()
 
-    def move(self, target, *, task_preflight, confirmed, speed=None, force=None, publishing=False, cancelled=lambda: False, expected_config=...):
+    def move(self, target, *, task_preflight, confirmed, speed=None, force=None, cancelled=lambda: False, expected_config=...):
         # Reject busy entry before inspecting or sending a command; never queue.
         with self._operation():
             if expected_config is not ... and self.config != expected_config:
@@ -295,8 +295,8 @@ class GripperSession:
                 raise RuntimeError('Command cancelled before start')
             g = self._require()
             hardware = self.config[0] == 'hardware'
-            if hardware and (not confirmed or publishing):
-                raise RuntimeError('Tắt gửi game và xác nhận vùng kẹp thông thoáng, robot đứng yên.')
+            if hardware and not confirmed:
+                raise RuntimeError('Xác nhận vùng kẹp thông thoáng, robot đứng yên.')
             info = g.inspect()
             if not info['verified'] or not info['normal_mode'] or not info['status']['ready']:
                 raise RuntimeError('Tay gắp chưa sẵn sàng; kiểm tra trạng thái/lỗi trước khi thử.')

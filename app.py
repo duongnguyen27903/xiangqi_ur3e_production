@@ -303,9 +303,7 @@ def read_admission_status():
 
 system_status = SystemStatus(robot_driver.connection_status,
                              gripper.connection_status, read_admission_status)
-game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, full_consensus, reset_game_vision,
-                                   invalidate_manual=invalidate_manual_plans,
-                                   status_provider=system_status.collect)
+game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, status_provider=system_status.collect)
 
 
 
@@ -374,7 +372,7 @@ def commit_game_frame(frame, board, received_ms, received_monotonic, enabled):
         return True
 
 
-def detect_frame(frame, publish_game=False):
+def detect_frame(frame):
     observation = vision_service.observe(frame)
     # Raw acquisition and diagnostic inference are independent of physical tasks.
     if not vision_lock.acquire(blocking=False):
@@ -386,12 +384,12 @@ def detect_frame(frame, publish_game=False):
             with task_lock.observation(stamp) as epoch:
                 if epoch is not None: reset_game_vision()
             return frame, None, [], "<p>Ảnh cũ; bỏ qua.</p>", vision_service.status(), publisher.status_text()
-        return _detect_frame(frame, publish_game, received_ms, received_monotonic=stamp)
+        return _detect_frame(frame, received_ms, received_monotonic=stamp)
     finally:
         vision_lock.release()
 
 
-def _detect_frame(frame, publish_game, received_ms=None, *, received_monotonic=None):
+def _detect_frame(frame, received_ms=None, *, received_monotonic=None):
     received_ms = received_ms or int(time.time()*1000)
     received_monotonic = time.monotonic() if received_monotonic is None else received_monotonic
     if frame is None:
@@ -472,7 +470,6 @@ def _detect_frame(frame, publish_game, received_ms=None, *, received_monotonic=N
                          if resolution_changed else "PREVIEW ONLY / Chua khoa 4 goc; co the khoa ngay")
         # Do not publish from a changing or unverified registration. A low-score
         # frame or excessive drift may keep a frozen preview, never unlock it.
-        publish_game = bool(publish_game and lock_ok)
         rectified_preview, _, _ = extract_chessboard(frame, used_corners)
         overlay = frame.copy()
         grid_color = (40,230,90) if lock_ok else (255,175,40)
@@ -494,11 +491,10 @@ def _detect_frame(frame, publish_game, received_ms=None, *, received_monotonic=N
         rectified_img, labels_text, scores = detector.extract_chessboard_and_classifier_layout(frame,used_corners)
         labels, board = parse_detector_output(labels_text)
         frame_known_cells = sum(1 for row in board for cell in row if cell != "UNKNOWN")
-        publish_game = bool(publish_game and 0 <= int(time.time()*1000)-received_ms <= 5000)
-        publish_game = commit_game_frame(frame, board, received_ms, received_monotonic, publish_game)
+        snapshot_eligible = commit_game_frame(frame, board, received_ms, received_monotonic, lock_ok)
         table = [[LABEL_TO_CHINESE.get(ch, ch) for ch in row] for row in labels]
         elapsed = time.perf_counter()-started
-        timing=f"{lock_note} | Nguon khoa: {fixed.data.get('corner_source','cu') if has_lock and not resolution_changed else 'ONNX xem truoc'} | {w}x{h} px | {frame_known_cells}/90 | {elapsed:.2f}s | Game publish: {publish_game}"
+        timing=f"{lock_note} | Nguon khoa: {fixed.data.get('corner_source','cu') if has_lock and not resolution_changed else 'ONNX xem truoc'} | {w}x{h} px | {frame_known_cells}/90 | {elapsed:.2f}s | Game snapshot eligible: {snapshot_eligible}"
         html=board_html(labels)
         if not lock_ok:
             html='<p style="color:#a65b00;font-weight:bold">Chỉ xem trước: chưa khóa góc hoặc kiểm tra góc hiện tại không đạt; không gửi game, không xuất tọa độ Base. Nếu đã khóa và ghép Base, vẫn có thể thử robot theo lưới đã lưu khi camera bị che.</p>'+html
@@ -531,7 +527,7 @@ def after_lock():
 def lock_board():
     with task_lock, vision_lock:
         try:
-            if game_bridge.reserved(): raise ValueError('Game có tác vụ đang chờ hoặc đang chạy; chưa thể khóa lại camera.')
+            if game_bridge.reserved(): raise ValueError('Trận đấu đang giữ quyền điều phối thiết bị; chưa thể khóa lại camera.')
             fixed.freeze(True)
             return after_lock()
         except Exception as e: return str(e),fixed.report()
@@ -574,7 +570,7 @@ def record_board_pixel(cell,u,v,confirmed):
 def record_top(cell,u,v,confirmed):
     with task_lock, vision_lock:
         try:
-            if game_bridge.reserved(): raise ValueError('Game có tác vụ đang chờ hoặc đang chạy; chưa thể đổi hiệu chuẩn.')
+            if game_bridge.reserved(): raise ValueError('Trận đấu đang giữ quyền điều phối thiết bị; chưa thể đổi hiệu chuẩn.')
             fixed.record_top(cell,(u,v),confirmed)
             reset_game_vision()
             details=fixed.report()
@@ -707,7 +703,7 @@ def registration_status():
 def bind_reference(a0, confirmed):
     with task_lock, vision_lock:
         try:
-            if game_bridge.reserved(): raise ValueError('Game có tác vụ đang chờ hoặc đang chạy; chưa thể ghép tọa độ.')
+            if game_bridge.reserved(): raise ValueError('Trận đấu đang giữ quyền điều phối thiết bị; chưa thể ghép tọa độ.')
             d,files=registration.bind(a0,confirmed)
             reset_game_vision()
             return "Đã ghép và lưu 90 giao điểm. Không cần đo lại pose.", {k:v for k,v in d.items() if k not in ('cells','measured_poses_mm_rad')},files
@@ -764,17 +760,17 @@ def corner_output(result):
     return corner_summary(result),result,route,corner_frame(route,0),0,False,result.get('plan_id'),gr.update(interactive=bool(result.get('plan_id'))),gr.update(visible=False)
 
 
-def corner_plan(p,z,speed,joint_speed,publishing):
+def corner_plan(p,z,speed,joint_speed):
     with _try_work(task_lock, ROUTE_CONFLICT):
         board_test.clear();corner_test.clear();hover.last_reached=None
-        result={'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi lập tuyến.'} if publishing or game_bridge.reserved() else corner_test.plan(p,z,speed,joint_speed=joint_speed)
+        result={'error':'Trận đấu đang giữ quyền điều phối thiết bị.'} if game_bridge.reserved() else corner_test.plan(p,z,speed,joint_speed=joint_speed)
         return corner_output(result)
 
 
-def corner_execute(token,ok,publishing):
+def corner_execute(token,ok):
     with _try_work(task_lock, ROUTE_CONFLICT):
-        if publishing or game_bridge.reserved():
-            corner_test.clear();result={'error':'Tắt gửi trạng thái vào game, đợi tác vụ game kết thúc và lập tuyến mới.'}
+        if game_bridge.reserved():
+            corner_test.clear();result={'error':'Trận đấu đang giữ quyền điều phối thiết bị; lập tuyến mới sau khi kết thúc phiên.'}
         elif not corner_test.can_review(token) or not ok:
             result=corner_test.execute_reviewed(token,False)
         else:
@@ -868,25 +864,25 @@ def grid_plan_output(result):
     return grid_summary(result),result,route,grid_route_frame(route,0),0,False,gr.update(visible=False),token,gr.update(interactive=bool(token))
 
 
-def grid_run(cell,z,speed,joint_speed,publishing,home=False):
+def grid_run(cell,z,speed,joint_speed,home=False):
     with _try_work(task_lock, ROUTE_CONFLICT):
         hover.last_reached=None
         corner_test.clear()
         board_test.clear()
-        if publishing or game_bridge.reserved(): result={'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi lập tuyến.'}
+        if game_bridge.reserved(): result={'error':'Trận đấu đang giữ quyền điều phối thiết bị.'}
         else: result=board_test.plan(cell,z,speed,home=home,joint_speed=joint_speed)
         return grid_plan_output(result)
 
 
-def grid_home(cell,z,speed,joint_speed,publishing): return grid_run(cell,z,speed,joint_speed,publishing,True)
+def grid_home(cell,z,speed,joint_speed): return grid_run(cell,z,speed,joint_speed,True)
 
 
-def grid_cycle(cell,dest,z,speed,joint_speed,publishing):
+def grid_cycle(cell,dest,z,speed,joint_speed):
     with _try_work(task_lock, ROUTE_CONFLICT):
         hover.last_reached=None
         corner_test.clear()
         board_test.clear()
-        if publishing or game_bridge.reserved(): result={'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi lập tuyến.'}
+        if game_bridge.reserved(): result={'error':'Trận đấu đang giữ quyền điều phối thiết bị.'}
         else: result=board_test.plan(cell,z,speed,destination=dest,joint_speed=joint_speed)
         return grid_plan_output(result)
 
@@ -895,10 +891,10 @@ def empty_tool_result(token,exc):
     return {'stage':'empty_tool_feedback','error':str(exc),'plan_id':token,'reached':False,'motion_command_attempted':False,'motion_accepted':False}
 
 
-def grid_execute(token,ok,publishing):
+def grid_execute(token,ok):
     with _try_work(task_lock, ROUTE_CONFLICT):
-        if publishing or game_bridge.reserved():
-            board_test.clear(); result={'error':'Tắt gửi trạng thái vào game, đợi tác vụ game kết thúc và lập tuyến mới.','reached':False,'motion_command_attempted':False}
+        if game_bridge.reserved():
+            board_test.clear(); result={'error':'Trận đấu đang giữ quyền điều phối thiết bị; lập tuyến mới sau khi kết thúc phiên.','reached':False,'motion_command_attempted':False}
         elif not board_test.can_review(token) or not ok:
             result=board_test.execute_reviewed(token,False)
         else:
@@ -943,9 +939,9 @@ def reach_view(height,cell):
         except Exception as e: return "",{}, {'error':str(e)},[]
 
 
-def reach_scan(height,cell,publishing,progress=gr.Progress()):
+def reach_scan(height,cell,progress=gr.Progress()):
     with _try_work(task_lock, ROUTE_CONFLICT):
-        if publishing or game_bridge.reserved(): return "",{}, {'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi khảo sát.'},[]
+        if game_bridge.reserved(): return "",{}, {'error':'Trận đấu đang giữ quyền điều phối thiết bị.'},[]
         try:
             data=reachability.run(lambda n,total:progress(n/total,desc=f"Đang truy vấn {n}/{total} pose (không chuyển động)"))
             table,detail=reachability.render(data,height,cell)
@@ -1017,7 +1013,7 @@ def grip_action(action,*args):
         # Simulation, read-only connection and absent-session shutdown do not.
         with (_try_work(task_lock, ROUTE_CONFLICT) if physical_action else nullcontext()):
             if physical_action and game_bridge.reserved():
-                raise RuntimeError('Game có tác vụ đang chờ hoặc đang chạy; không chen lệnh tay gắp thủ công.')
+                raise RuntimeError('Trận đấu đang giữ quyền điều phối thiết bị; không chen lệnh tay gắp thủ công.')
             if action=='connect':
                 info=gripper.connect(*args)
             elif action=='read':
@@ -1029,13 +1025,13 @@ def grip_action(action,*args):
                 info=gripper.disconnect(*args,task_preflight=robot_driver.require_stationary,
                                         expected_config=session_config)
             elif action=='move':
-                target,confirmed,override_speed,speed,override_force,force,publishing,mode,port,slave,baud=args
+                target,confirmed,override_speed,speed,override_force,force,mode,port,slave,baud=args
                 if session_config != (mode,str(port).strip(),slave,baud):
                     raise RuntimeError('Cấu hình trên giao diện khác phiên đã kết nối. Đọc trạng thái hoặc ngắt phiên rồi kết nối lại.')
                 if physical_action:
                     board_test.clear();corner_test.clear();hover.last_reached=None
                     plan_invalidated = True
-                info=gripper.move(target,task_preflight=robot_driver.require_stationary,confirmed=confirmed,speed=speed if override_speed else None,force=force if override_force else None,publishing=publishing,expected_config=session_config)
+                info=gripper.move(target,task_preflight=robot_driver.require_stationary,confirmed=confirmed,speed=speed if override_speed else None,force=force if override_force else None,expected_config=session_config)
                 evidence=feedback_after_move(pick_place,info,target)
                 if evidence is not None:info['grasp_evidence']=evidence
             else: raise ValueError('Unknown gripper action')
@@ -1077,9 +1073,6 @@ def initial_gripper_status():
     return note, None, '--', {'session': session}
 
 
-def read_connection_diagnostics():
-    report = system_status.collect()
-    return report if report is not None else {'busy': True, 'note': 'Thiết bị đang bận; không đọc trạng thái chồng lên tác vụ.'}
 
 
 def grasp_summary(data):
@@ -1101,21 +1094,21 @@ def read_grasp():
         return grasp_summary(data),{**data, 'profile_status':status}
 
 
-def teach_grasp(role,cell,op,cl,ok,publishing):
+def teach_grasp(role,cell,op,cl,ok):
     with task_lock, vision_lock:
         board_test.clear();corner_test.clear()
         try:
-            if publishing or game_bridge.reserved():raise ValueError('Tắt gửi game và đợi tác vụ game kết thúc trước khi ghi mẫu.')
+            if game_bridge.reserved():raise ValueError('Trận đấu đang giữ quyền điều phối thiết bị.')
             data=pick_place.teach(role,cell,op,cl,ok)
         except Exception as e:data={'error':str(e)}
         return grasp_summary(data),data,False
 
 
-def reuse_saved_grasp(confirmed,publishing):
+def reuse_saved_grasp(confirmed):
     with task_lock, vision_lock:
         try:
-            if publishing or game_bridge.reserved():
-                raise ValueError('Tắt gửi game và đợi tác vụ game kết thúc trước khi liên kết lại hồ sơ.')
+            if game_bridge.reserved():
+                raise ValueError('Trận đấu đang giữ quyền điều phối thiết bị.')
             hardware_cycle.discard_prepared()
             data=pick_place.reuse_saved(confirmed=confirmed)
             return '**Hồ sơ đã lưu hợp lệ với hiệu chuẩn hiện tại. Không dạy lại, không gửi lệnh.**\n\n'+grasp_summary(data),data,False
@@ -1144,13 +1137,13 @@ def clear_manual_cycle():
     return 'Chưa thực hiện chu trình.', {}
 
 
-def execute_manual_cycle(src,dst,confirmed,publishing):
+def execute_manual_cycle(src,dst,confirmed):
     with _try_work(task_lock, ROUTE_CONFLICT):
         try:
             if game_bridge.reserved():
-                raise RuntimeError('Game có tác vụ đang chờ hoặc đang chạy; không chen chu trình thủ công.')
+                raise RuntimeError('Trận đấu đang giữ quyền điều phối thiết bị; không chen chu trình thủ công.')
             invalidate_manual_plans()
-            result=hardware_cycle.execute_manual(src,dst,confirmed=confirmed,publishing=publishing)
+            result=hardware_cycle.execute_manual(src,dst,confirmed=confirmed)
             if result.get('completed') is True:
                 return f'**Hoàn thành {src} → {dst}. Robot đã về Home.**', result
             msg='**Chu trình chưa hoàn thành:** '+str(result.get('error',result.get('status')))
@@ -1161,10 +1154,10 @@ def execute_manual_cycle(src,dst,confirmed,publishing):
             return '**Lỗi chu trình:** '+str(exc), {'status':'error','error':str(exc),'completed':False}
 
 
-def preview_precision(cell,z,opening,diameter,use_snapshot,publishing):
+def preview_precision(cell,z,opening,diameter,use_snapshot):
     with _try_work(task_lock, ROUTE_CONFLICT):
         board_test.clear();corner_test.clear()
-        if publishing or game_bridge.reserved():return "Tắt gửi game và đợi tác vụ game kết thúc trước khi xem trước.",{}
+        if game_bridge.reserved():return "Trận đấu đang giữ quyền điều phối thiết bị.",{}
         try:
             gripper.require_empty_idle_feedback()
         except Exception as exc:
@@ -1182,21 +1175,21 @@ def preview_precision(cell,z,opening,diameter,use_snapshot,publishing):
 def preview_fixed_cycle(src, dst):
     try:
         with _try_work(task_lock, ROUTE_CONFLICT):
-            if game_bridge.reserved(): raise RuntimeError('Game đang có tác vụ; chưa lập tuyến.')
+            if game_bridge.reserved(): raise RuntimeError('Trận đấu đang giữ quyền điều phối thiết bị; chưa lập tuyến.')
             report = fixed_cycle.preview(src, dst)
         return '**Đã lập tuyến native; không gửi lệnh chuyển động.**', report
     except Exception as exc:
         return '**Lỗi lập tuyến:** '+str(exc), {'error':str(exc),'motion_authorized':False}
 
 
-def execute_fixed_cycle(src, dst, op, cl, hold, release,confirmed, publishing):
+def execute_fixed_cycle(src, dst, op, cl, hold, release,confirmed):
     try:
         # Existing physical admission protects the other independently callable
         # app controls; the new cycle itself does not use this lock or game.
         with _try_work(task_lock, ROUTE_CONFLICT):
-            if game_bridge.reserved(): raise RuntimeError('Game đang có tác vụ; không chen chu trình thủ công.')
+            if game_bridge.reserved(): raise RuntimeError('Trận đấu đang giữ quyền điều phối thiết bị; không chen chu trình thủ công.')
             invalidate_manual_plans()
-            result = fixed_cycle.execute(src,dst,confirmed=confirmed,publishing=publishing,
+            result = fixed_cycle.execute(src,dst,confirmed=confirmed,
                                          params=dict(open_mm=op,close_mm=cl,hold_mm=hold,release_mm=release))
         if result.get('completed') is True:
             return f'**Hoàn thành {src} → {dst}; đã về Home.**', result
@@ -1242,7 +1235,7 @@ NAV_ITEMS = [("01 Camera", "camera"), ("02 Hiệu chuẩn", "calibration"),
 
 with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_STYLE) as demo:
     with gr.Column(elem_id="dashboard-header"):
-        gr.Markdown("# XIANGQI · UR3e  /  V7.27\nĐiều khiển cục bộ · Một camera · Game có giám sát", elem_id="dashboard-brand")
+        gr.Markdown("# XIANGQI · UR3e  /  V7.27\nĐiều khiển cục bộ · Một camera · Game Server điều phối", elem_id="dashboard-brand")
         telemetry_summary=gr.Markdown("**RTDE:** Tắt theo dõi Z",elem_id="telemetry-summary")
         # Real native tab bar in its own header, independent from the camera and controls.
         nav_tabs = []
@@ -1255,15 +1248,6 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
         with gr.Column(scale=5,min_width=320,elem_id="dashboard-camera"):
             gr.Markdown("### Quan sát & trạng thái", elem_classes=["section-title"])
             camera_health_status=gr.Markdown("Chưa nhận ảnh camera.",elem_id="camera-health")
-            publish_game=gr.Checkbox(label="Gửi trạng thái vào game (tắt khi thử robot)",value=False)
-            with gr.Accordion("Game thật · xác nhận từng task (không tự chạy)", open=True):
-                game_note=gr.Markdown("Đợi Game Server gửi task. Cần route đã nghiệm thu.")
-                game_info=gr.JSON(label="Task hiện tại")
-                gr.Button("Đọc task đang chờ").click(game_bridge.describe,None,[game_note,game_info],api_name=False)
-                gr.Markdown("**Chẩn đoán độc lập: dữ liệu thiết bị và điều kiện thực thi (chỉ đọc)**")
-                connection_diagnostics=gr.JSON(label="RTDE / SUSGRIP / calibration / cycle status")
-                gr.Button("Đọc trạng thái chi tiết").click(read_connection_diagnostics,None,connection_diagnostics,api_name=False)
-                gr.Markdown("Chưa có quy trình gắp–đặt thật được xác minh; không mở chức năng thực thi.")
             with gr.Accordion("Robot · RTDE (Z, tốc độ · chỉ đọc)",open=False,elem_id="robot-telemetry"):
                 live_enabled=gr.Checkbox(value=False,label="Theo dõi Z và tốc độ thực qua RTDE (chỉ đọc)")
                 with gr.Row():
@@ -1356,9 +1340,9 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                             pjson=gr.JSON(label="Thông tin ánh xạ")
                             pfiles=gr.File(label="CSV + JSON",file_count="multiple")
                         houtputs=[hsummary,hresult,hroute,hview,hpercent,hdirect_ok,htoken,hexecute,pbtn]
-                        p_plan_event=hdirect.click(corner_plan,[pa0,hz,hspeed,hjs,publish_game],houtputs,queue=False)
-                        p_move_event=hexecute.click(corner_execute,[htoken,hdirect_ok,publish_game],[hsummary,hresult,hdirect_ok,htoken,hexecute,pbtn],queue=False)
-                        for component in (pa0,hz,hspeed,hjs,publish_game):component.input(reset_corner,None,houtputs)
+                        p_plan_event=hdirect.click(corner_plan,[pa0,hz,hspeed,hjs],houtputs,queue=False)
+                        p_move_event=hexecute.click(corner_execute,[htoken,hdirect_ok],[hsummary,hresult,hdirect_ok,htoken,hexecute,pbtn],queue=False)
+                        for component in (pa0,hz,hspeed,hjs):component.input(reset_corner,None,houtputs)
                         lock_event.then(reset_corner,None,houtputs)
                         bind_event=pbtn.click(confirm_hover,[pa0,hz],[pstatus,pjson,pfiles,pbtn])
                         gr.Button("Xuất bảng 90 điểm").click(export_reference,None,[pstatus,pjson,pfiles])
@@ -1400,12 +1384,12 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         demo.load(grid_progress,None,progress)
                         plan_outputs=[gsummary,gresult,groute,gview,gpercent,gok,gv,gtoken,gexecute]
                         execute_outputs=[gsummary,gresult,gok,gv,gtoken,gexecute]
-                        go.click(grid_run,[gcell,gz,gs,gjs,publish_game],plan_outputs,queue=False).success(reset_corner,None,houtputs)
-                        gh.click(grid_home,[gcell,gz,gs,gjs,publish_game],plan_outputs,queue=False).success(reset_corner,None,houtputs)
-                        gcycle.click(grid_cycle,[gcell,gdest,gz,gs,gjs,publish_game],plan_outputs,queue=False).success(reset_corner,None,houtputs)
-                        gexecute.click(grid_execute,[gtoken,gok,publish_game],execute_outputs,queue=False)
+                        go.click(grid_run,[gcell,gz,gs,gjs],plan_outputs,queue=False).success(reset_corner,None,houtputs)
+                        gh.click(grid_home,[gcell,gz,gs,gjs],plan_outputs,queue=False).success(reset_corner,None,houtputs)
+                        gcycle.click(grid_cycle,[gcell,gdest,gz,gs,gjs],plan_outputs,queue=False).success(reset_corner,None,houtputs)
+                        gexecute.click(grid_execute,[gtoken,gok],execute_outputs,queue=False)
                         gv.click(grid_verify,gcell,[progress,gv])
-                        for component in (gcell,gz,gs,gjs,gdest,publish_game): component.input(reset_grid,None,plan_outputs)
+                        for component in (gcell,gz,gs,gjs,gdest): component.input(reset_grid,None,plan_outputs)
                         lock_event.then(reset_grid,None,plan_outputs).then(grid_progress,None,progress)
                         bind_event.then(reset_grid,None,plan_outputs).then(grid_progress,None,progress).then(grid_preview,[gcell,gz],gtarget)
                         p_plan_event.then(reset_grid,None,plan_outputs)
@@ -1455,7 +1439,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         grip_read.click(lambda:grip_action('read'),None,grip_outputs,queue=False)
                         grip_disconnect.click(lambda x:grip_action('disconnect',x),grip_empty,grip_outputs,queue=False).success(lambda:False,None,grip_empty)
                         for btn,target in [(grip_open_btn,grip_open),(grip_close_btn,grip_close),(grip_go,grip_target)]:
-                            btn.click(grip_move_ui,[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,publish_game,grip_mode,grip_port,grip_id,grip_baud],grip_outputs+plan_outputs+houtputs,queue=False)
+                            btn.click(grip_move_ui,[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,grip_mode,grip_port,grip_id,grip_baud],grip_outputs+plan_outputs+houtputs,queue=False)
                 with gr.Tab("05 · Gắp đặt",id="pick"):
                     gr.Markdown("## 05 · Gắp đặt")
                     with gr.Accordion("0. Chẩn đoán Z thấp (không di chuyển)",open=False):
@@ -1471,8 +1455,8 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         precision_status=gr.Markdown("Chưa kiểm tra.")
                         with gr.Accordion("Chi tiết mô hình / IK",open=False):
                             precision_json=gr.JSON()
-                        precision_btn.click(preview_precision,[precision_cell,precision_z,precision_opening,precision_diameter,precision_camera,publish_game],[precision_status,precision_json],queue=False)
-                        for comp in (precision_cell,precision_z,precision_opening,precision_diameter,precision_camera,publish_game):
+                        precision_btn.click(preview_precision,[precision_cell,precision_z,precision_opening,precision_diameter,precision_camera],[precision_status,precision_json],queue=False)
+                        for comp in (precision_cell,precision_z,precision_opening,precision_diameter,precision_camera):
                             comp.change(lambda: ("Thông số thay đổi; kiểm tra lại.",{}),None,[precision_status,precision_json])
                     with gr.Accordion("1. Dạy pose gắp và đặt",open=False):
                         gr.Markdown("### 1. Dạy pose gắp và đặt\nDùng Pendant ở tốc độ thấp, kiểm tra vùng thao tác. Thử một quân đứng riêng; ghi TCP ở đúng vị trí kẹp giữ và đúng vị trí đã thả. Không tự hạ robot. Dùng mục Tay gắp để mở/đóng khi robot đứng yên. Có thể dạy cả hai mẫu ngay cùng một ô; không cần mang quân sang ô khác để lấy mẫu.")
@@ -1492,9 +1476,9 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         teach_summary=gr.Markdown("Chưa đọc mẫu.")
                         with gr.Accordion("Chi tiết mẫu hiệu chuẩn",open=False):
                             teach_json=gr.JSON()
-                        teach_event=teach_save.click(teach_grasp,[teach_role,teach_cell,teach_open,teach_close,teach_ok,publish_game],[teach_summary,teach_json,teach_ok])
+                        teach_event=teach_save.click(teach_grasp,[teach_role,teach_cell,teach_open,teach_close,teach_ok],[teach_summary,teach_json,teach_ok])
                         teach_read.click(read_grasp,None,[teach_summary,teach_json]).then(read_teach_defaults,None,[teach_open,teach_close])
-                        reuse_btn.click(reuse_saved_grasp,[reuse_ok,publish_game],[teach_summary,teach_json,reuse_ok]).then(read_teach_defaults,None,[teach_open,teach_close])
+                        reuse_btn.click(reuse_saved_grasp,[reuse_ok],[teach_summary,teach_json,reuse_ok]).then(read_teach_defaults,None,[teach_open,teach_close])
                         demo.load(read_grasp,None,[teach_summary,teach_json]).then(read_teach_defaults,None,[teach_open,teach_close])
                     with gr.Accordion("2. Gắp–đặt giữa hai ô",open=True):
                         gr.Markdown("Chọn nguồn và đích. Thực thi trực tiếp tuyến vật lý đã được nghiệm thu, không dùng tuyến xem trước. Vận hành có giám sát; nguồn có quân, đích trống, tay gắp rỗng và robot ở Home.")
@@ -1507,8 +1491,8 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         with gr.Accordion("Nhật ký chu trình",open=False):
                             pp_json=gr.JSON()
                         pp_outputs=[pp_status,pp_json]
-                        pp_event=pp_btn.click(execute_manual_cycle,[pp_src,pp_dst,pp_ok,publish_game],pp_outputs,api_name=False,queue=False)
-                        for comp in (pp_src,pp_dst,publish_game):
+                        pp_event=pp_btn.click(execute_manual_cycle,[pp_src,pp_dst,pp_ok],pp_outputs,api_name=False,queue=False)
+                        for comp in (pp_src,pp_dst):
                             comp.change(clear_manual_cycle,None,pp_outputs)
                     with gr.Accordion("3. Đọc phản hồi giữ/thả (không điều khiển)",open=False):
                         gr.Markdown('Dùng khi tay gắp thật đã dừng và đang kết nối độc lập. Đọc liên tiếp trạng thái tay gắp và TCP/góc khớp UR3e khi đứng yên, lưu log live_evidence. Không gửi lệnh; kết quả chỉ là dấu hiệu, không xác nhận quân đang được giữ.')
@@ -1537,7 +1521,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                             rnote=gr.Textbox(label="Ghi chú vật cản / tự va chạm đã quan sát (tùy chọn)",placeholder="Ví dụ: thân robot chạm tay gắp khi tiếp cận E8 từ ...")
                             rmark=gr.Button("Lưu cảnh báo tại điểm đang chọn")
                         rout=[rmap,rdetail,rsummary,rfiles]
-                        rscan.click(reach_scan,[rheight,rcell,publish_game],rout,queue=False)
+                        rscan.click(reach_scan,[rheight,rcell],rout,queue=False)
                         rmark.click(reach_mark,[rheight,rcell,rnote],rout)
                         for component in (rheight,rcell): component.change(reach_view,[rheight,rcell],rout)
                         demo.load(reach_view,[rheight,rcell],rout)
@@ -1595,12 +1579,12 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                     fixed_status=gr.Markdown("Chưa chạy.")
                     fixed_json=gr.JSON(label="Nhật ký chu trình mới")
                     fixed_preview.click(preview_fixed_cycle,[fixed_src,fixed_dst],[fixed_preview_status,fixed_preview_json],queue=False,api_name=False)
-                    fixed_run.click(execute_fixed_cycle,[fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release,fixed_ok,publish_game],[fixed_status,fixed_json],queue=False,api_name=False)
-                    for comp in (fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release,publish_game):
+                    fixed_run.click(execute_fixed_cycle,[fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release,fixed_ok],[fixed_status,fixed_json],queue=False,api_name=False)
+                    for comp in (fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release):
                         comp.change(lambda: (False,"Chưa lập tuyến.",{},"Chưa chạy.",{}),None,[fixed_ok,fixed_preview_status,fixed_preview_json,fixed_status,fixed_json],queue=False)
     for nav_tab, page_id in nav_tabs:
         nav_tab.select(nav_handler(page_id),None,pages,queue=False,show_progress="hidden",trigger_mode="always_last")
-    webcam.stream(fn=detect_frame,inputs=[webcam,publish_game],outputs=[keypoints_output,rectified_output,labels_output,board_output,timing_output,socket_output],stream_every=0.5,concurrency_limit=1)
+    webcam.stream(fn=detect_frame,inputs=[webcam],outputs=[keypoints_output,rectified_output,labels_output,board_output,timing_output,socket_output],stream_every=0.5,concurrency_limit=1)
 
 if __name__ == "__main__":
     gripper.connect_at_startup(gripper_settings, config_error=gripper_config_error)

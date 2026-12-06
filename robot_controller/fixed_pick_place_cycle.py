@@ -170,7 +170,7 @@ class FixedPickPlaceCycle:
             ok=(target==params['open_mm'] and code==0 and state=='NONE' and abs(pos-params['open_mm'])<=1 and abs(pos-params['release_mm'])<=1)
         if not ok: raise RuntimeError('Phản hồi giữ/thả không khớp; không phát bước tiếp theo.')
 
-    def execute(self, src, dst, *,confirmed, publishing=False, params, cancelled=lambda:False):
+    def execute(self, src, dst, *,confirmed, params, cancelled=lambda:False):
         """A new request does not depend on any previous preview or stored route.
 
         physical_assessor is the integrator's independent assessment interface.
@@ -185,7 +185,6 @@ class FixedPickPlaceCycle:
             try:
                 if cancelled(): raise RuntimeError('Đã hủy yêu cầu.')
                 
-                if publishing: raise RuntimeError('Tắt gửi trạng thái game khi chạy thủ công.')
                 
                 params=grip_parameters(**params)
                 flags=robot_config(self.registration.root)['safety']
@@ -213,7 +212,7 @@ class FixedPickPlaceCycle:
                 def grip(name,target,held):
                     guard(name);self._grip_read(config,baseline)
                     e={'action':name,'device':'GRIPPER','completed':False};log['events'].append(e);log['stage']=name;log['gripper_command_attempted']=True;save()
-                    self.gripper.move(target,task_preflight=self.arm.require_stationary,confirmed=confirmed,publishing=publishing,cancelled=cancelled,expected_config=config)
+                    self.gripper.move(target,task_preflight=self.arm.require_stationary,confirmed=confirmed,cancelled=cancelled,expected_config=config)
                     feedback,_=self._grip_read(config,baseline);e['feedback']=feedback;verify(name,held,feedback);e['completed']=True;save()
                 def arm(leg,held):
                     guard(leg.name);feedback,_=self._grip_read(config,baseline);verify(leg.name,held,feedback)
