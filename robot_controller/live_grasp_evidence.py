@@ -20,7 +20,7 @@ def capture(pick_place, gripper, driver, phase):
     if phase not in data.get('samples',{}):
         raise ValueError('Chưa có mẫu tương ứng.')
     ip=key['robot_ip']
-    gripper.stationary()
+    driver.require_stationary()
     with driver.receive(ip) as rr:
         p,q,_=motion.state(rr,True)
         feedback=gripper.inspect()

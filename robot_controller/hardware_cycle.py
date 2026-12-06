@@ -266,7 +266,7 @@ class PickPlaceService:
         def save():
             atomic_json(path, log)
 
-        with _try_work(self.task_lock), self.pp.grip.lock:
+        with _try_work(self.task_lock):
             try:
                 SafetyService.admit(cancelled, confirmed, publishing, review_route)
                 reg, key = self.pp.context()
@@ -285,7 +285,7 @@ class PickPlaceService:
                     raise RuntimeError('Verified hardware gripper connection required')
                 def device_check(info):
                     SafetyService.device_check(info, device)
-                device_check(grip.inspect())
+                device_check(grip.inspect(wait_for_io=True))
                 home = home_q(self.pp.reg.root)
                 ip = key['robot_ip']; tcp = pose_math.vec(key['expected_tcp_offset_m_rad'])
                 # A prepared native candidate is consumed once; independent review still required.
@@ -325,7 +325,7 @@ class PickPlaceService:
                     require_tcp_height(pose)
                     if not motion.at_home(q, home): raise RuntimeError('Cycle must start at reviewed Home')
                 # Keep the gripper session connected throughout; other app actions
-                # cannot interleave physical writes; this accepted cycle holds the local serial lock.
+                # cannot interleave physical writes; serial I/O is local to each read or move.
                 # Close the arm's RTDE control program between legs, allowing the
                 # existing stationary/STOPPED check to protect each gripper command.
                 log['status'] = 'running'
@@ -335,17 +335,17 @@ class PickPlaceService:
                 if hasattr(route, 'review_evidence'):
                     log['review_evidence'] = route.review_evidence
                 save()
-                verify('initial_empty', grip.inspect())
+                verify('initial_empty', grip.inspect(wait_for_io=True))
                 def grip_step(name, target, phase):
                     guard(name)
-                    device_check(grip.inspect())
+                    device_check(grip.inspect(wait_for_io=True))
                     if name == 'open_empty' and observations is not None:
                         self._scene_stamp(observations[1])
                     log['stage'] = name
                     event = {'action': name, 'target_mm': target, 'attempted': True, 'completed': False}
                     log['events'].append(event); log['gripper_command_attempted'] = True
                     save()
-                    info = grip.move(target, confirmed=confirmed, publishing=publishing, cancelled=cancelled)
+                    info = grip.move(target, task_preflight=self.pp.driver.require_stationary, confirmed=confirmed, publishing=publishing, cancelled=cancelled)
                     device_check(info)
                     result = classify(taught, info, phase)
                     event['feedback'] = info; event['classification'] = result
@@ -357,7 +357,7 @@ class PickPlaceService:
                     event['completed'] = True; save()
                 def arm_step(leg, held):
                     guard(leg.name)
-                    info = grip.inspect(); device_check(info)
+                    info = grip.inspect(wait_for_io=True); device_check(info)
                     phase = 'pick' if held else 'place'
                     expected = 'grasp_candidate' if held else 'release_candidate'
                     if classify(taught, info, phase)['classification'] != expected:
@@ -379,7 +379,7 @@ class PickPlaceService:
                                     pose_check=require_tcp_height,arrival_check=cycle_arrived)
                         event['actual_m_rad'] = actual.tolist(); event['actual_q_rad'] = q.tolist()
                         if leg.name == 'home_J': log['home_reached'] = motion.at_home(q, home)
-                        info = grip.inspect(); device_check(info)
+                        info = grip.inspect(wait_for_io=True); device_check(info)
                         if classify(taught, info, phase)['classification'] != expected:
                             raise RuntimeError('Gripper state changed during '+leg.name)
                         verify(leg.name, info)
@@ -396,7 +396,7 @@ class PickPlaceService:
                 grip_step('open_place', device['open_mm'], 'place')
                 for leg in legs[5:]: arm_step(leg, False)
                 if not log['home_reached']: raise RuntimeError('Home not confirmed')
-                guard('final'); verify('final_board', grip.inspect())
+                guard('final'); verify('final_board', grip.inspect(wait_for_io=True))
                 log.update(stage='complete', status='complete', completed=True)
             except Exception as exc:
                 log['error'] = str(exc)

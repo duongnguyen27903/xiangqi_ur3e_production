@@ -45,6 +45,14 @@ class UR3eDriver:
     def direct_config_status(self):
         return direct_config_status(self.root)
 
+    def require_stationary(self):
+        """Read-only UR3e state check used by tasks requiring stationary feedback."""
+        ip = self.direct_config_status()['robot_ip']
+        if not dashboard(ip, 'programState').upper().startswith('STOPPED'):
+            raise RuntimeError('Dừng chương trình UR3e trước khi thực hiện tác vụ yêu cầu đứng yên.')
+        with self.receive(ip) as rr:
+            state(rr, True)
+
     @contextmanager
     def receive(self,ip):
         from rtde_receive import RTDEReceiveInterface

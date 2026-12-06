@@ -29,8 +29,7 @@ class GripperState:
 class GripperSession:
     AUTO_CONNECT_INTERVAL_S = 3.0
 
-    def __init__(self, stationary, factory=GripperController):
-        self.stationary = stationary
+    def __init__(self, factory=GripperController):
         self.factory = factory
         self._state_lock = Lock()
         self._gripper_state = GripperState()
@@ -168,8 +167,10 @@ class GripperSession:
     def _report(self, info, limits=None, outcome=None):
         return {**info, 'connection':list(self.config), 'limits_mm':list(limits if limits is not None else self.driver.position_limits(info['offset_mm'])), 'outcome':outcome, 'grasp_verified':False}
 
-    def inspect(self):
-        with _try_work(self.lock, 'BUSY: SUSGRIP serial I/O'):
+    def inspect(self, *, wait_for_io=False):
+        # A synchronous task may wait for the current bounded serial read.
+        # Device commands remain nonwaiting; no motion is queued here.
+        with (self.lock if wait_for_io else _try_work(self.lock, 'BUSY: SUSGRIP serial I/O')):
             return self._report(self._require().inspect())
 
     def pause_auto_connect(self):
@@ -285,7 +286,7 @@ class GripperSession:
         finally:
             self.lock.release()
 
-    def move(self, target, *, confirmed, speed=None, force=None, publishing=False, cancelled=lambda: False):
+    def move(self, target, *, task_preflight, confirmed, speed=None, force=None, publishing=False, cancelled=lambda: False):
         # Reject busy entry before inspecting or sending a command; never queue.
         with self._operation():
             if cancelled():
@@ -301,7 +302,9 @@ class GripperSession:
             if hardware:
                 if self.uncertain:
                     raise RuntimeError('Lệnh trước chưa xác nhận; kiểm tra trực tiếp và đọc trạng thái trước khi ngắt phiên.')
-                self.stationary()
+                if not callable(task_preflight):
+                    raise RuntimeError('Physical task preflight required')
+                task_preflight()
             if cancelled():
                 raise RuntimeError('Command cancelled before write')
             try:
@@ -319,7 +322,7 @@ class GripperSession:
                 if hardware: self._mark_uncertain()
                 raise
 
-    def disconnect(self, confirmed_empty=False):
+    def disconnect(self, confirmed_empty=False, *, task_preflight):
         with self._operation():
             if self.driver is None and self.config is None and not self.uncertain and not self._state_snapshot().command_pending:
                 self.pause_auto_connect()
@@ -329,7 +332,9 @@ class GripperSession:
                 info = g.inspect()
                 if not confirmed_empty or not info['status']['ready']:
                     raise RuntimeError('Chỉ ngắt kết nối khi đã kiểm tra tay gắp rỗng, đứng yên và không lỗi.')
-                self.stationary()
+                if not callable(task_preflight):
+                    raise RuntimeError('Physical task preflight required')
+                task_preflight()
             try:
                 g.disconnect()
             except Exception:

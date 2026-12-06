@@ -147,7 +147,7 @@ class PickPlace:
         reg,key=self.context()
         if not self.grip.config or self.grip.config[0]!='hardware' or self.grip.uncertain:
             raise ValueError('Kết nối tay gắp thật, đọc trạng thái ổn định trước khi ghi mẫu.')
-        self.grip.stationary()
+        self.driver.require_stationary()
         info=self.grip.inspect()
         if not(info['verified'] and info['normal_mode'] and info['status']['ready']):
             raise ValueError('Tay gắp không sẵn sàng.')

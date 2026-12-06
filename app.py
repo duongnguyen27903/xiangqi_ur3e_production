@@ -114,14 +114,7 @@ corner_test = AdaptiveCornerTest(registration,hover)
 live_telemetry=LiveTelemetry()
 atexit.register(live_telemetry.close)
 
-def check_arm_stationary():
-    ip=robot_driver.direct_config_status()['robot_ip']
-    if not arm_motion.dashboard(ip,'programState').upper().startswith('STOPPED'):
-        raise RuntimeError('Dừng chương trình UR3e trước khi thử tay gắp.')
-    with robot_driver.receive(ip) as rr:
-        arm_motion.state(rr,True)
-
-gripper=GripperSession(check_arm_stationary)
+gripper=GripperSession()
 gripper_settings = dict(DEFAULT_SUSGRIP_CONNECTION)
 gripper_config_error = None
 try:
@@ -1044,13 +1037,13 @@ def grip_action(action,*args):
                     session = gripper.session_status()
                     return session['blocker'] or 'Chưa kết nối', None, '--', {'session':session}
                 info=gripper.inspect()
-            elif action=='disconnect': info=gripper.disconnect(*args)
+            elif action=='disconnect': info=gripper.disconnect(*args,task_preflight=robot_driver.require_stationary)
             elif action=='move':
                 board_test.clear();corner_test.clear();hover.last_reached=None
                 target,confirmed,override_speed,speed,override_force,force,publishing,mode,port,slave,baud=args
                 if gripper.config != (mode,str(port).strip(),slave,baud):
                     raise RuntimeError('Cấu hình trên giao diện khác phiên đã kết nối. Đọc trạng thái hoặc ngắt phiên rồi kết nối lại.')
-                info=gripper.move(target,confirmed=confirmed,speed=speed if override_speed else None,force=force if override_force else None,publishing=publishing)
+                info=gripper.move(target,task_preflight=robot_driver.require_stationary,confirmed=confirmed,speed=speed if override_speed else None,force=force if override_force else None,publishing=publishing)
                 evidence=feedback_after_move(pick_place,info,target)
                 if evidence is not None:info['grasp_evidence']=evidence
             else: raise ValueError('Unknown gripper action')
