@@ -36,17 +36,14 @@ from motion.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_
 from ur3e.live_telemetry import LiveTelemetry
 from contextlib import nullcontext
 from gripper.gripper_session import GripperSession
-from pick_place.pick_place import PickPlace
-from pick_place.hardware_cycle import PickPlaceService, PhysicalTaskLock, _try_work
+from system.task_coordination import PhysicalTaskLock, _try_work
 from pick_place.fixed_pick_place_cycle import FixedPickPlaceCycle
 from camera.service import VisionService
 from game_bridge.supervised_game import SupervisedGameBridge, FullBoardConsensus
 from system.system_status import SystemStatus
-from pick_place.cycle_preflight import feedback_after_move
 from ur3e import ur3e_driver as arm_motion
 import atexit
 from ui.planner_view import draw_route
-from simulation.pick_place_demo import simulate as simulate_pick_place, CELLS as DEMO_CELLS, OBSTACLE as DEMO_OBSTACLE
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
@@ -101,11 +98,6 @@ def close_gripper_at_exit():
         gripper.close()
 
 atexit.register(close_gripper_at_exit)
-pick_place=PickPlace(registration,robot_driver,gripper=gripper)
-# Explicit composition of implemented components; candidate preparation only.
-# The live observation adapter is evaluated only when the service is called.
-hardware_cycle=PickPlaceService(pick_place,task_lock,
-                               snapshot_provider=lambda src,dst,**kw: manual_cycle_snapshot(src,dst,**kw))
 fixed_cycle=FixedPickPlaceCycle(registration,robot_driver,gripper,
                                snapshot_provider=lambda src,dst,**kw: manual_cycle_snapshot(src,dst,**kw))
 
@@ -279,16 +271,34 @@ def read_admission_status():
     if not vision_lock.acquire(blocking=False):
         return {'reasons':['Camera/hiệu chuẩn đang cập nhật; chưa có kết luận mới.'], 'busy':True}
     try:
-        report = hardware_cycle.admission_report()
-        report['busy'] = task_lock.active
-        return report
+        camera = registration.camera_status()
+        session = gripper.session_status()
+        reasons = ['Chưa tích hợp bộ thực thi game thật.']
+        flags = {}
+        try:
+            safety = robot_config(ROOT)['safety']
+            flags = {k: safety.get(k) for k in ('enable_motion', 'tcp_payload_verified', 'collision_review_verified')}
+            if any(v is not True for v in flags.values()):
+                reasons.append('Cấu hình motion/TCP-payload/collision chưa xác minh.')
+        except Exception as exc:
+            reasons.append('Cấu hình robot: '+str(exc))
+        reasons.extend(camera['reasons'])
+        if session.get('blocker'):
+            reasons.append(session['blocker'])
+        return {'reasons': list(dict.fromkeys(reasons)), 'busy': task_lock.active,
+                'cycle_execution': 'not_integrated',
+                'route_verification': {'native_contract_available': False,
+                                       'physical_review_integrated': False,
+                                       'missing_evidence': ['live_scene_integration', 'physical_loaded_route_assessment']},
+                'safety_flags': flags, 'calibration': {'reasons': [], 'scope': 'board registration reported under camera'},
+                'camera': camera, 'gripper_session': session}
     finally:
         vision_lock.release()
 
 
 system_status = SystemStatus(robot_driver.connection_status,
                              gripper.connection_status, read_admission_status)
-game_bridge = SupervisedGameBridge(WS_URL, hardware_cycle, status_provider=system_status.collect)
+game_bridge = SupervisedGameBridge(WS_URL, task_lock, status_provider=system_status.collect, admission_provider=read_admission_status)
 
 
 
@@ -730,8 +740,6 @@ def grip_action(action,*args):
                     board_test.clear()
                     plan_invalidated = True
                 info=gripper.move(target,task_preflight=robot_driver.require_stationary,confirmed=confirmed,speed=speed if override_speed else None,force=force if override_force else None,expected_config=session_config)
-                evidence=feedback_after_move(pick_place,info,target)
-                if evidence is not None:info['grasp_evidence']=evidence
             else: raise ValueError('Unknown gripper action')
             info['plan_invalidated'] = plan_invalidated
             status=info.get('status',{}); connection=info.get('connection')
@@ -744,7 +752,6 @@ def grip_action(action,*args):
             note+=' | Sẵn sàng' if status.get('ready') else ' | Chưa sẵn sàng'
             note+=f" | Phạm vi danh định: {info['limits_mm'][0]}–{info['limits_mm'][1]} mm"
             if info.get('outcome') in ('contact','full_force'):note+=' | Tiếp xúc/lực đạt, chưa xác nhận giữ đúng quân.'
-            if 'grasp_evidence' in info:note+=' | '+info['grasp_evidence']['classification']
             return note,status.get('position_mm'),status.get('object_state','--'),info
     except Exception as e:
         return 'Lỗi: '+str(e)+' | Không tự thử lại lệnh chuyển động. Nếu lệnh đã gửi, không suy ra đã dừng.',None,'--',{'error':str(e),'grasp_verified':False,'plan_invalidated':plan_invalidated}
@@ -785,27 +792,6 @@ def initial_gripper_status():
 
 
 
-def clear_manual_cycle():
-    return 'Chưa thực hiện chu trình.', {}
-
-
-def execute_manual_cycle(src,dst,confirmed):
-    with _try_work(task_lock, ROUTE_CONFLICT):
-        try:
-            if game_bridge.reserved():
-                raise RuntimeError('Trận đấu đang giữ quyền điều phối thiết bị; không chen chu trình thủ công.')
-            invalidate_manual_plans()
-            result=hardware_cycle.execute_manual(src,dst,confirmed=confirmed)
-            if result.get('completed') is True:
-                return f'**Hoàn thành {src} → {dst}. Robot đã về Home.**', result
-            msg='**Chu trình chưa hoàn thành:** '+str(result.get('error',result.get('status')))
-            if result.get('motion_command_attempted') or result.get('gripper_command_attempted'):
-                msg+=' Đã thử phát lệnh thiết bị; kiểm tra trạng thái thực tế, không tự chạy lại.'
-            return msg, result
-        except Exception as exc:
-            return '**Lỗi chu trình:** '+str(exc), {'status':'error','error':str(exc),'completed':False}
-
-
 def preview_fixed_cycle(src, dst):
     try:
         with _try_work(task_lock, ROUTE_CONFLICT):
@@ -818,8 +804,7 @@ def preview_fixed_cycle(src, dst):
 
 def execute_fixed_cycle(src, dst, op, cl, hold, release,confirmed):
     try:
-        # Existing physical admission protects the other independently callable
-        # app controls; the new cycle itself does not use this lock or game.
+        # Coordinate the retained app task boundaries and observation epochs.
         with _try_work(task_lock, ROUTE_CONFLICT):
             if game_bridge.reserved(): raise RuntimeError('Trận đấu đang giữ quyền điều phối thiết bị; không chen chu trình thủ công.')
             invalidate_manual_plans()
@@ -864,7 +849,7 @@ CSS_AT_LAUNCH = "css" in inspect.signature(gr.Blocks.launch).parameters
 BLOCK_STYLE = {} if CSS_AT_LAUNCH else {"css": DASHBOARD_CSS}
 NAV_ITEMS = [("01 Camera", "camera"),
              ("03 Robot / Home", "robot"), ("04 Tay gắp", "gripper"),
-             ("05 Gắp đặt", "pick"), ("07 Mô phỏng gắp đặt", "pick_demo"), ("08 Gắp đặt thật Z 5,75", "pick_fixed")]
+             ("08 Gắp đặt thật Z 5,75", "pick_fixed")]
 
 with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_STYLE) as demo:
     with gr.Column(elem_id="dashboard-header"):
@@ -1001,31 +986,6 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         grip_disconnect.click(lambda x:grip_action('disconnect',x),grip_empty,grip_outputs,queue=False).success(lambda:False,None,grip_empty)
                         for btn,target in [(grip_open_btn,grip_open),(grip_close_btn,grip_close),(grip_go,grip_target)]:
                             btn.click(grip_move_ui,[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,grip_mode,grip_port,grip_id,grip_baud],grip_outputs+plan_outputs,queue=False)
-                with gr.Tab("05 · Gắp đặt",id="pick"):
-                    gr.Markdown("## 05 · Gắp đặt")
-                    with gr.Accordion("2. Gắp–đặt giữa hai ô",open=True):
-                        gr.Markdown("Chọn nguồn và đích. Thực thi trực tiếp tuyến vật lý đã được nghiệm thu, không dùng tuyến xem trước. Vận hành có giám sát; nguồn có quân, đích trống, tay gắp rỗng và robot ở Home.")
-                        with gr.Row():
-                            pp_src=gr.Dropdown(choices=list(CELLS),value="E4",label="Nguồn")
-                            pp_dst=gr.Dropdown(choices=list(CELLS),value="E5",label="Đích")
-                        pp_ok=gr.Checkbox(label="Xác nhận vận hành có giám sát, khu vực thông thoáng và tay gắp rỗng",value=False)
-                        pp_btn=gr.Button("Gắp–đặt nguồn → đích",variant="primary")
-                        pp_status=gr.Markdown("Chưa thực hiện chu trình.")
-                        with gr.Accordion("Nhật ký chu trình",open=False):
-                            pp_json=gr.JSON()
-                        pp_outputs=[pp_status,pp_json]
-                        pp_event=pp_btn.click(execute_manual_cycle,[pp_src,pp_dst,pp_ok],pp_outputs,api_name=False,queue=False)
-                        for comp in (pp_src,pp_dst):
-                            comp.change(clear_manual_cycle,None,pp_outputs)
-                    pp_event.success(reset_grid,None,plan_outputs)
-                with gr.Tab("07 · Mô phỏng gắp đặt độc lập",id="pick_demo"):
-                    gr.Markdown("### Mô phỏng cơ bản · Dijkstra\nTìm đường ngắn nhất trên lưới minh họa, gắp và đặt quân. Không kết nối thiết bị; không dùng hiệu chuẩn hoặc mô hình hình học cũ. E5 là vật cản minh họa ở tầng di chuyển.")
-                    with gr.Row():
-                        demo_source=gr.Dropdown(choices=[c for c in DEMO_CELLS if c!=DEMO_OBSTACLE],value="E4",label="Nguồn")
-                        demo_destination=gr.Dropdown(choices=[c for c in DEMO_CELLS if c!=DEMO_OBSTACLE],value="E6",label="Đích")
-                    demo_run=gr.Button("Chạy mô phỏng",variant="primary")
-                    demo_view=gr.HTML("Chọn nguồn và đích rồi bấm Chạy mô phỏng.")
-                    demo_run.click(simulate_pick_place,[demo_source,demo_destination],demo_view,concurrency_limit=1)
                 with gr.Tab("08 · Gắp đặt thật Z 5,75",id="pick_fixed"):
                     gr.Markdown("## 08 · Gắp đặt độc lập · Z Base 5,75 mm")
                     gr.Markdown("Chu trình mới, dùng tọa độ bàn và hai thiết bị hiện có. Không dùng hồ sơ tuyến hoặc mẫu dạy của chu trình cũ. Tốc độ, TCP và Home giữ nguyên.")
@@ -1040,7 +1000,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                     with gr.Row():
                         fixed_hold=gr.Number(value=None,precision=0,label="Độ mở khi giữ quân đã đo (mm)")
                         fixed_release=gr.Number(value=None,precision=0,label="Độ mở khi đã thả đã đo (mm)")
-                    gr.Markdown("Lập tuyến là tùy chọn, chỉ truy vấn native, không phát lệnh. Chạy thật tự lập tuyến mới; hiện chưa tích hợp bộ đánh giá độc lập tuyến mang quân nên không cấp quyền chuyển động. Không yêu cầu định dạng file của chu trình cũ.")
+                    gr.Markdown("Lập tuyến là tùy chọn, chỉ truy vấn native, không phát lệnh. Chạy thật hiện chưa tích hợp dữ liệu bàn thật và đánh giá tuyến mang quân; chưa phát lệnh thiết bị. Không yêu cầu định dạng file của chu trình cũ.")
                     fixed_ok=gr.Checkbox(value=False,label="Xác nhận bố trí và giám sát tại chỗ")
                     with gr.Row():
                         fixed_preview=gr.Button("Lập tuyến Z 5,75 (không di chuyển)")

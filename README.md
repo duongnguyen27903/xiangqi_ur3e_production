@@ -1,3 +1,5 @@
+> **T11.05 candidate:** tab 05 và tab 07 của Workbench đã bỏ; chỉ giữ tab 08 cho chu trình riêng (xem trước được, chạy thật chưa khả dụng). Dữ liệu đo và các công cụ hiệu chuẩn riêng giữ nguyên. Xem PROJECT_STATE.md.
+
 > **Mô tả hệ thống hiện hành:** xem [SYSTEM_DESCRIPTION.md](SYSTEM_DESCRIPTION.md), [PROJECT_STATE.md](PROJECT_STATE.md) và [ARCHITECTURE.md](ARCHITECTURE.md). Các phần V7 bên dưới là lịch sử; trạng thái V8 xem tracking.
 
 > **V8.1 T02 runtime:** gói vận hành không chứa bộ test hoặc CLI nghiệm thu A0. Công cụ kiểm thử lưu trong gói phát triển riêng. Các màn hình kỹ thuật cũ vẫn còn cho đến T11/T13; gắp–đặt thật vẫn bị chặn nếu thiếu bộ cấp tuyến đã nghiệm thu.

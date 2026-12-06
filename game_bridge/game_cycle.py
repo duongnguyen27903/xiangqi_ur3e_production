@@ -2,7 +2,7 @@
 
 Call only from a trusted in-process game integration, after game rules and
 turn checks. The supplied logical board is not independent physical evidence.
-HardwareCycle retains its commissioned-route and observation requirements.
+Logical decoding is not a physical route or execution permit.
 """
 import re
 

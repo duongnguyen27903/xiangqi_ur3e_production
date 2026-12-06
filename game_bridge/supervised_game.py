@@ -36,14 +36,17 @@ class FullBoardConsensus:
         return self.n >= self.count
 
 class SupervisedGameBridge:
-    def __init__(self, url, cycle, *, status_provider):
+    def __init__(self, url, task_lock, *, status_provider, admission_provider):
         parsed = urlparse(url)
         if parsed.scheme != 'ws' or parsed.hostname not in ('127.0.0.1','localhost','::1'):
             raise ValueError('Game hardware bridge requires local WebSocket')
-        self.url, self.cycle = url, cycle
+        self.url, self.task_lock = url, task_lock
         if not callable(status_provider):
             raise TypeError('System status provider required')
         self.status_provider = status_provider
+        if not callable(admission_provider):
+            raise TypeError('Application admission provider required')
+        self.admission_provider = admission_provider
         self.lock = threading.RLock()
         self.ws = None
         self.state = None
@@ -84,17 +87,17 @@ class SupervisedGameBridge:
                 self._revoke_locked(); return False
 
     def blockers(self):
-        return self.cycle.admission_report()['reasons']
+        return self.admission_provider()['reasons']
 
     def readiness(self):
         with self.lock:
             if self.active or self.ws is None:
                 return
             serial = self.serial
-        if self.cycle.task_lock.active:
+        if self.task_lock.active:
             return
         report = self.status_provider()
-        if report is None or report.get('busy') or self.cycle.task_lock.active:
+        if report is None or report.get('busy') or self.task_lock.active:
             return
         with self.lock:
             if self.active or self.ws is None or serial != self.serial:
@@ -139,7 +142,7 @@ class SupervisedGameBridge:
             elif kind == 'ARM_ROBOT_CONTROLLER':
                 # ARM is session-level authorization, never per-move approval.
                 # Never queue ARM behind a long operation on the WS thread.
-                if not self.cycle.task_lock.acquire(blocking=False):
+                if not self.task_lock.acquire(blocking=False):
                     with self.lock:
                         if self.ws is ws:
                             self.send({'type':'ROBOT_ARM_FAILED','message':'Thiết bị đang bận; thử ARM lại khi tác vụ kết thúc.'})
@@ -156,7 +159,7 @@ class SupervisedGameBridge:
                         reasons.append('Chưa tích hợp bộ thực thi game thật.')
                         self.send({'type':'ROBOT_ARM_FAILED','message':'; '.join(dict.fromkeys(reasons))})
                 finally:
-                    self.cycle.task_lock.release()
+                    self.task_lock.release()
             elif kind in ('DISARM_ROBOT_CONTROLLER','STOP_ROBOT_MOTION'):
                 with self.lock:
                     if self.ws is not ws: return

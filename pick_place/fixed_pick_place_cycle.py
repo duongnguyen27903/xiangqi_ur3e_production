@@ -83,15 +83,8 @@ class FixedPickPlaceCycle:
         return reg, cells, pick, place, home_q(root), cfg, self.registration.board_settings(), planning_settings(root)
 
     def _scene(self, src, dst, registration_id, after=None):
-        return (
-                    {
-                        "E4": ("red_pawn", [120.5, 85.2]),
-                        "B2": ("black_cannon", [45.3, 60.8])
-                    },
-                    12540.25
-                )
-        
-        
+        # Retired hardcoded scene is not hardware evidence. No alternate estimate.
+        raise RuntimeError('Chu trình Z 5,75 chưa tích hợp dữ liệu bàn thật và đánh giá tuyến mang quân; không phát lệnh thiết bị.')
 
     def _plan(self, src, dst):
         reg,cells,pick,place,home,cfg,board,settings = self._context(src,dst)
@@ -184,6 +177,10 @@ class FixedPickPlaceCycle:
             def save(): write_mapping(path,log)
             try:
                 if cancelled(): raise RuntimeError('Đã hủy yêu cầu.')
+                # Fail before opening RTDE or reading/writing SUSGRIP on this base.
+                # _scene is unavailable until real observation and physical assessment are integrated.
+                scene_registration = self.registration.load()['registration_id']
+                rows,stamp=self._scene(src,dst,scene_registration)
                 
                 
                 params=grip_parameters(**params)
@@ -195,7 +192,7 @@ class FixedPickPlaceCycle:
                 if info['status']['object_code']!=0 or info['status']['object_state']!='NONE': raise RuntimeError('Tay gắp chưa rỗng.')
                 if not all(baseline['limits_mm'][0]<=params[k]<=baseline['limits_mm'][1] for k in params): raise ValueError('Độ mở ngoài giới hạn phiên.')
                 pl,plan=self._plan(src,dst)
-                rows,stamp=self._scene(src,dst,plan['registration_id'])
+                if plan['registration_id'] != scene_registration: raise RuntimeError('Định danh bàn thay đổi sau quan sát.')
                 
                 context={'route':plan,'scene':rows,'gripper':baseline,'grip_parameters':params}
                 bound=digest(context);
