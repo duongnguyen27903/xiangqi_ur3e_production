@@ -135,7 +135,7 @@ def main():
         fixed.data["profile_id"]=profile_id; fixed.save()
         registration.invalidate()
         corner_test.clear();board_test.clear()
-        for folder,names in (("export",("board_coordinates.json","board_coordinates.csv","piece_preview.json")),("pendant_preview",("pendant_preview_90.json","pendant_preview_90.csv"))):
+        for folder,names in (("export",("board_coordinates.json","board_coordinates.csv")),("pendant_preview",("pendant_preview_90.json","pendant_preview_90.csv"))):
             for name in names:
                 path=ROOT / "calibration_v7" / folder / name
                 if path.exists(): path.replace(path.with_name(path.name+".backup"))
@@ -367,7 +367,7 @@ def main():
             prefix = "**Chưa chạy:** " if not result.get('motion_command_attempted') else "**Đã dừng lượt chạy:** "
             details=list(dict.fromkeys(str(a['reason']) for a in result.get('height_attempts',[]) if a.get('reason')))
             note="\n\n**Nguyên nhân:** " + " · ".join(details[:3]) if details else ""
-            if any('tool/plane' in x for x in details):note+="\n\nMô hình trung chuyển đang coi toàn bàn có quân. Dùng tab Gắp đặt → Xem trước Z thấp để chẩn đoán riêng (không chạy thật)."
+            if any('tool/plane' in x for x in details):note+="\n\nMô hình trung chuyển đang coi toàn bàn có quân; kết quả không xác minh khoảng hở vật lý."
             if result.get('alternate_error'):
                 note+="\n\nTìm đường vòng: "+str(result['alternate_error'])
                 extra=list(dict.fromkeys(str(a["reason"]) for a in result.get("alternate_attempts",[]) if a.get("reason")))

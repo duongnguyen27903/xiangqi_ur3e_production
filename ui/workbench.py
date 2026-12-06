@@ -42,9 +42,7 @@ from pick_place.fixed_pick_place_cycle import FixedPickPlaceCycle
 from camera.service import VisionService
 from game_bridge.supervised_game import SupervisedGameBridge, FullBoardConsensus
 from system.system_status import SystemStatus
-from board.piece_spec import PIECE_DIAMETER_MM
 from pick_place.cycle_preflight import feedback_after_move
-from motion.precision_preview import PrecisionPreview
 from ur3e import ur3e_driver as arm_motion
 import atexit
 from ui.planner_view import draw_route
@@ -110,7 +108,6 @@ hardware_cycle=PickPlaceService(pick_place,task_lock,
                                snapshot_provider=lambda src,dst,**kw: manual_cycle_snapshot(src,dst,**kw))
 fixed_cycle=FixedPickPlaceCycle(registration,robot_driver,gripper,
                                snapshot_provider=lambda src,dst,**kw: manual_cycle_snapshot(src,dst,**kw))
-precision_preview=PrecisionPreview(registration,robot_driver)
 
 
 
@@ -634,7 +631,7 @@ def grid_summary(result):
         prefix = "**Chưa chạy:** " if not result.get('motion_command_attempted') else "**Đã dừng lượt chạy:** "
         details=list(dict.fromkeys(str(a['reason']) for a in result.get('height_attempts',[]) if a.get('reason')))
         note="\n\n**Nguyên nhân:** " + " · ".join(details[:3]) if details else ""
-        if any('tool/plane' in x for x in details):note+="\n\nMô hình trung chuyển đang coi toàn bàn có quân. Dùng tab Gắp đặt → Xem trước Z thấp để chẩn đoán riêng (không chạy thật)."
+        if any('tool/plane' in x for x in details):note+="\n\nMô hình trung chuyển đang coi toàn bàn có quân; kết quả không xác minh khoảng hở vật lý."
         if result.get('alternate_error'):
             note+="\n\nTìm đường vòng: "+str(result['alternate_error'])
             extra=list(dict.fromkeys(str(a["reason"]) for a in result.get("alternate_attempts",[]) if a.get("reason")))
@@ -847,22 +844,6 @@ def execute_manual_cycle(src,dst,confirmed):
             return '**Lỗi chu trình:** '+str(exc), {'status':'error','error':str(exc),'completed':False}
 
 
-def preview_precision(cell,z,opening,diameter):
-    with _try_work(task_lock, ROUTE_CONFLICT):
-        board_test.clear()
-        if game_bridge.reserved():return "Trận đấu đang giữ quyền điều phối thiết bị.",{}
-        try:
-            gripper.require_empty_idle_feedback()
-        except Exception as exc:
-            return str(exc),{'error':str(exc),'motion_command_attempted':False}
-        data=precision_preview.plan(cell,z,opening,diameter)
-        if data.get('error'):return '**Không lập được:** '+str(data['error']),data
-        g=data['geometry']
-        return (f"**IK đạt, Z đích Base {data['target_m_rad'][2]*1000:.3f} mm.** "
-                f"Khoảng hở ước lượng {g['estimated_gap_mm']:.2f} mm ({g['closest_pair']}). "
-                "Chỉ xem trước; không có lệnh chuyển động hoặc xác nhận va chạm."),data
-
-
 def preview_fixed_cycle(src, dst):
     try:
         with _try_work(task_lock, ROUTE_CONFLICT):
@@ -1060,22 +1041,6 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                             btn.click(grip_move_ui,[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,grip_mode,grip_port,grip_id,grip_baud],grip_outputs+plan_outputs,queue=False)
                 with gr.Tab("05 · Gắp đặt",id="pick"):
                     gr.Markdown("## 05 · Gắp đặt")
-                    with gr.Accordion("0. Chẩn đoán Z thấp (không di chuyển)",open=False):
-                        gr.Markdown("Đưa robot tới phía trên đúng ô bằng chế độ Robot / Home hoặc Pendant. Chỉ truy vấn đoạn Z tại XY hiện tại, giữ nguyên hướng. Mô hình nhiều khối là tham chiếu, không cấp quyền chạy.")
-                        with gr.Row():
-                            precision_cell=gr.Dropdown(choices=list(CELLS),value="D4",label="Ô hiện tại")
-                            precision_z=gr.Number(value=0,label="Cộng Z từ mốc dự án (mm; 0 = 5,75 Base)")
-                            precision_opening=gr.Number(value=40,label="Độ mở giả lập (mm)")
-                        with gr.Row():
-                            precision_diameter=gr.Number(value=PIECE_DIAMETER_MM,label="Đường kính quân đã đo (mm)")
-                            gr.Markdown("Không lấy snapshot quân cờ trong chẩn đoán này; trạng thái vật cản chưa xác minh.")
-                        precision_btn=gr.Button("Kiểm tra nâng/hạ Z (chỉ xem trước)",variant="primary")
-                        precision_status=gr.Markdown("Chưa kiểm tra.")
-                        with gr.Accordion("Chi tiết mô hình / IK",open=False):
-                            precision_json=gr.JSON()
-                        precision_btn.click(preview_precision,[precision_cell,precision_z,precision_opening,precision_diameter],[precision_status,precision_json],queue=False)
-                        for comp in (precision_cell,precision_z,precision_opening,precision_diameter):
-                            comp.change(lambda: ("Thông số thay đổi; kiểm tra lại.",{}),None,[precision_status,precision_json])
                     with gr.Accordion("2. Gắp–đặt giữa hai ô",open=True):
                         gr.Markdown("Chọn nguồn và đích. Thực thi trực tiếp tuyến vật lý đã được nghiệm thu, không dùng tuyến xem trước. Vận hành có giám sát; nguồn có quân, đích trống, tay gắp rỗng và robot ở Home.")
                         with gr.Row():

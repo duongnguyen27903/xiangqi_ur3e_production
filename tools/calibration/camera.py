@@ -106,17 +106,3 @@ class CalibrationCamera(FixedCamera):
             w=csv.writer(f); w.writerow(['cell','row','col','u_px','v_px','x_m','y_m','z_m','rx_rad','ry_rad','rz_rad'])
             for x in rows: w.writerow([x['cell'],x['row'],x['col'],*x['pixel_uv'],*(x['board_reference_tcp_pose_m_rad'] or ['']*6)])
         return str(out),str(csv_path)
-
-    def piece_candidates(self,detections):
-        m=self.top_matrix(); g=geometry(self.data['samples']); report=self.report()
-        if not report['board_validation']['pass'] or not report['board_pixel_validation']['pass'] or not report['top_validation']['pass']: raise ValueError('Independent board and top-plane checks must pass')
-        out=[]
-        for d in detections:
-            if d.piece_code is None: continue
-            col,row=transform(m,[d.center_uv])[0]; r,k=int(round(row)),int(round(col))
-            if not (0<=r<10 and 0<=k<9) or np.hypot(row-r,col-k)>0.35: continue
-            p=np.asarray(g.p00)+col*np.asarray(g.col_step)+row*np.asarray(g.row_step)
-            out.append({'cell':f'{chr(65+r)}{k}','piece':d.piece_code,'confidence':d.confidence,'pixel_uv':list(d.center_uv),'board_reference_xyz_m':p.tolist(),'motion_authorized':False})
-        # Ambiguous assignment is rejected, not silently resolved.
-        counts={c:sum(x['cell']==c for x in out) for c in {x['cell'] for x in out}}
-        return [x for x in out if counts[x['cell']]==1]
