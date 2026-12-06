@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from project_config import read_yaml_mapping, robot_config
 from calibration_identity import digest as fingerprint
-from vision.pendant_preview import candidate_table
+from tools.calibration.pendant_preview import candidate_table
 from vision.fixed_camera import atomic_json
 from robot_controller.ur3e_driver import UR3eDriver
 from robot_controller.motion_settings import DIRECT_SPEED_DEFAULT, DIRECT_SPEED_OPTIONS

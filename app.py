@@ -27,15 +27,12 @@ from dotenv import load_dotenv
 from core.chessboard_detector import ChessboardDetector
 from core.helper_4_kpt import extract_chessboard
 from vision.temporal_stabilizer import TemporalBoardStabilizer
-from vision.pendant_preview import MAPPINGS
 from vision.base_registration import BaseRegistration
 from vision.project_datum import reference_z_mm
-from vision.a0_focus import highlight_a0, locked_diagram
-from vision.dashboard_camera import camera_health, locked_camera_view
-from robot_controller.registration_hover import RegistrationHover
+from vision.a0_focus import highlight_a0
+from vision.dashboard_camera import camera_health
 from robot_controller.ur3e_driver import UR3eDriver
 from robot_controller.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_CHOICES
-from robot_controller.adaptive_corner_test import AdaptiveCornerTest
 from robot_controller.live_telemetry import LiveTelemetry
 from contextlib import nullcontext
 from robot_controller.gripper_session import GripperSession
@@ -48,14 +45,10 @@ from robot_controller.system_status import SystemStatus
 from robot_controller.piece_spec import PIECE_DIAMETER_MM
 from robot_controller.cycle_preflight import feedback_after_move
 from robot_controller.precision_preview import PrecisionPreview
-from robot_controller.live_grasp_evidence import capture as capture_live_grasp
 from robot_controller import ur3e_driver as arm_motion
 import atexit
-from robot_controller.reachability import ReachabilitySurvey, HEIGHTS
-from robot_controller.offline_planner import Planner as OfflinePlanner, report_file
 from robot_controller.planner_view import draw_route
 from tools.pick_place_demo import simulate as simulate_pick_place, CELLS as DEMO_CELLS, OBSTACLE as DEMO_OBSTACLE
-from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
@@ -93,9 +86,7 @@ if fixed.data.get("corners") is not None and fixed.data.get("profile_id") != pro
     # Runtime rejects mismatched lock in memory; do not rewrite calibration.
 registration = BaseRegistration(ROOT, fixed, profile_id)
 robot_driver = UR3eDriver(ROOT)
-hover = RegistrationHover(registration, robot_driver)
 board_test = AdaptiveBoardTest(registration,robot_driver)
-corner_test = AdaptiveCornerTest(registration,hover)
 live_telemetry=LiveTelemetry()
 atexit.register(live_telemetry.close)
 
@@ -121,7 +112,6 @@ fixed_cycle=FixedPickPlaceCycle(registration,robot_driver,gripper,
                                snapshot_provider=lambda src,dst,**kw: manual_cycle_snapshot(src,dst,**kw))
 precision_preview=PrecisionPreview(registration,robot_driver)
 
-reachability = ReachabilitySurvey(registration,robot_driver)
 
 
 # Detector notation -> shared game notation used by server/public/js/xiangqi.js.
@@ -286,7 +276,7 @@ def reset_game_vision():
         publisher.clear()
 
 def invalidate_manual_plans():
-    board_test.clear(); corner_test.clear(); hover.last_reached=None
+    board_test.clear()
 
 def read_admission_status():
     if not vision_lock.acquire(blocking=False):
@@ -464,8 +454,8 @@ def _detect_frame(frame, received_ms=None, *, received_monotonic=None):
                 raise ValueError(live_error or "Invalid corner prediction")
             used_corners = points
             draw_m = live
-            lock_note = (f"PREVIEW ONLY / Do phan giai cu {fixed.data.get('image_wh')} -> moi {[w,h]}; bam khoa lai"
-                         if resolution_changed else "PREVIEW ONLY / Chua khoa 4 goc; co the khoa ngay")
+            lock_note = (f"PREVIEW ONLY / Do phan giai cu {fixed.data.get('image_wh')} -> moi {[w,h]}; mo start_calibration.bat de khoa lai"
+                         if resolution_changed else "PREVIEW ONLY / Chua khoa 4 goc; mo start_calibration.bat")
         # Do not publish from a changing or unverified registration. A low-score
         # frame or excessive drift may keep a frozen preview, never unlock it.
         rectified_preview, _, _ = extract_chessboard(frame, used_corners)
@@ -510,104 +500,22 @@ def _detect_frame(frame, received_ms=None, *, received_monotonic=None):
         return diagnostic_img,rectified_preview,[],"<p>Không có kết quả hợp lệ. Không dùng điểm dự đoán bị từ chối để hiệu chuẩn.</p>",message,publisher.status_text()
 
 
-def after_lock():
-    fixed.data["profile_id"]=profile_id; fixed.save()
-    reset_game_vision()
-    registration.invalidate()
-    corner_test.clear();board_test.clear()
-    for folder,names in (("export",("board_coordinates.json","board_coordinates.csv","piece_preview.json")),("pendant_preview",("pendant_preview_90.json","pendant_preview_90.csv"))):
-        for name in names:
-            path=ROOT / "calibration_v7" / folder / name
-            if path.exists(): path.replace(path.with_name(path.name+".backup"))
-    return "Đã khóa ảnh. 90 pixel cố định. Bộ 4 pose Pendant gốc vẫn giữ nguyên; xác nhận lại gốc Base.",fixed.report()
 
 
-def lock_board():
-    with task_lock, vision_lock:
-        try:
-            if game_bridge.reserved(): raise ValueError('Trận đấu đang giữ quyền điều phối thiết bị; chưa thể khóa lại camera.')
-            fixed.freeze(True)
-            return after_lock()
-        except Exception as e: return str(e),fixed.report()
 
 
-def capture_pose(cell, confirmed):
-    with task_lock, vision_lock:
-        try:
-            fixed.saved_lock()  # RTDE sampling does not require live image visibility.
-            if not confirmed: raise ValueError("Confirm tool datum and active TCP first")
-            from rtde_receive import RTDEReceiveInterface
-            cfg=robot_config(ROOT)
-            client=RTDEReceiveInterface(str(cfg["robot"]["ip"]))
-            try:
-                if not client.isConnected(): raise RuntimeError("Robot is not connected")
-                # Read only; reject readings while robot is moving.
-                readings=[]
-                for _ in range(5):
-                    speed=np.asarray(client.getActualTCPSpeed(),float)
-                    if speed.shape!=(6,) or not np.isfinite(speed).all() or np.linalg.norm(speed[:3])>0.001 or np.linalg.norm(speed[3:])>0.01:
-                        raise ValueError("Robot must be stationary")
-                    readings.append(client.getActualTCPPose()); time.sleep(.05)
-                arr=np.asarray(readings,float)
-                if arr.shape!=(5,6) or not np.isfinite(arr).all() or np.max(np.ptp(arr,axis=0)[:3])>0.0005 or np.max(np.ptp(arr,axis=0)[3:])>0.005: raise ValueError("Unstable RTDE pose")
-                pose=np.median(arr,axis=0).tolist()
-            finally: client.disconnect()
-            fixed.record_pose(cell,pose,confirmed)
-            return f"Đã ghi {cell}: {pose} (m/rad). Không cần camera nhìn rõ khi đo. Kiểm chứng ảnh sau khi robot rời bàn.", fixed.report()
-        except Exception as e: return str(e), fixed.report()
 
 
-def record_board_pixel(cell,u,v,confirmed):
-    with task_lock, vision_lock:
-        try:
-            fixed.record_board_pixel(cell,(u,v),confirmed)
-            return f"Đã ghi pixel giao điểm {cell}: ({u}, {v})",fixed.report()
-        except Exception as e: return str(e),fixed.report()
 
 
-def record_top(cell,u,v,confirmed):
-    with task_lock, vision_lock:
-        try:
-            if game_bridge.reserved(): raise ValueError('Trận đấu đang giữ quyền điều phối thiết bị; chưa thể đổi hiệu chuẩn.')
-            fixed.record_top(cell,(u,v),confirmed)
-            reset_game_vision()
-            details=fixed.report()
-            if registration.binding.exists():
-                try:
-                    preview=registration.piece_preview([], 'A0','A1')
-                    details['registered_top_plane']={k:preview[k] for k in ('mapping_mode','top_check_errors_mm','top_check_complete')}
-                except ValueError as e: details['registered_top_plane']={'error':str(e)}
-            return f"Đã ghi pixel mặt trên {cell}: ({u}, {v})",details
-        except Exception as e: return str(e),fixed.report()
 
 
-def raw_snapshot():
-    with vision_lock:
-        try: return fixed.require_fresh()[1]
-        except ValueError: return None
 
 
-def select_pixel(evt: gr.SelectData):
-    return evt.index[0],evt.index[1]
 
 
-def export_board():
-    with vision_lock:
-        try:
-            if registration.binding.exists():
-                result, paths=registration.export()
-                return paths,{k:v for k,v in result.items() if k!='cells'},"Đã xuất tham chiếu ghép 90 điểm / chỉ đọc."
-            paths=fixed.export(ROOT/"calibration_v7/export")
-            return list(paths),fixed.report(),"Đã xuất 90 giao điểm. Chỉ dùng để kiểm chứng."
-        except Exception as e: return [],fixed.report(),str(e)
 
 
-def inspect_cell(cell):
-    with vision_lock:
-        try:
-            if registration.binding.exists(): return registration.cell(cell)
-            return next(x for x in fixed.cell_table() if x['cell']==cell)
-        except Exception as e: return {"error":str(e)}
 
 
 def manual_cycle_snapshot(src, dst, *, after=None):
@@ -667,13 +575,6 @@ def inspect_yolo(src,dst):
 
 
 
-def show_locked_a0():
-    with vision_lock:
-        try:
-            registration.identity()
-            return locked_camera_view(fixed)
-        except Exception as exc:
-            return None, str(exc)
 
 
 def dashboard_camera_status():
@@ -689,111 +590,28 @@ def dashboard_tab(value):
     return gr.Tabs(selected=value)
 
 
-def registration_status():
-    with vision_lock:
-        try:
-            d=registration.load()
-            summary={k:v for k,v in d.items() if k not in ('cells','measured_poses_mm_rad')}
-            return d['mapping']['A0'], f"Đã ghép 90 điểm, Mốc Z dự án {reference_z_mm():.2f} mm (tham chiếu); mô hình cũ {d['contact_z_mm']:.2f} mm. " + ("Ảnh đang hợp lệ." if d['live_camera_check'] else "Chờ ảnh rõ để kiểm tra lại."),summary
-        except Exception as e: return None,str(e),{"motion_authorized":False}
 
 
-def bind_reference(a0, confirmed):
-    with task_lock, vision_lock:
-        try:
-            if game_bridge.reserved(): raise ValueError('Trận đấu đang giữ quyền điều phối thiết bị; chưa thể ghép tọa độ.')
-            d,files=registration.bind(a0,confirmed)
-            reset_game_vision()
-            return "Đã ghép và lưu 90 giao điểm. Không cần đo lại pose.", {k:v for k,v in d.items() if k not in ('cells','measured_poses_mm_rad')},files
-        except Exception as e: return str(e),{"motion_authorized":False},[]
 
 
-def export_reference():
-    with vision_lock:
-        try:
-            d,files=registration.export()
-            return "Đã xuất bảng 90 điểm.",{k:v for k,v in d.items() if k not in ('cells','measured_poses_mm_rad')},files
-        except Exception as e: return str(e),{"motion_authorized":False},[]
 
 
-def reference_move(src,dst):
-    with vision_lock:
-        try: return registration.move(src,dst)
-        except Exception as e: return {"error":str(e),"motion_authorized":False}
 
 
-def reference_game_move():
-    try:
-        with urlopen('http://127.0.0.1:'+os.getenv('PORT','3000')+'/api/state',timeout=2) as response:
-            state=json.load(response)
-        with vision_lock: return registration.game_move(state)
-    except Exception as e: return {"error":str(e),"motion_authorized":False}
 
 
-def corner_frame(result,percent):
-    if not result or 'planned_route' not in result:return '<p>Chưa có tuyến P để xem.</p>'
-    if not result['planned_route']:return '<p>Robot đã ở pose yêu cầu; không cần chuyển động.</p>'
-    try:
-        route={'source':result['cell'],'destination':None,'legs':[{'name':l['name'],'preview_q_rad':l['sampled_q_rad']} for l in result['planned_route']]}
-        # Draw the four raw corners without assuming a board registration.
-        rows=[{'cell':name,'z_add_mm':20,'pose_m_rad':p.tolist()} for name,p in corner_test.physical_poses().items()]
-        return draw_route(route,{'rows':rows},percent)
-    except Exception:return '<p>Không hiển thị được tuyến P.</p>'
 
 
-def corner_summary(result):
-    if not result:return 'Chọn P và lập tuyến.'
-    if result.get('error'):return grid_summary(result)
-    if result.get('reached'):return '**Đã đến '+result['cell']+'.** Nếu đúng A0, nhấn xác nhận ánh xạ.'
-    if 'planned_route' in result:
-        msg=f"**{result['cell']} | Đã lập tuyến.** Z yêu cầu +{result['requested_z_add_mm']:g} mm; Z được chọn +{result['selected_z_add_mm']:g} mm (Base {result['target_m_rad'][2]*1000:.2f} mm); trung chuyển Base {result['transit_z_m']*1000:.2f} mm."
-        if result.get('alternate_preview_only'):return msg+' Tuyến thay thế chỉ mô phỏng, chưa được chạy thật.'
-        if result.get('speed_preview_only'):return msg+' Tốc độ này chỉ xem trước.'
-        return msg+' Kiểm tra tuyến và xác nhận ngay bên dưới.'
-    return 'Chưa có tuyến.'
 
 
-def corner_output(result):
-    route=result if 'planned_route' in result else {}
-    return corner_summary(result),result,route,corner_frame(route,0),0,False,result.get('plan_id'),gr.update(interactive=bool(result.get('plan_id'))),gr.update(visible=False)
 
 
-def corner_plan(p,z,speed,joint_speed):
-    with _try_work(task_lock, ROUTE_CONFLICT):
-        board_test.clear();corner_test.clear();hover.last_reached=None
-        result={'error':'Trận đấu đang giữ quyền điều phối thiết bị.'} if game_bridge.reserved() else corner_test.plan(p,z,speed,joint_speed=joint_speed)
-        return corner_output(result)
 
 
-def corner_execute(token,ok):
-    with _try_work(task_lock, ROUTE_CONFLICT):
-        if game_bridge.reserved():
-            corner_test.clear();result={'error':'Trận đấu đang giữ quyền điều phối thiết bị; lập tuyến mới sau khi kết thúc phiên.'}
-        elif not corner_test.can_review(token) or not ok:
-            result=corner_test.execute_reviewed(token,False)
-        else:
-            try:
-                gripper.require_empty_idle_feedback()
-            except Exception as exc:
-                result=empty_tool_result(token,exc)
-            else:
-                board_test.clear();result=corner_test.execute_reviewed(token,ok)
-        retained=token if corner_test.can_review(token) else None
-        return corner_summary(result),result,False,retained,gr.update(interactive=bool(retained)),gr.update(visible=bool(result.get('reached')))
 
 
-def reset_corner():
-    with task_lock:corner_test.clear();hover.last_reached=None
-    return corner_output({})
 
 
-def confirm_hover(p,z):
-    with task_lock, vision_lock:
-        try:
-            d,files=corner_test.confirm_corner(p,z)
-            return 'Đã xác nhận '+p+' là A0; đã lưu 90 giao điểm.', {k:v for k,v in d.items() if k not in ('cells','measured_poses_mm_rad')},files,gr.update(visible=False)
-        except Exception as e:
-            return str(e),{'motion_authorized':False},[],gr.update(visible=True)
 
 
 def grid_preview(cell,z):
@@ -864,8 +682,6 @@ def grid_plan_output(result):
 
 def grid_run(cell,z,speed,joint_speed,home=False):
     with _try_work(task_lock, ROUTE_CONFLICT):
-        hover.last_reached=None
-        corner_test.clear()
         board_test.clear()
         if game_bridge.reserved(): result={'error':'Trận đấu đang giữ quyền điều phối thiết bị.'}
         else: result=board_test.plan(cell,z,speed,home=home,joint_speed=joint_speed)
@@ -877,8 +693,6 @@ def grid_home(cell,z,speed,joint_speed): return grid_run(cell,z,speed,joint_spee
 
 def grid_cycle(cell,dest,z,speed,joint_speed):
     with _try_work(task_lock, ROUTE_CONFLICT):
-        hover.last_reached=None
-        corner_test.clear()
         board_test.clear()
         if game_bridge.reserved(): result={'error':'Trận đấu đang giữ quyền điều phối thiết bị.'}
         else: result=board_test.plan(cell,z,speed,destination=dest,joint_speed=joint_speed)
@@ -901,9 +715,9 @@ def grid_execute(token,ok):
             except Exception as exc:
                 result=empty_tool_result(token,exc)
             else:
-                corner_test.clear();result=board_test.execute_reviewed(token,ok)
+                result=board_test.execute_reviewed(token,ok)
         retained=token if board_test.can_review(token) else None
-        return grid_summary(result),result,False,gr.update(visible=bool(result.get('reached')) and result.get('cell')!='HOME' and not result.get('destination')),retained,gr.update(interactive=bool(retained))
+        return grid_summary(result),result,False,gr.update(visible=False),retained,gr.update(interactive=bool(retained))
 
 
 def grid_route_frame(result,percent):
@@ -918,10 +732,6 @@ def grid_route_frame(result,percent):
     except Exception as e:return '<p>Không hiển thị được tuyến.</p>'
 
 
-def grid_verify(cell):
-    with task_lock:
-        try: return board_test.verify(cell),gr.update(visible=False)
-        except Exception as e: return {'error':str(e)},gr.update(visible=False)
 
 
 def reset_grid():
@@ -929,73 +739,18 @@ def reset_grid():
     return grid_plan_output({})
 
 
-def reach_view(height,cell):
-    with vision_lock:
-        try:
-            data=reachability.load(); table,detail=reachability.render(data,height,cell)
-            return table,detail,reachability.summary(data),[str(reachability.report_path),str(reachability.csv_path)]
-        except Exception as e: return "",{}, {'error':str(e)},[]
 
 
-def reach_scan(height,cell,progress=gr.Progress()):
-    with _try_work(task_lock, ROUTE_CONFLICT):
-        if game_bridge.reserved(): return "",{}, {'error':'Trận đấu đang giữ quyền điều phối thiết bị.'},[]
-        try:
-            data=reachability.run(lambda n,total:progress(n/total,desc=f"Đang truy vấn {n}/{total} pose (không chuyển động)"))
-            table,detail=reachability.render(data,height,cell)
-            return table,detail,reachability.summary(data),[str(reachability.report_path),str(reachability.csv_path)]
-        except Exception as e: return "",{}, {'error':str(e)},[]
 
 
-def reach_mark(height,cell,note):
-    with vision_lock:
-        try:
-            reachability.mark(cell,note)
-            return reach_view(height,cell)
-        except Exception as e: return "",{}, {'error':str(e)},[]
 
 
-def offline_data():
-    # Offline only: use the live survey if present and bound to current registration.
-    if reachability.report_path.exists():
-        return reachability.load(), "current_registration_survey"
-    raise ValueError("Chưa có khảo sát hiện tại. Sau khi cập nhật P, xác nhận A0 và khảo sát 540 pose tự động; không dùng dữ liệu mẫu cũ.")
 
 
-def preview_plan(source, dest, work_h, extra):
-    try:
-        data, origin = offline_data()
-        p = OfflinePlanner(data, home=home_q(ROOT))
-        report = p.plan(source, None if dest == "Chỉ thử một điểm" else dest, int(work_h), bool(extra))
-        report['data_source'] = origin
-        return report, draw_route(report,data,0), report, 0
-    except Exception as e:
-        report={'error':str(e),'motion_authorized':False,'motion_command_attempted':False}
-        return report,"<p>Không tạo được bản xem trước.</p>",report,0
 
 
-def preview_frame(report,percent):
-    try:
-        data,origin=offline_data()
-        if report.get('registration_id')!=data['registration_id'] or report.get('data_source')!=origin:
-            return '<p>Dữ liệu đã đổi. Lập lại tuyến.</p>'
-        return draw_route(report,data,percent)
-    except Exception:
-        return '<p>Không có bản xem trước hợp lệ.</p>'
 
 
-def preview_coverage(work_h,progress=gr.Progress()):
-    try:
-        data,origin=offline_data()
-        p=OfflinePlanner(data,home=home_q(ROOT))
-        result=p.route_coverage(int(work_h),lambda n,total:progress(n/total,desc=f"Mô phỏng {n}/{total} giao điểm"))
-        result['data_source']=origin
-        path=ROOT/'calibration_v7/planner/preview_coverage.json'
-        atomic_json(path,result)
-        rows=[[r['source'],r['status'],r['transit_z_add_mm'],r['min_proxy_gap_mm'],r['closest_proxy_pair']] for r in result['rows']]
-        return rows,{k:v for k,v in result.items() if k!='rows'},str(path)
-    except Exception as e:
-        return [],{'error':str(e),'motion_authorized':False},None
 
 
 def grip_action(action,*args):
@@ -1027,7 +782,7 @@ def grip_action(action,*args):
                 if session_config != (mode,str(port).strip(),slave,baud):
                     raise RuntimeError('Cấu hình trên giao diện khác phiên đã kết nối. Đọc trạng thái hoặc ngắt phiên rồi kết nối lại.')
                 if physical_action:
-                    board_test.clear();corner_test.clear();hover.last_reached=None
+                    board_test.clear()
                     plan_invalidated = True
                 info=gripper.move(target,task_preflight=robot_driver.require_stationary,confirmed=confirmed,speed=speed if override_speed else None,force=force if override_force else None,expected_config=session_config)
                 evidence=feedback_after_move(pick_place,info,target)
@@ -1054,8 +809,8 @@ def grip_plan_ui(info):
     # Server plans were already invalidated inside the physical command scope.
     # Update only display outputs; do not reset state or re-enter task admission.
     if isinstance(info,dict) and info.get('plan_invalidated') is True:
-        return (*grid_plan_output({}), *corner_output({}))
-    return tuple(gr.skip() for _ in range(18))
+        return grid_plan_output({})
+    return tuple(gr.skip() for _ in range(9))
 
 
 def grip_move_ui(*args):
@@ -1073,62 +828,16 @@ def initial_gripper_status():
 
 
 
-def grasp_summary(data):
-    if data.get('error'):return '**Chưa hoàn tất:** '+str(data['error'])
-    samples=data.get('samples',{})
-    lines=[]
-    for role,label in [('pick','Gắp'),('place','Đặt')]:
-        sample=samples.get(role)
-        lines.append(f"**{label}:** ô {sample['cell']} · Z Base {sample['tcp_m_rad'][2]*1000:.3f} mm · độ mở thực {sample['position_mm']} mm" if sample else f"**{label}:** chưa lưu")
-    note = '\n\n**Mẫu lịch sử: chỉ xem trước/mô phỏng; chưa hợp lệ để chạy thật.**' if data.get('preview_compatibility') else ''
-    return '  \n'.join(lines)+('\n\nĐã đủ hai mẫu; chỉ dùng để lập tuyến thử.' if len(samples)==2 else '')+note
 
 
-def read_grasp():
-    with vision_lock:
-        status = pick_place.profile_status()
-        try: data=pick_place.load_preview()
-        except Exception as e:data={'error':str(e)}
-        return grasp_summary(data),{**data, 'profile_status':status}
 
 
-def teach_grasp(role,cell,op,cl,ok):
-    with task_lock, vision_lock:
-        board_test.clear();corner_test.clear()
-        try:
-            if game_bridge.reserved():raise ValueError('Trận đấu đang giữ quyền điều phối thiết bị.')
-            data=pick_place.teach(role,cell,op,cl,ok)
-        except Exception as e:data={'error':str(e)}
-        return grasp_summary(data),data,False
 
 
-def reuse_saved_grasp(confirmed):
-    with task_lock, vision_lock:
-        try:
-            if game_bridge.reserved():
-                raise ValueError('Trận đấu đang giữ quyền điều phối thiết bị.')
-            hardware_cycle.discard_prepared()
-            data=pick_place.reuse_saved(confirmed=confirmed)
-            return '**Hồ sơ đã lưu hợp lệ với hiệu chuẩn hiện tại. Không dạy lại, không gửi lệnh.**\n\n'+grasp_summary(data),data,False
-        except Exception as e:
-            return '**Chưa dùng lại được hồ sơ:** '+str(e),{'error':str(e),'motion_authorized':False},False
 
 
-def read_teach_defaults():
-    with vision_lock:
-        try:
-            d=pick_place.load_preview().get('device',{})
-            return d.get('open_mm',GRASP_DEFAULTS['open_mm']),d.get('close_mm',GRASP_DEFAULTS['close_mm'])
-        except Exception:return GRASP_DEFAULTS['open_mm'],GRASP_DEFAULTS['close_mm']
 
 
-def read_grasp_evidence(phase):
-    with task_lock:
-        try:
-            record=capture_live_grasp(pick_place,gripper,robot_driver,phase)
-            result=record['evidence']
-            return f"**{result['classification']}** · Z Base {record['tcp_m_rad'][2]*1000:.3f} mm · Đã lưu phản hồi thật và pose khi đứng yên (chỉ đọc). {result['reason']}", record
-        except Exception as e:return 'Không đọc được: '+str(e),{'error':str(e),'motion_authorized':False}
 
 
 def clear_manual_cycle():
@@ -1154,7 +863,7 @@ def execute_manual_cycle(src,dst,confirmed):
 
 def preview_precision(cell,z,opening,diameter,use_snapshot):
     with _try_work(task_lock, ROUTE_CONFLICT):
-        board_test.clear();corner_test.clear()
+        board_test.clear()
         if game_bridge.reserved():return "Trận đấu đang giữ quyền điều phối thiết bị.",{}
         try:
             gripper.require_empty_idle_feedback()
@@ -1198,7 +907,6 @@ def execute_fixed_cycle(src, dst, op, cl, hold, release,confirmed):
 
 DASHBOARD_CSS = (ROOT / "ui" / "dashboard.css").read_text(encoding="utf-8")
 # UI presets only: do not write to the hardware on startup or on connect.
-GRASP_DEFAULTS = json.loads((ROOT / "config" / "grasp_profile_defaults.json").read_text(encoding="utf-8"))
 GRIPPER_PRESETS = json.loads((ROOT / "config" / "gripper_ui_presets.json").read_text(encoding="utf-8"))
 IMAGE_VIEWER_JS = (ROOT / "ui" / "image_viewer.js").read_text(encoding="utf-8")
 
@@ -1227,9 +935,9 @@ def nav_handler(page_id):
 # Gradio 4/5 accept CSS on Blocks; Gradio 6 moved it to launch().
 CSS_AT_LAUNCH = "css" in inspect.signature(gr.Blocks.launch).parameters
 BLOCK_STYLE = {} if CSS_AT_LAUNCH else {"css": DASHBOARD_CSS}
-NAV_ITEMS = [("01 Camera", "camera"), ("02 Hiệu chuẩn", "calibration"),
+NAV_ITEMS = [("01 Camera", "camera"),
              ("03 Robot / Home", "robot"), ("04 Tay gắp", "gripper"),
-             ("05 Gắp đặt", "pick"), ("06 Khảo sát", "survey"), ("07 Mô phỏng gắp đặt", "pick_demo"), ("08 Gắp đặt thật Z 5,75", "pick_fixed")]
+             ("05 Gắp đặt", "pick"), ("07 Mô phỏng gắp đặt", "pick_demo"), ("08 Gắp đặt thật Z 5,75", "pick_fixed")]
 
 with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_STYLE) as demo:
     with gr.Column(elem_id="dashboard-header"):
@@ -1270,7 +978,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
         with gr.Column(scale=7,min_width=320,elem_id="dashboard-controls"):
             with gr.Tabs(selected="camera",elem_id="dashboard-pages") as pages:
                 with gr.Tab('01 · Camera / YOLO',id="camera"):
-                    gr.Markdown("## 01 · Camera & nhận diện\nNguồn camera và lớp phủ ONNX luôn ở cột quan sát. Dùng cùng một camera cho mọi mục.")
+                    gr.Markdown("## 01 · Camera & nhận diện\nDữ liệu chuẩn chỉ đọc. Khi cần hiệu chuẩn, đóng ứng dụng và mở start_calibration.bat.")
                     with gr.Accordion("Nhận diện bàn cờ / game",open=True):
                         rectified_output=dashboard_image(label="Ảnh chỉnh phối cảnh",height=280,interactive=False,elem_id="camera-rectified")
                         image_zoom("camera-rectified")
@@ -1289,63 +997,6 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         image_zoom("camera-yolo")
                         yolo_json=gr.JSON(label="Tọa độ Base / sai lệch")
                         yolo_btn.click(inspect_yolo,[source,destination],[yolo_img,yolo_json])
-                    with gr.Accordion("Hiệu chuẩn mặt trên YOLO cho game thật",open=False):
-                        gr.Markdown("Dùng dấu chuẩn đúng tâm giao điểm ở độ cao mặt quân đã đo, cùng camera/độ phân giải. Ghi A0/A8/J0/J8 trước, rồi E4/B7/I1 độc lập. Không lấy điểm dự đoán làm mốc.")
-                        top_img=dashboard_image(label="Ảnh nguồn không vẽ lưới",height=280,interactive=False)
-                        gr.Button("Chụp ảnh nguồn").click(raw_snapshot,None,top_img)
-                        top_cell=gr.Dropdown(choices=['A0','A8','J0','J8','E4','B7','I1'],value='A0',label="Giao điểm")
-                        with gr.Row():
-                            top_u=gr.Number(label="Pixel u"); top_v=gr.Number(label="Pixel v")
-                        top_img.select(select_pixel,None,[top_u,top_v])
-                        top_ok=gr.Checkbox(label="Dấu chuẩn ở đúng tâm giao điểm, đúng độ cao mặt quân")
-                        top_status=gr.Textbox(label="Kết quả ghi",interactive=False)
-                        top_json=gr.JSON(label="Sai số kiểm chứng mặt trên")
-                        gr.Button("Ghi điểm mặt trên").click(record_top,[top_cell,top_u,top_v,top_ok],[top_status,top_json])
-                with gr.Tab('02 · Hiệu chuẩn',id="calibration"):
-                    gr.Markdown("## 02 · Hiệu chuẩn\nĐối chiếu ảnh camera thực bên cạnh trước khi khóa ONNX và xác nhận A0.")
-                    pstatus=gr.Textbox(label="Trạng thái ánh xạ đã lưu",interactive=False)
-                    with gr.Accordion("1. Khóa ONNX / xác nhận A0 (chỉ khi thiết lập hoặc thay đổi bàn)",open=True):
-                        gr.Markdown("Pose P mới ngày 04/12/2026. Khóa lại ONNX nếu bàn hoặc camera đã dịch chuyển, xác nhận lại A0 rồi khảo sát tự động 540 pose. Dữ liệu khảo sát cũ không dùng cho tọa độ mới.")
-                        lock_btn=gr.Button("Khóa / khóa lại 4 góc ONNX",variant="primary")
-                        status=gr.Textbox(label="Trạng thái khóa",interactive=False)
-                        with gr.Accordion("Thông tin khóa / JSON",open=False):
-                            report=gr.JSON(label="Thông tin khóa")
-                        lock_event=lock_btn.click(lock_board,None,[status,report])
-                        with gr.Accordion("Ảnh đối chiếu góc A0 đã khóa",open=True):
-                            a0_focus=dashboard_image(label="Ảnh A0 từ camera hoặc sơ đồ khi thiếu ảnh mới",height=230,interactive=False,elem_id="camera-a0")
-                            image_zoom("camera-a0")
-                            a0_focus_status=gr.Textbox(label="Nguồn ảnh / trạng thái A0",interactive=False)
-                            a0_refresh=gr.Button("Cập nhật ảnh đối chiếu",size="sm")
-                        a0_refresh.click(show_locked_a0,None,[a0_focus,a0_focus_status])
-                        demo.load(show_locked_a0,None,[a0_focus,a0_focus_status])
-                        lock_event.then(show_locked_a0,None,[a0_focus,a0_focus_status])
-                        with gr.Row():
-                            pa0=gr.Dropdown(choices=list(MAPPINGS),value=None,label="P tương ứng A0")
-                            hz=gr.Number(value=50,label="Cộng Z mong muốn từ P đo (mm)")
-                            hspeed=gr.Dropdown(choices=LINEAR_CHOICES,value=.1,label="MoveL (m/s)")
-                            hjs=gr.Dropdown(choices=JOINT_CHOICES,value=.15,label="MoveJ (rad/s)")
-                        hdirect=gr.Button("Lập tuyến đến P (tự chọn Z)",variant="primary")
-                        hsummary=gr.Markdown("Chọn P và lập tuyến.")
-                        hroute=gr.State({});htoken=gr.State(None)
-                        hview=gr.HTML();hpercent=gr.Slider(0,100,value=0,step=1,label="Xem tuyến P danh định")
-                        hpercent.change(corner_frame,[hroute,hpercent],hview)
-                        hdirect_ok=gr.Checkbox(label="Đã kiểm tra tuyến, khoảng hở thực tế; tay gắp rỗng, có giám sát",value=False)
-                        hexecute=gr.Button("Chạy tuyến P (robot thật)",variant="stop",interactive=False)
-                        pbtn=gr.Button("Xác nhận đúng A0 / lưu 90 điểm",variant="primary",visible=False)
-                        with gr.Accordion("Chi tiết kỹ thuật P / JSON",open=False):
-                            hresult=gr.JSON(label="Kết quả thử P")
-                        with gr.Accordion("Thông tin ánh xạ / tệp xuất",open=False):
-                            pjson=gr.JSON(label="Thông tin ánh xạ")
-                            pfiles=gr.File(label="CSV + JSON",file_count="multiple")
-                        houtputs=[hsummary,hresult,hroute,hview,hpercent,hdirect_ok,htoken,hexecute,pbtn]
-                        p_plan_event=hdirect.click(corner_plan,[pa0,hz,hspeed,hjs],houtputs,queue=False)
-                        p_move_event=hexecute.click(corner_execute,[htoken,hdirect_ok],[hsummary,hresult,hdirect_ok,htoken,hexecute,pbtn],queue=False)
-                        for component in (pa0,hz,hspeed,hjs):component.input(reset_corner,None,houtputs)
-                        lock_event.then(reset_corner,None,houtputs)
-                        bind_event=pbtn.click(confirm_hover,[pa0,hz],[pstatus,pjson,pfiles,pbtn])
-                        gr.Button("Xuất bảng 90 điểm").click(export_reference,None,[pstatus,pjson,pfiles])
-                        demo.load(registration_status,None,[pa0,pstatus,pjson])
-                        lock_event.then(registration_status,None,[pa0,pstatus,pjson])
                 with gr.Tab('03 · Robot / Home',id="robot"):
                     gr.Markdown("## 03 · Robot / Home")
                     with gr.Accordion("Điều khiển chuyển động",open=True):
@@ -1382,16 +1033,11 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         demo.load(grid_progress,None,progress)
                         plan_outputs=[gsummary,gresult,groute,gview,gpercent,gok,gv,gtoken,gexecute]
                         execute_outputs=[gsummary,gresult,gok,gv,gtoken,gexecute]
-                        go.click(grid_run,[gcell,gz,gs,gjs],plan_outputs,queue=False).success(reset_corner,None,houtputs)
-                        gh.click(grid_home,[gcell,gz,gs,gjs],plan_outputs,queue=False).success(reset_corner,None,houtputs)
-                        gcycle.click(grid_cycle,[gcell,gdest,gz,gs,gjs],plan_outputs,queue=False).success(reset_corner,None,houtputs)
+                        go.click(grid_run,[gcell,gz,gs,gjs],plan_outputs,queue=False)
+                        gh.click(grid_home,[gcell,gz,gs,gjs],plan_outputs,queue=False)
+                        gcycle.click(grid_cycle,[gcell,gdest,gz,gs,gjs],plan_outputs,queue=False)
                         gexecute.click(grid_execute,[gtoken,gok],execute_outputs,queue=False)
-                        gv.click(grid_verify,gcell,[progress,gv])
                         for component in (gcell,gz,gs,gjs,gdest): component.input(reset_grid,None,plan_outputs)
-                        lock_event.then(reset_grid,None,plan_outputs).then(grid_progress,None,progress)
-                        bind_event.then(reset_grid,None,plan_outputs).then(grid_progress,None,progress).then(grid_preview,[gcell,gz],gtarget)
-                        p_plan_event.then(reset_grid,None,plan_outputs)
-                        p_move_event.success(reset_grid,None,plan_outputs)
 
                 with gr.Tab('04 · Tay gắp',id="gripper"):
                     gr.Markdown("## 04 · Tay gắp SUSGRIP-2F")
@@ -1437,7 +1083,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         grip_read.click(lambda:grip_action('read'),None,grip_outputs,queue=False)
                         grip_disconnect.click(lambda x:grip_action('disconnect',x),grip_empty,grip_outputs,queue=False).success(lambda:False,None,grip_empty)
                         for btn,target in [(grip_open_btn,grip_open),(grip_close_btn,grip_close),(grip_go,grip_target)]:
-                            btn.click(grip_move_ui,[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,grip_mode,grip_port,grip_id,grip_baud],grip_outputs+plan_outputs+houtputs,queue=False)
+                            btn.click(grip_move_ui,[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,grip_mode,grip_port,grip_id,grip_baud],grip_outputs+plan_outputs,queue=False)
                 with gr.Tab("05 · Gắp đặt",id="pick"):
                     gr.Markdown("## 05 · Gắp đặt")
                     with gr.Accordion("0. Chẩn đoán Z thấp (không di chuyển)",open=False):
@@ -1456,28 +1102,6 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         precision_btn.click(preview_precision,[precision_cell,precision_z,precision_opening,precision_diameter,precision_camera],[precision_status,precision_json],queue=False)
                         for comp in (precision_cell,precision_z,precision_opening,precision_diameter,precision_camera):
                             comp.change(lambda: ("Thông số thay đổi; kiểm tra lại.",{}),None,[precision_status,precision_json])
-                    with gr.Accordion("1. Dạy pose gắp và đặt",open=False):
-                        gr.Markdown("### 1. Dạy pose gắp và đặt\nDùng Pendant ở tốc độ thấp, kiểm tra vùng thao tác. Thử một quân đứng riêng; ghi TCP ở đúng vị trí kẹp giữ và đúng vị trí đã thả. Không tự hạ robot. Dùng mục Tay gắp để mở/đóng khi robot đứng yên. Có thể dạy cả hai mẫu ngay cùng một ô; không cần mang quân sang ô khác để lấy mẫu.")
-                        with gr.Row():
-                            teach_role=gr.Radio(choices=[("Gắp đã giữ quân","pick"),("Đặt đã thả quân","place")],value="pick",label="Mẫu cần lưu")
-                            teach_cell=gr.Dropdown(choices=list(CELLS),value="E4",label="Ô thực tế")
-                        gr.Markdown("Cấu hình dùng chung cho cả hai mẫu. Đổi thông số sẽ bắt đầu bộ mẫu mới; bộ cũ được lưu trong history. Mặc định thử nghiệm 40/33, không gửi lệnh.")
-                        with gr.Row():
-                            teach_open=gr.Number(value=GRASP_DEFAULTS["open_mm"],precision=0,label="Vị trí mở đã thử (mm)")
-                            teach_close=gr.Number(value=GRASP_DEFAULTS["close_mm"],precision=0,label="Lệnh đóng đã thử (mm)")
-                        teach_ok=gr.Checkbox(label="Đã kiểm tra đúng ô, Active TCP175, vị trí ngón gắp và giữ/thả quân thực tế",value=False)
-                        with gr.Row():
-                            teach_save=gr.Button("Ghi TCP thực (chỉ đọc)",variant="primary")
-                            teach_read=gr.Button("Xem mẫu đã lưu")
-                        reuse_ok=gr.Checkbox(label="Bàn, robot, TCP/ngón gắp, tay gắp, loại quân và mẫu giữ/thả đã xác minh vẫn không đổi",value=False)
-                        reuse_btn=gr.Button("Dùng lại hai mẫu đã lưu (không chuyển động)")
-                        teach_summary=gr.Markdown("Chưa đọc mẫu.")
-                        with gr.Accordion("Chi tiết mẫu hiệu chuẩn",open=False):
-                            teach_json=gr.JSON()
-                        teach_event=teach_save.click(teach_grasp,[teach_role,teach_cell,teach_open,teach_close,teach_ok],[teach_summary,teach_json,teach_ok])
-                        teach_read.click(read_grasp,None,[teach_summary,teach_json]).then(read_teach_defaults,None,[teach_open,teach_close])
-                        reuse_btn.click(reuse_saved_grasp,[reuse_ok],[teach_summary,teach_json,reuse_ok]).then(read_teach_defaults,None,[teach_open,teach_close])
-                        demo.load(read_grasp,None,[teach_summary,teach_json]).then(read_teach_defaults,None,[teach_open,teach_close])
                     with gr.Accordion("2. Gắp–đặt giữa hai ô",open=True):
                         gr.Markdown("Chọn nguồn và đích. Thực thi trực tiếp tuyến vật lý đã được nghiệm thu, không dùng tuyến xem trước. Vận hành có giám sát; nguồn có quân, đích trống, tay gắp rỗng và robot ở Home.")
                         with gr.Row():
@@ -1492,59 +1116,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         pp_event=pp_btn.click(execute_manual_cycle,[pp_src,pp_dst,pp_ok],pp_outputs,api_name=False,queue=False)
                         for comp in (pp_src,pp_dst):
                             comp.change(clear_manual_cycle,None,pp_outputs)
-                    with gr.Accordion("3. Đọc phản hồi giữ/thả (không điều khiển)",open=False):
-                        gr.Markdown('Dùng khi tay gắp thật đã dừng và đang kết nối độc lập. Đọc liên tiếp trạng thái tay gắp và TCP/góc khớp UR3e khi đứng yên, lưu log live_evidence. Không gửi lệnh; kết quả chỉ là dấu hiệu, không xác nhận quân đang được giữ.')
-                        evidence_phase=gr.Radio(choices=[('Gắp','pick'),('Thả','place')],value='pick',label='Pha kiểm tra')
-                        evidence_read=gr.Button('Đọc và phân loại phản hồi')
-                        evidence_status=gr.Markdown()
-                        evidence_json=gr.JSON()
-                        evidence_read.click(read_grasp_evidence,evidence_phase,[evidence_status,evidence_json])
-                    teach_event.then(clear_manual_cycle,None,pp_outputs).then(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
-                    pp_event.success(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
-                    lock_event.then(clear_manual_cycle,None,pp_outputs).then(read_grasp,None,[teach_summary,teach_json])
-                    bind_event.then(clear_manual_cycle,None,pp_outputs).then(read_grasp,None,[teach_summary,teach_json])
-                with gr.Tab("06 · Khảo sát / Mô phỏng",id="survey"):
-                    gr.Markdown("## 06 · Khảo sát & mô phỏng")
-                    with gr.Accordion("3. Bản đồ khả năng tiếp cận (không chuyển động)",open=False):
-                        gr.Markdown("Khảo sát 90 × 6 độ cao bằng IK và giới hạn gốc trên UR3e. Robot đứng yên; yêu cầu Remote và không có chương trình điều khiển khác. Màu xanh chỉ là pose ứng viên, không kiểm tra tự va chạm hay vật cản. Bản V7.23 sử dụng dữ liệu này làm ứng viên, kiểm tra lại trên robot trước khi lập tuyến.")
-                        with gr.Row():
-                            rheight=gr.Dropdown(choices=list(HEIGHTS),value=100,label="Cộng Z (mm)")
-                            rcell=gr.Dropdown(choices=list(CELLS),value="E8",label="Xem chi tiết điểm")
-                            rscan=gr.Button("Khảo sát 540 pose (không di chuyển)",variant="primary")
-                        rmap=gr.HTML()
-                        rsummary=gr.JSON(label="Tổng hợp / lỗi truy vấn")
-                        rdetail=gr.JSON(label="Chi tiết 6 độ cao của điểm đã chọn")
-                        rfiles=gr.File(label="Kết quả khảo sát CSV + JSON",file_count="multiple")
-                        with gr.Row():
-                            rnote=gr.Textbox(label="Ghi chú vật cản / tự va chạm đã quan sát (tùy chọn)",placeholder="Ví dụ: thân robot chạm tay gắp khi tiếp cận E8 từ ...")
-                            rmark=gr.Button("Lưu cảnh báo tại điểm đang chọn")
-                        rout=[rmap,rdetail,rsummary,rfiles]
-                        rscan.click(reach_scan,[rheight,rcell],rout,queue=False)
-                        rmark.click(reach_mark,[rheight,rcell,rnote],rout)
-                        for component in (rheight,rcell): component.change(reach_view,[rheight,rcell],rout)
-                        demo.load(reach_view,[rheight,rcell],rout)
-                        lock_event.then(reach_view,[rheight,rcell],rout)
-                        bind_event.then(reach_view,[rheight,rcell],rout)
-                    with gr.Accordion("4. Lập quỹ đạo mở rộng V7.22 (chỉ mô phỏng)",open=False):
-                        gr.Markdown("**Không điều khiển robot.** Mô hình DH UR3e danh định, hình học capsule ước lượng, chưa có mesh chính thức hoặc kích thước tay gắp thực. Kết quả không xác nhận tránh va chạm. Không dùng tuyến này để chạy UR3e thật; mục 2 dùng bộ lập tuyến thích ứng riêng, kiểm tra lại trên controller.")
-                        with gr.Row():
-                            msource=gr.Dropdown(choices=list(CELLS),value="E8",label="Nguồn")
-                            mdest=gr.Dropdown(choices=["Chỉ thử một điểm"]+list(CELLS),value="J0",label="Đích")
-                            mh=gr.Dropdown(choices=[20,30,50],value=20,label="Cộng Z thao tác (mm, mô phỏng hover)")
-                        mextra=gr.Checkbox(value=False,label="Tìm thêm nghiệm IK danh định (chưa xác nhận trên robot)")
-                        with gr.Row():
-                            mplan=gr.Button("Lập tuyến Home → nguồn → đích → Home",variant="primary")
-                            mcover=gr.Button("Mô phỏng Home → từng điểm → Home (90 điểm)")
-                        mstate=gr.State({})
-                        mview=gr.HTML()
-                        mslider=gr.Slider(0,100,value=0,step=1,label="Vị trí xem trước trên tuyến (%)")
-                        mreport=gr.JSON(label="Tuyến thử / khoảng hở mô hình (không phải khoảng hở thực)")
-                        mtable=gr.Dataframe(headers=["Ô","Kết quả mô phỏng","+Z trung chuyển","Khoảng hở mô hình (mm)","Cặp hình học gần nhất"],interactive=False)
-                        msummary=gr.JSON(label="Tổng hợp 90 tuyến mô phỏng")
-                        mfile=gr.File(label="Kết quả mô phỏng JSON")
-                        mplan.click(preview_plan,[msource,mdest,mh,mextra],[mstate,mview,mreport,mslider])
-                        mslider.change(preview_frame,[mstate,mslider],mview)
-                        mcover.click(preview_coverage,mh,[mtable,msummary,mfile])
+                    pp_event.success(reset_grid,None,plan_outputs)
                 with gr.Tab("07 · Mô phỏng gắp đặt độc lập",id="pick_demo"):
                     gr.Markdown("### Mô phỏng cơ bản · Dijkstra\nTìm đường ngắn nhất trên lưới minh họa, gắp và đặt quân. Không kết nối thiết bị; không dùng hiệu chuẩn hoặc mô hình hình học cũ. E5 là vật cản minh họa ở tầng di chuyển.")
                     with gr.Row():
