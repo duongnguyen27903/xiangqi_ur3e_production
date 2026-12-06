@@ -600,6 +600,7 @@ class GameManager {
       timestamp: metadata.timestamp ?? Date.now(),
       stable: metadata.stable === true,
       knownCells: Xiangqi.knownCellCount(board),
+      yoloVerified: this.latestVisionYolo,
       source: 'camera'
     });
 

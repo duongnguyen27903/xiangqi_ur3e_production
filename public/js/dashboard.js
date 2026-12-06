@@ -9,8 +9,7 @@ const els = {
   revision: $('revisionValue'), moveCount: $('moveCount'), visionSeq: $('visionSequence'), positionSource: $('positionSource'),
   robotStatus: $('robotStatus'), robotTask: $('robotTask'), robotPhase: $('robotPhase'), robotMove: $('robotMove'),
   robotOverlay: $('robotTaskOverlay'), robotProgress: $('robotProgressBar'),
-  serverStatus: $('serverStatus'), cameraConnection: $('cameraConnection'), robotConnection: $('robotConnection'),
-  dashboardConnection: $('dashboardConnection'), cameraLight: $('cameraLight'), robotLight: $('robotLight'),
+  serverStatus: $('serverStatus'),
   visionStatus: $('visionStatus'), visionTime: $('visionTime'), visionMiniBoard: $('visionMiniBoard'), log: $('eventLog'), clearLog: $('clearLogBtn'),
   history: $('historyList'), historyCount: $('historyCount'), toast: $('toast')
 };
@@ -21,28 +20,121 @@ let selected = null;
 let lastVisionTime = null;
 let cameraConnected = false;
 let latestVisionKnownCells = 0;
-let robotAnimationToken = 0;
+let currentLogSource = "server";
 let toastTimer = null;
-let lastRobotReadinessSignature = null;
+// Read-only monitoring. No device commands or additional connections.
+const monitor = (() => {
+  const names = {server:'Game Server / WebSocket', dashboard:'Dashboard', bridge:'Robot client / Python', camera:'Camera client', vision:'ONNX / bàn cờ', yolo:'YOLO đối chiếu', arm:'UR3e / RTDE Receive', urdash:'UR Dashboard', grip:'SUSGRIP', calibration:'Hiệu chuẩn / tọa độ', route:'Xác minh tuyến', safety:'Điều kiện vận hành', cycle:'Gắp–đặt / game executor', game:'Luật cờ / điều phối'};
+  const records = new Map(), entries = [];
+  let roles = {}, health = null, vision = null, healthAt = 0, visionAt = 0, board = null, online = false, initialized = false;
+  const staleMs = 15000, snapshotMs = 5000; // UI freshness only, not execution gates.
+  const val = x => x == null ? 'chưa báo cáo' : String(x);
+  const reasons = x => Array.isArray(x) ? x.join(' · ') : '';
+  const detail = (...xs) => xs.filter(x => x !== null && x !== undefined && x !== '' && x !== false).join(' · ');
+  const tri = (v, yes, no) => v === true ? yes : v === false ? no : 'CHƯA RÕ';
+  function log(id, message, level = 'info') {
+    entries.unshift({id, message: String(message), level, at: new Date()});
+    if (entries.length > 300) entries.pop();
+    drawLog();
+  }
+  function drawLog() {
+    const root = $('eventLog'), filter = $('monitorFilter').value, severity = $('monitorLevel').value;
+    root.replaceChildren();
+    const rows = entries.filter(e => (!filter || e.id === filter) && (!severity || e.level === severity));
+    for (const e of rows) {
+      const row = document.createElement('div'); row.className = `log-entry ${e.level}`;
+      const time = document.createElement('time'); time.textContent = e.at.toLocaleTimeString('vi-VN');
+      const msg = document.createElement('span'); msg.textContent = `[${names[e.id] || e.id}] ${e.message}`;
+      row.append(time, msg); root.append(row);
+    }
+    if (!rows.length) { const empty = document.createElement('div'); empty.className = 'log-empty'; empty.textContent = 'Chưa có sự kiện phù hợp.'; root.append(empty); }
+  }
+  function set(id, status, info = '', tone = 'neutral', signature = `${status}|${info}`) {
+    const old = records.get(id);
+    records.set(id, {status, info, tone, signature});
+    const el = $(`mon-${id}`);
+    el.querySelector('.monitor-state').textContent = status;
+    el.querySelector('.monitor-state').dataset.tone = tone;
+    el.querySelector('.monitor-info').textContent = info || '—';
+    if (initialized && (!old || old.signature !== signature)) log(id, detail(status, info), tone === 'bad' ? 'error' : tone === 'warn' ? 'warn' : 'info');
+  }
+  function render() {
+    const now = Date.now();
+    set('server', online ? 'ONLINE' : 'OFFLINE', online ? 'Đã nhận WELCOME' : 'Chưa có phiên WebSocket', online ? 'good' : 'warn');
+    for (const [id,role] of [['dashboard','dashboard'],['bridge','robot'],['camera','camera']]) {
+      const v = online ? roles[role] : undefined;
+      set(id, online ? tri(v,'ONLINE','OFFLINE') : 'MẤT LIÊN KẾT', 'WebSocket role: '+role, v === true ? 'good' : 'warn');
+    }
+    const vFresh = online && roles.camera === true && vision && now-visionAt <= snapshotMs;
+    if (!vFresh) {
+      set('vision', vision ? 'DỮ LIỆU CŨ' : 'CHƯA CÓ DỮ LIỆU', 'Chưa nhận snapshot mới', 'warn');
+      set('yolo', 'CHƯA RÕ', 'Cần snapshot mới có kết quả đối chiếu', 'warn');
+    } else {
+      const count = vision.knownCells;
+      set('vision', vision.stable === true ? 'SNAPSHOT ỔN ĐỊNH' : 'CHƯA ỔN ĐỊNH', `${val(count)}/90 ô · #${val(vision.sequence)}`, count === 90 && vision.stable === true ? 'good' : 'warn', `${vision.stable}|${count}`);
+      set('yolo', tri(vision.yoloVerified,'ĐÃ ĐỐI CHIẾU','CHƯA XÁC NHẬN'), 'Kết quả snapshot được server tiếp nhận', vision.yoloVerified === true ? 'good' : 'warn');
+    }
+    $('visionStatus').textContent = vFresh ? `Snapshot nhận gần đây · ${val(vision.knownCells)}/90 ô rõ` : 'Chưa có snapshot mới (bàn bên dưới chỉ là dữ liệu đã nhận)';
+    const fresh = online && roles.robot === true && health && now-healthAt <= staleMs;
+    if (!fresh) {
+      for (const id of ['arm','urdash','grip','calibration','route','safety','cycle']) set(id, health ? 'DỮ LIỆU CŨ' : 'CHƯA RÕ', 'Chờ ROBOT_READY mới từ Python', 'warn');
+    } else {
+      const a = health.status?.arm, g = health.status?.gripper, d = health.status?.admission;
+      set('arm', a?.error && !a.connected ? 'LỖI' : tri(a?.connected,'ĐÃ KẾT NỐI','CHƯA KẾT NỐI'), detail(a?.ready === true ? 'READY' : 'Chưa READY', a?.telemetry?.robot_mode != null && 'Robot mode '+a.telemetry.robot_mode, a?.telemetry?.safety_mode != null && 'Safety mode '+a.telemetry.safety_mode, a?.error || a?.note), a?.error ? 'bad' : a?.ready === true ? 'good' : 'warn');
+      const dashKnown = a?.remote_control != null && a?.program_state != null;
+      set('urdash', dashKnown ? 'CÓ PHẢN HỒI' : 'CHƯA XÁC NHẬN', detail('Remote: '+val(a?.remote_control),'Program: '+val(a?.program_state)), dashKnown ? 'good' : 'warn');
+      set('grip', g?.error ? 'LỖI' : tri(g?.connected,'ĐÃ KẾT NỐI','CHƯA KẾT NỐI'), detail(g?.ready === true ? 'READY' : 'Chưa READY', g?.telemetry?.error != null && 'Mã lỗi '+g.telemetry.error, g?.error || g?.note), g?.error || (g?.telemetry?.error != null && g.telemetry.error !== 0) ? 'bad' : g?.ready === true ? 'good' : 'warn');
+      const c = d?.calibration, cam = d?.camera;
+      const cr = [...(Array.isArray(c?.reasons) ? c.reasons : []), ...(Array.isArray(cam?.reasons) ? cam.reasons : [])];
+      set('calibration', !c || !cam ? 'CHƯA RÕ' : cr.length ? 'CÓ ĐIỀU KIỆN CHẶN' : 'KHÔNG CÓ LÝ DO CHẶN ĐƯỢC BÁO', reasons(cr), !c || !cam || cr.length ? 'warn' : 'neutral');
+      const r = d?.route_verification;
+      set('route', tri(r?.physical_review_integrated,'CÓ BỘ XÁC MINH','CHƯA TÍCH HỢP'), detail(r?.native_contract_available === true && 'Có hợp đồng tuyến native', reasons(r?.missing_evidence)), r?.physical_review_integrated === true ? 'neutral' : 'warn');
+      const flags = d?.safety_flags;
+      const fs = flags ? Object.entries(flags).map(([k,v]) => `${k}: ${val(v)}`).join(' · ') : '';
+      set('safety', flags && Object.keys(flags).length && Object.values(flags).every(v=>v===true) ? 'CỜ CẤU HÌNH ĐẠT' : 'CHƯA XÁC NHẬN', fs, 'neutral');
+      set('cycle', health.capabilities?.pick_place === true ? 'CAPABILITY READY' : 'CHƯA SẴN SÀNG', detail(d?.cycle_execution, reasons(health.reasons)), health.capabilities?.pick_place === true ? 'good' : 'warn');
+    }
+    set('game', online && board ? val(board.gameStatus) : 'CHƯA RÕ', online && board ? detail(board.executionMode, 'Revision '+val(board.revision), board.lastError) : 'Chờ trạng thái game', online && board?.gameStatus === 'ERROR' ? 'bad' : 'neutral', `${online}|${board?.gameStatus}|${board?.executionMode}|${board?.lastError}`);
+  }
+  function receive(data) {
+    if (data.type === 'WELCOME') { online = true; board = data.state; roles = {}; health = vision = null; healthAt = visionAt = 0; }
+    if (data.type === 'BOARD_STATE') board = data;
+    if (data.type === 'CLIENT_STATUS') { roles[data.role] = data.online === true; if (!data.online && data.role === 'robot') { health = null; healthAt = 0; } if (!data.online && data.role === 'camera') { vision = null; visionAt = 0; } }
+    if (data.type === 'ROBOT_READY') { health = data; healthAt = Date.now(); }
+    if (data.type === 'VISION_PREVIEW') { vision = data; visionAt = Date.now(); }
+    render();
+  }
+  function disconnect() { online = false; roles = {}; health = vision = board = null; healthAt = visionAt = 0; render(); }
+  function init() {
+    for (const [id,name] of Object.entries(names)) {
+      const option = document.createElement('option'); option.value = id; option.textContent = name; $('monitorFilter').append(option);
+      const card = document.createElement('div'); card.id = `mon-${id}`; card.className = 'monitor-card';
+      const title = document.createElement('strong'); title.textContent = name;
+      const status = document.createElement('span'); status.className = 'monitor-state';
+      const info = document.createElement('small'); info.className = 'monitor-info';
+      card.append(title,status,info); $('monitorGrid').append(card);
+    }
+    $('monitorFilter').addEventListener('change', drawLog); $('monitorLevel').addEventListener('change', drawLog);
+    render(); initialized = true; setInterval(render,1000);
+  }
+  function eventId(data) {
+    const t = data.type || '';
+    if (t === 'CLIENT_STATUS') return ({camera:'camera',robot:'bridge',dashboard:'dashboard'})[data.role] || 'server';
+    if (/^VISION|^SIMULATION_(SYNC|BOARD|CAMERA)|^CAMERA_INPUT/.test(t)) return 'vision';
+    if (/^ROBOT_BOARD_VERIFIED/.test(t)) return 'vision';
+    if (/^ROBOT|^HARDWARE/.test(t)) return 'cycle';
+    return /^(WELCOME|ERROR)$/.test(t) ? 'server' : 'game';
+  }
+  return {receive, disconnect, init, log, eventId, clear:()=>{entries.length=0;drawLog();}};
+})();
+
 
 function send(payload) {
   if (!socket || socket.readyState !== WebSocket.OPEN) { toast('Chưa kết nối WebSocket server.'); return false; }
   socket.send(JSON.stringify(payload));
   return true;
 }
-function addLog(message, level = 'info') {
-  const empty = els.log.querySelector('.log-empty');
-  if (empty) empty.remove();
-  const row = document.createElement('div');
-  row.className = `log-entry ${level}`;
-  const time = document.createElement('time');
-  time.textContent = new Date().toLocaleTimeString('vi-VN');
-  const text = document.createElement('span');
-  text.textContent = message;
-  row.append(time, text);
-  els.log.prepend(row);
-  while (els.log.children.length > 80) els.log.lastElementChild.remove();
-}
+function addLog(message, level = "info") { monitor.log(currentLogSource, message, level); }
 function toast(message) {
   els.toast.textContent = message;
   els.toast.classList.add('show');
@@ -194,61 +286,6 @@ function updateRobotStatus(status, message) {
   els.robotStatus.className = 'status-pill ' + (/ERROR|FAIL/i.test(status) ? 'status-error' : /EXECUT|MOV|GRIP|LIFT|RELEAS|VERIFY/i.test(status) ? 'status-busy' : 'status-idle');
   if (message) els.robotOverlay.textContent = message;
 }
-function setArmPose(target) {
-  // A 2-link planar schematic. It is a visual simulator, not a UR3e kinematic model.
-  const base = { x: 240, y: 207 }, l1 = 92, l2 = 76;
-  let end;
-  if (!target) end = { x: 240, y: 56 };
-  else {
-    const x = target.c ?? 4, y = target.r ?? 4;
-    end = { x: 240 + (x - 4) * 22, y: 115 + (y - 4.5) * 7 };
-  }
-  let dx = end.x - base.x, dy = end.y - base.y;
-  let d = Math.max(Math.abs(l1 - l2) + 1, Math.min(l1 + l2 - 1, Math.hypot(dx, dy)));
-  const angle = Math.atan2(dy, dx);
-  const cosElbow = Math.max(-1, Math.min(1, (d*d - l1*l1 - l2*l2) / (2*l1*l2)));
-  const elbowAngle = Math.acos(cosElbow);
-  const shoulderAngle = angle - Math.atan2(l2 * Math.sin(elbowAngle), l1 + l2 * Math.cos(elbowAngle));
-  const elbow = { x: base.x + l1 * Math.cos(shoulderAngle), y: base.y + l1 * Math.sin(shoulderAngle) };
-  const wrist = { x: base.x + l1 * Math.cos(shoulderAngle) + l2 * Math.cos(shoulderAngle + elbowAngle), y: base.y + l1 * Math.sin(shoulderAngle) + l2 * Math.sin(shoulderAngle + elbowAngle) };
-  $('armUpper').setAttribute('x2', elbow.x); $('armUpper').setAttribute('y2', elbow.y);
-  $('armFore').setAttribute('x1', elbow.x); $('armFore').setAttribute('y1', elbow.y); $('armFore').setAttribute('x2', wrist.x); $('armFore').setAttribute('y2', wrist.y);
-  $('armElbow').setAttribute('cx', elbow.x); $('armElbow').setAttribute('cy', elbow.y);
-  $('armWrist').setAttribute('cx', wrist.x); $('armWrist').setAttribute('cy', wrist.y);
-  $('armGripper').setAttribute('transform', `translate(${wrist.x} ${wrist.y})`);
-  $('targetMarker').setAttribute('cx', end.x); $('targetMarker').setAttribute('cy', end.y); $('targetMarker').setAttribute('opacity', target ? '.85' : '0');
-}
-function animateArm(target) {
-  const token = ++robotAnimationToken;
-  const fromPose = {
-    upperX: Number($('armUpper').getAttribute('x1')), upperY: Number($('armUpper').getAttribute('y1')),
-    elbowX: Number($('armElbow').getAttribute('cx')), elbowY: Number($('armElbow').getAttribute('cy')),
-    wristX: Number($('armWrist').getAttribute('cx')), wristY: Number($('armWrist').getAttribute('cy'))
-  };
-  // Move smoothly by interpolating a set of target poses; use target as a stable visual cue.
-  setArmPose(target);
-  const finalPose = {
-    elbowX: Number($('armElbow').getAttribute('cx')), elbowY: Number($('armElbow').getAttribute('cy')),
-    wristX: Number($('armWrist').getAttribute('cx')), wristY: Number($('armWrist').getAttribute('cy'))
-  };
-  const upper = $('armUpper'), fore = $('armFore'), elbow = $('armElbow'), wrist = $('armWrist'), grip = $('armGripper');
-  const endAt = performance.now() + 520;
-  function frame(now) {
-    if (token !== robotAnimationToken) return;
-    const t = Math.min(1, 1 - (endAt - now) / 520);
-    const ease = t*t*(3-2*t);
-    const ex = fromPose.elbowX + (finalPose.elbowX-fromPose.elbowX)*ease;
-    const ey = fromPose.elbowY + (finalPose.elbowY-fromPose.elbowY)*ease;
-    const wx = fromPose.wristX + (finalPose.wristX-fromPose.wristX)*ease;
-    const wy = fromPose.wristY + (finalPose.wristY-fromPose.wristY)*ease;
-    upper.setAttribute('x2', ex); upper.setAttribute('y2', ey);
-    fore.setAttribute('x1', ex); fore.setAttribute('y1', ey); fore.setAttribute('x2', wx); fore.setAttribute('y2', wy);
-    elbow.setAttribute('cx', ex); elbow.setAttribute('cy', ey); wrist.setAttribute('cx', wx); wrist.setAttribute('cy', wy);
-    grip.setAttribute('transform', `translate(${wx} ${wy})`);
-    if (t < 1) requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-}
 function handleRobotTask(data) {
   els.robotTask.textContent = data.taskId || '—';
   els.robotMove.textContent = `(${data.from.r},${data.from.c}) → (${data.to.r},${data.to.c})`;
@@ -256,17 +293,17 @@ function handleRobotTask(data) {
   const robotSide = data.robotSide || data.side || 'b';
   const capturedText = data.capturedPiece ? `; quân ${sideName(data.humanSide || (robotSide === 'r' ? 'b' : 'r'))} bị ăn: ${pieceGlyph(data.capturedPiece)}` : '';
   updateRobotStatus('EXECUTING', `Robot di chuyển quân ${sideName(robotSide)}: ${pieceGlyph(data.piece)}${capturedText}`);
-  animateArm(data.from);
   addLog(`Robot (${sideName(robotSide)}) đi quân ${pieceGlyph(data.piece)} ${els.robotMove.textContent}${capturedText}`);
 }
 function handleRobotProgress(data) {
   els.robotPhase.textContent = data.phase || '—';
   els.robotProgress.style.width = `${data.progress || 0}%`;
   updateRobotStatus(data.phase || 'EXECUTING', data.message || 'Robot đang di chuyển');
-  if (data.target) animateArm(data.target);
-  else animateArm(null);
+  addLog(`${data.phase || "EXECUTING"}: ${data.message || ""} (${data.progress ?? "?"}%)`);
 }
 function handleMessage(data) {
+  currentLogSource = monitor.eventId(data);
+  monitor.receive(data);
   switch (data.type) {
     case 'WELCOME':
       state = data.state;
@@ -275,7 +312,7 @@ function handleMessage(data) {
       els.firstTurn.value = state.firstTurn || 'r';
       els.difficulty.value = state.difficulty || 'medium';
       els.serverStatus.textContent = 'CONNECTED'; els.serverStatus.className = 'status-pill status-online';
-      updateRobotStatus(state.robotStatus, 'Simulator sẵn sàng'); renderBoard(); addLog('Đã kết nối tới game server'); break;
+      updateRobotStatus(state.robotStatus, state.gameStatus); renderBoard(); addLog('Đã kết nối tới game server'); break;
     case 'BOARD_STATE':
       state = data; selected = null; renderBoard();
       updateRobotStatus(data.robotStatus, data.gameStatus);
@@ -285,13 +322,9 @@ function handleMessage(data) {
       if (data.role === 'camera') {
         cameraConnected = !!data.online;
         if (!cameraConnected) latestVisionKnownCells = 0;
-        els.cameraConnection.textContent = data.online ? 'Online' : 'Chưa kết nối';
-        els.cameraLight.classList.toggle('online', !!data.online);
         updateStartFromCameraButton();
         if (state) renderBoard();
       }
-      if (data.role === 'robot') { els.robotConnection.textContent = data.online ? 'Robot client online · kiểm tra RTDE' : (state?.executionMode === 'simulation' ? 'Simulator nội bộ' : 'Chưa kết nối'); els.robotLight.classList.toggle('online', !!data.online); }
-      if (data.role === 'dashboard') els.dashboardConnection.textContent = data.online ? 'Online' : 'Offline';
       addLog(`${data.role} ${data.online ? 'connected' : 'disconnected'}`); break;
     case 'VISION_PREVIEW':
       latestVisionKnownCells = data.knownCells ?? 0;
@@ -300,8 +333,7 @@ function handleMessage(data) {
       els.visionStatus.textContent = `Snapshot ổn định · ${data.knownCells ?? 90}/90 ô rõ`;
       els.visionSeq.textContent = data.sequence ?? '—';
       els.visionTime.textContent = new Date(data.timestamp || Date.now()).toLocaleTimeString('vi-VN');
-      els.cameraConnection.textContent = 'Online · snapshot received';
-      addLog(`Camera snapshot #${data.sequence ?? '?'} · ${data.knownCells ?? 90}/90 ô rõ`, 'info'); break;
+      break;
     case 'VISION_MOVE_REJECTED':
       addLog(`Vision move rejected: ${data.reason} – ${data.message}`, 'warn'); toast(data.message || 'Nước đi từ camera chưa được xác nhận.'); break;
     case 'SIMULATION_SYNC_REQUIRED':
@@ -329,28 +361,6 @@ function handleMessage(data) {
     case 'VISION_REJECTED': addLog(`Vision snapshot rejected: ${data.reason}`, 'warn'); break;
     case 'ROBOT_READY':
       if (state) { state.robotClientReady = data.ready === true && data.connected === true; state.robotHealth = data; renderBoard(); }
-      const canPickPlace = data.capabilities?.pick_place === true;
-      const arm = data.status?.arm;
-      const grip = data.status?.gripper;
-      const armText = data.connected ? 'UR3e đã kết nối' : 'UR3e chưa kết nối RTDE';
-      const gripText = grip?.connected ? 'SUSGRIP đã kết nối' : 'SUSGRIP chưa kết nối';
-      els.robotConnection.textContent = `${armText} · ${gripText} · ${canPickPlace ? 'Gắp đặt sẵn sàng' : 'Chưa sẵn sàng gắp đặt'}`;
-      els.robotConnection.title = (data.reasons || []).join('; ');
-      els.robotLight.classList.toggle('online', data.connected === true);
-      const readinessSignature = JSON.stringify({
-        ready: data.ready === true,
-        connected: data.connected === true,
-        robot_ip: data.robot_ip || null,
-        gripper: grip?.connected === true,
-        armReady: arm?.ready === true,
-        gripperReady: grip?.ready === true,
-        reasons: (data.reasons || []).slice(0, 20)
-      });
-      if (readinessSignature !== lastRobotReadinessSignature) {
-        lastRobotReadinessSignature = readinessSignature;
-        const deviceError = arm?.error || grip?.error || (grip?.telemetry?.error ? `SUSGRIP error ${grip.telemetry.error}` : '');
-        addLog(`${armText} · ${gripText} · ${canPickPlace ? 'Gắp đặt sẵn sàng' : (data.reasons || []).join('; ') || 'Chưa sẵn sàng gắp đặt'}`, deviceError ? 'warn' : 'info');
-      }
       break;
     case 'HARDWARE_ARMING': updateRobotStatus('ARMING', data.message); toast('Đang yêu cầu ARM UR3e…'); addLog(data.message || 'UR3e ARM request'); break;
     case 'HARDWARE_DISARMING': updateRobotStatus('DISARMING', data.message); toast('Đang yêu cầu DISARM UR3e…'); addLog(data.message || 'UR3e DISARM request'); break;
@@ -368,7 +378,7 @@ function handleMessage(data) {
     case 'ROBOT_STATUS': handleRobotProgress(data); break;
     case 'ROBOT_EXECUTION_DONE':
       els.robotProgress.style.width = '100%'; updateRobotStatus('VERIFYING', data.simulated ? 'Robot ảo đã hoàn thành' : 'Chờ camera xác minh bàn cờ');
-      animateArm(null); addLog(`Robot task ${data.taskId} done`); break;
+      addLog(`Robot task ${data.taskId} done`); break;
     case 'ROBOT_BOARD_VERIFIED': addLog(`Camera xác nhận robot task ${data.taskId}`, 'info'); break;
     case 'ROBOT_MOVE_COMMITTED': addLog('Nước đi của robot đã được commit', 'info'); break;
     case 'ROBOT_EXECUTION_FAILED': updateRobotStatus('ERROR', data.reason); addLog(`Robot failed: ${data.reason}`, 'error'); toast(`Robot lỗi: ${data.reason}`); break;
@@ -391,10 +401,14 @@ function connect() {
     try { handleMessage(JSON.parse(event.data)); } catch (error) { addLog(`Message parse error: ${error.message}`, 'error'); }
   });
   socket.addEventListener('close', () => {
+    monitor.disconnect(); currentLogSource = 'server'; addLog('WebSocket disconnected', 'warn');
+    cameraConnected = false; latestVisionKnownCells = 0;
+    els.visionStatus.textContent = 'Chưa có dữ liệu mới'; els.visionTime.textContent = '—';
+    updateRobotStatus('UNKNOWN', 'Mất liên kết server'); updateStartFromCameraButton();
     els.serverStatus.textContent = 'DISCONNECTED'; els.serverStatus.className = 'status-pill status-error';
     toast('Mất kết nối server. Đang thử kết nối lại…'); setTimeout(connect, 1800);
   });
-  socket.addEventListener('error', () => addLog('WebSocket connection error', 'error'));
+  socket.addEventListener('error', () => monitor.log('server', 'WebSocket connection error', 'error'));
 }
 
 els.mode.addEventListener('change', () => send({ type: 'SET_EXECUTION_MODE', mode: els.mode.value }));
@@ -423,7 +437,7 @@ els.arm.addEventListener('click', () => {
 });
 $('stopTaskBtn').addEventListener('click', () => send({type:'STOP_GAME_TASK'}));
 $('recoverTaskBtn').addEventListener('click', () => { if (confirm('Đã kiểm tra robot đứng yên, tay gắp an toàn, DISARM và khôi phục bàn đúng trước task lỗi?')) send({type:'RECOVER_GAME',confirmed:true}); });
-els.clearLog.addEventListener('click', () => { els.log.innerHTML = '<div class="log-empty">Log đã được xóa.</div>'; });
+els.clearLog.addEventListener('click', monitor.clear);
 
-setArmPose(null);
+monitor.init();
 connect();

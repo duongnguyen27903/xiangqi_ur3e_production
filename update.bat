@@ -1,15 +1,11 @@
 @echo off
-setlocal
 cd /d "%~dp0"
-set "PYTHONUTF8=1"
-if "%~1"=="" (
-  echo Close all runtime, calibration and other device clients first.
-  echo Use update.bat --check or update.bat --apply explicitly.
-  exit /b 1
-)
-if exist ".venv\Scripts\python.exe" (
-  ".venv\Scripts\python.exe" "_update\component_folders\install.py" %*
+set "ACTION=%~1"
+if "%ACTION%"=="" set "ACTION=--check"
+where py >nul 2>&1
+if errorlevel 1 (
+  python _update\install_monitor.py %ACTION%
 ) else (
-  py -3.12 "_update\component_folders\install.py" %*
+  py -3 _update\install_monitor.py %ACTION%
 )
 exit /b %errorlevel%
