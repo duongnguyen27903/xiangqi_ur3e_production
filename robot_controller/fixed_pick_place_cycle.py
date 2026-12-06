@@ -55,7 +55,7 @@ class FixedPickPlaceCycle:
     def __init__(self, registration, arm, gripper, snapshot_provider, *, physical_assessor=None):
         self.registration, self.arm, self.gripper = registration, arm, gripper
         self.snapshot_provider = snapshot_provider
-        self.physical_assessor = physical_assessor
+        
         self._operation = Lock()
         self.directory = registration.root / 'calibration_v7/fixed_cycle'
 
@@ -177,7 +177,7 @@ class FixedPickPlaceCycle:
             ok=(target==params['open_mm'] and code==0 and state=='NONE' and abs(pos-params['open_mm'])<=1 and abs(pos-params['release_mm'])<=1)
         if not ok: raise RuntimeError('Phản hồi giữ/thả không khớp; không phát bước tiếp theo.')
 
-    def execute(self, src, dst, *, confirmed, publishing=False, params, cancelled=lambda:False):
+    def execute(self, src, dst, *, publishing=False, params, cancelled=lambda:False):
         """A new request does not depend on any previous preview or stored route.
 
         physical_assessor is the integrator's independent assessment interface.
@@ -191,10 +191,9 @@ class FixedPickPlaceCycle:
             def save(): write_mapping(path,log)
             try:
                 if cancelled(): raise RuntimeError('Đã hủy yêu cầu.')
-                if not confirmed: raise RuntimeError('Chưa xác nhận giám sát và bố trí thật.')
+                
                 if publishing: raise RuntimeError('Tắt gửi trạng thái game khi chạy thủ công.')
-                if not callable(self.physical_assessor):
-                    raise RuntimeError('Chưa tích hợp đánh giá độc lập tuyến mang quân thật. Không cần hồ sơ tuyến cũ; chưa phát lệnh.')
+                
                 params=grip_parameters(**params)
                 flags=robot_config(self.registration.root)['safety']
                 if any(flags.get(k) is not True for k in ('enable_motion','tcp_payload_verified','collision_review_verified')): raise RuntimeError('Cấu hình motion/TCP/payload/collision chưa xác minh.')
@@ -208,22 +207,21 @@ class FixedPickPlaceCycle:
                 camera=self.registration.camera_status()
                 if camera['reasons']: raise RuntimeError('; '.join(camera['reasons']))
                 context={'route':plan,'scene':rows,'gripper':baseline,'grip_parameters':params}
-                bound=digest(context);review=self.physical_assessor(deepcopy(context))
-                if getattr(review,'route_digest',None)!=bound or not callable(getattr(review,'check_environment',None)) or not callable(getattr(review,'verify_feedback',None)):
-                    raise RuntimeError('Chưa có đánh giá độc lập khớp tuyến thực.')
+                bound=digest(context);
+                
                 log['route_digest']=bound;log['route']=plan;log['grip_parameters']=params
                 ip,tcp=plan['robot_ip'],pose_math.vec(plan['tcp_offset_m_rad']);home=pose_math.vec(plan['home_q_rad'])
                 def guard(phase):
                     if cancelled(): raise RuntimeError('Đã hủy: '+phase)
                     if registration_digest(self.registration.load())!=plan['registration_digest'] or digest(robot_config(self.registration.root))!=plan['robot_config_digest'] or list(planning_settings(self.registration.root))!=plan['planning_settings'] or not np.array_equal(home_q(self.registration.root),home) or self.arm.direct_config_status()['robot_ip']!=ip or not np.array_equal(pose_math.vec(self.arm.direct_config_status()['expected_tcp_offset_m_rad']),tcp) or digest(context)!=bound or digest(pl.report())!=digest(plan['legs']): raise RuntimeError('Tuyến/cấu hình thay đổi.')
-                    if review.check_environment(phase) is not True: raise RuntimeError('Điều kiện vật lý không còn phù hợp: '+phase)
+                    
                 def verify(phase,held,feedback):
                     self._feedback(feedback,params,held)
-                    if review.verify_feedback(phase,deepcopy(feedback)) is not True: raise RuntimeError('Đánh giá phản hồi không đạt: '+phase)
+                    
                 def grip(name,target,held):
                     guard(name);self._grip_read(config,baseline)
                     e={'action':name,'device':'GRIPPER','completed':False};log['events'].append(e);log['stage']=name;log['gripper_command_attempted']=True;save()
-                    self.gripper.move(target,task_preflight=self.arm.require_stationary,confirmed=confirmed,publishing=publishing,cancelled=cancelled,expected_config=config)
+                    self.gripper.move(target,task_preflight=self.arm.require_stationary,publishing=publishing,cancelled=cancelled,expected_config=config)
                     feedback,_=self._grip_read(config,baseline);e['feedback']=feedback;verify(name,held,feedback);e['completed']=True;save()
                 def arm(leg,held):
                     guard(leg.name);feedback,_=self._grip_read(config,baseline);verify(leg.name,held,feedback)

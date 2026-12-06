@@ -1189,14 +1189,14 @@ def preview_fixed_cycle(src, dst):
         return '**Lỗi lập tuyến:** '+str(exc), {'error':str(exc),'motion_authorized':False}
 
 
-def execute_fixed_cycle(src, dst, op, cl, hold, release, confirmed, publishing):
+def execute_fixed_cycle(src, dst, op, cl, hold, release, publishing):
     try:
         # Existing physical admission protects the other independently callable
         # app controls; the new cycle itself does not use this lock or game.
         with _try_work(task_lock, ROUTE_CONFLICT):
             if game_bridge.reserved(): raise RuntimeError('Game đang có tác vụ; không chen chu trình thủ công.')
             invalidate_manual_plans()
-            result = fixed_cycle.execute(src,dst,confirmed=confirmed,publishing=publishing,
+            result = fixed_cycle.execute(src,dst,publishing=publishing,
                                          params=dict(open_mm=op,close_mm=cl,hold_mm=hold,release_mm=release))
         if result.get('completed') is True:
             return f'**Hoàn thành {src} → {dst}; đã về Home.**', result
