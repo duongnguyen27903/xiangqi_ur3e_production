@@ -1,4 +1,4 @@
-"""Single-owner, supervised game bridge. Network messages never start motion.
+"""Supervised game protocol bridge. Network messages never start motion.
 
 The current product cannot execute an unverified loaded route. The camera
 snapshot is game evidence, not a safety sensor or a replacement for verification.
@@ -69,7 +69,8 @@ class SupervisedGameBridge:
             self.resources = ResourceManager(work_lock=cycle.work_lock)
         if self.resources.work_lock is not cycle.work_lock or (configured is not None and configured is not self.resources):
             raise ValueError('Game bridge and cycle must share the same ResourceManager lock')
-        self._game_owner = self.resources.bind_game()
+        self._armed = False
+        self._active = False
         self.cancel = threading.Event()
         self.halt = threading.Event()
         self.last = 'Chưa kết nối game.'
@@ -78,17 +79,19 @@ class SupervisedGameBridge:
 
     @property
     def armed(self):
-        return self.resources.game_state().armed
+        with self.lock:
+            return self._armed
 
     @property
     def active(self):
-        return self.resources.game_state().active
+        with self.lock:
+            return self._active
 
     def _revoke_locked(self):
         # Call with bridge.lock. Revocation never waits on work_lock.
         self.cancel.set()
         self.pending = None
-        self.resources.revoke_game(self._game_owner)
+        self._armed = False
 
     def start(self):
         self.thread = threading.Thread(target=self._run, daemon=True, name='supervised-game-bridge')
@@ -168,7 +171,7 @@ class SupervisedGameBridge:
                         if reasons or self.active or self.pending is not None:
                             self.send({'type':'ROBOT_ARM_FAILED','message':'; '.join(reasons) or 'Bridge busy'})
                         else:
-                            self.resources.arm_game(self._game_owner)
+                            self._armed = True
                             self.cancel.clear()
                             self.send({'type':'ROBOT_ARMED','armed':True})
                 finally:
@@ -256,7 +259,9 @@ class SupervisedGameBridge:
             with self.lock:
                 if not self.armed or self.cancel.is_set() or not self.pending or self.pending['taskId'] != p['taskId']:
                     return 'Task đã bị hủy.', {}, False, ''
-                self.resources.begin_game_cycle(self._game_owner)
+                if self._active:
+                    return 'Task đang chạy.', {}, False, ''
+                self._active = True
                 self.pending = None; serial = self.serial
             report = {}
             try:
@@ -266,7 +271,7 @@ class SupervisedGameBridge:
                 with self.lock:
                     if serial != self.serial or self.cancel.is_set() or not self.send({'type':'ROBOT_STATUS','taskId':p['taskId'],'phase':'EXECUTING','message':'Đang thực hiện chu trình thật có giám sát.'}):
                         raise RuntimeError('Game session cancelled before cycle start')
-                report = self.cycle.run(src,dst,confirmed=True,publishing=False,cancelled=self.cancel.is_set,game_owner=self._game_owner)
+                report = self.cycle.run(src,dst,confirmed=True,publishing=False,cancelled=self.cancel.is_set)
                 ok = (report.get('status') == 'complete' and report.get('completed') is True and report.get('home_reached') is True and not self.cancel.is_set())
                 with self.lock:
                     if serial == self.serial:
@@ -285,7 +290,7 @@ class SupervisedGameBridge:
                         self._revoke_locked()
                 finally:
                     with self.lock:
-                        self.resources.finish_game_cycle(self._game_owner)
+                        self._active = False
                         if self.cancel.is_set() and serial == self.serial:
                             # ACK means session permission revoked, not certified safety.
                             self.send({'type':'ROBOT_DISARMED','armed':False,'message':'Chu trình đã trả về; kiểm tra trạng thái thực tế.'})

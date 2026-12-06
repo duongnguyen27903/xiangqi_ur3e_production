@@ -13,7 +13,7 @@ class GripperSession:
         self.factory = factory
         self.resources = resources if resources is not None else ResourceManager()
         self.lock = self.resources.work_lock
-        self._owner = self.resources.bind_gripper()
+        self.resources.bind_gripper()
         self.driver = None
         self.startup_attempted = False
         self.startup_error = None
@@ -36,7 +36,6 @@ class GripperSession:
 
     def connect(self, mode, port, slave, baud, *, _automatic=False):
         with self.lock:
-            self.resources.require_cycle_access()
             if not _automatic:
                 self.pause_auto_connect()
             if self.driver is not None:
@@ -56,10 +55,10 @@ class GripperSession:
                     g.disconnect()
                 except Exception:
                     if mode == 'hardware':
-                        self.resources.mark_uncertain(self._owner)
+                        self.resources.mark_uncertain()
                     raise
                 raise
-            self.resources.connected(self._owner, (mode, port, slave, baud))
+            self.resources.connected((mode, port, slave, baud))
             self.driver = g
             self.startup_error = None
             return self._report(info, limits=limits, outcome='connected_read_only')
@@ -91,8 +90,6 @@ class GripperSession:
             state = self.resources.gripper_state()
             if self.driver is not None or state.config is not None or state.uncertain or state.command_pending:
                 self._auto_stop.set()
-                return
-            if self.resources.game_state().reserved:
                 return
             self.auto_connect_attempts += 1
             previous_error = self.startup_error
@@ -184,9 +181,13 @@ class GripperSession:
                 result['error'] = 'SUSGRIP: '+str(exc)
             return result
 
-    def move(self, target, *, confirmed, speed=None, force=None, publishing=False, game_owner=None):
-        with self.lock:
-            self.resources.require_cycle_access(game_owner)
+    def move(self, target, *, confirmed, speed=None, force=None, publishing=False, cancelled=lambda: False):
+        # Direct callers do not queue a stale command behind another thread's task.
+        if not self.lock.acquire(blocking=False):
+            raise RuntimeError('BUSY: device operation already running')
+        try:
+            if cancelled():
+                raise RuntimeError('Command cancelled before start')
             g = self._require()
             hardware = self.config[0] == 'hardware'
             if hardware and (not confirmed or publishing):
@@ -199,25 +200,28 @@ class GripperSession:
                 if self.uncertain:
                     raise RuntimeError('Lệnh trước chưa xác nhận; kiểm tra trực tiếp và đọc trạng thái trước khi ngắt phiên.')
                 self.stationary()
+            if cancelled():
+                raise RuntimeError('Command cancelled before write')
             try:
-                if hardware: self.resources.command_started(self._owner)
+                if hardware: self.resources.command_started()
                 g.move_to(target, speed_mm_s=speed, force_percent=force)
                 outcome, _ = g.wait_until_done()
                 info = g.inspect()
                 if not (info['verified'] and info['normal_mode'] and info['status']['ready']):
                     raise RuntimeError('Không xác minh được phản hồi tay gắp sau lệnh.')
                 report = self._report(info, outcome=outcome)
-                if hardware: self.resources.command_acknowledged(self._owner)
+                if hardware: self.resources.command_acknowledged()
                 report['arm_blocked'] = self.blocks_arm()
                 return report
             except Exception:
                 # Never retry or clear a fault. A failed acknowledgement is not proof of no movement.
-                if hardware: self.resources.mark_uncertain(self._owner)
+                if hardware: self.resources.mark_uncertain()
                 raise
+        finally:
+            self.lock.release()
 
     def disconnect(self, confirmed_empty=False):
         with self.lock:
-            self.resources.require_cycle_access()
             if self.driver is None and self.config is None and not self.blocks_arm():
                 self.pause_auto_connect()
                 return {'outcome':'auto_connect_paused', 'grasp_verified':False, 'arm_blocked':False}
@@ -231,9 +235,9 @@ class GripperSession:
                 g.disconnect()
             except Exception:
                 if self.config[0] == 'hardware':
-                    self.resources.mark_uncertain(self._owner)
+                    self.resources.mark_uncertain()
                 raise
-            self.resources.disconnected(self._owner, verified=True)
+            self.resources.disconnected(verified=True)
             self.driver = None
             self.pause_auto_connect()
             return {'outcome':'disconnected', 'grasp_verified':False, 'arm_blocked':False}
@@ -247,7 +251,7 @@ class GripperSession:
                     self.driver.disconnect()
                 except Exception:
                     if self.config[0] == 'hardware':
-                        self.resources.mark_uncertain(self._owner)
+                        self.resources.mark_uncertain()
                     raise
-                self.resources.disconnected(self._owner, verified=False)
+                self.resources.disconnected(verified=False)
                 self.driver = None

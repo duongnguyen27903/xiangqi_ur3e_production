@@ -4,6 +4,7 @@ import socket
 import time
 from contextlib import contextmanager
 from pathlib import Path
+from threading import RLock
 import numpy as np
 from robot_controller.pose_math import vec, angle
 from robot_controller.motion_settings import direct_config_status
@@ -32,8 +33,9 @@ def dashboard(ip, command):
 
 
 class UR3eDriver:
-    def __init__(self, root):
+    def __init__(self, root, *, work_lock=None):
         self.root = Path(root)
+        self.work_lock = RLock() if work_lock is None else work_lock
 
     def direct_config_status(self):
         return direct_config_status(self.root)
@@ -48,14 +50,19 @@ class UR3eDriver:
 
     @contextmanager
     def control(self,ip):
-        if dashboard(ip,'is in remote control').lower()!='true' or not dashboard(ip,'programState').upper().startswith('STOPPED'):
-            raise RuntimeError('Require Remote Control and no other running program/client')
-        from rtde_control import RTDEControlInterface
-        ctl=RTDEControlInterface(ip)
-        try: yield ctl
+        if not self.work_lock.acquire(blocking=False):
+            raise RuntimeError('BUSY: device operation already running')
+        try:
+            if dashboard(ip,'is in remote control').lower()!='true' or not dashboard(ip,'programState').upper().startswith('STOPPED'):
+                raise RuntimeError('Require Remote Control and no other running program/client')
+            from rtde_control import RTDEControlInterface
+            ctl=RTDEControlInterface(ip)
+            try: yield ctl
+            finally:
+                try: ctl.stopScript()
+                finally: ctl.disconnect()
         finally:
-            try: ctl.stopScript()
-            finally: ctl.disconnect()
+            self.work_lock.release()
 
 
     @staticmethod

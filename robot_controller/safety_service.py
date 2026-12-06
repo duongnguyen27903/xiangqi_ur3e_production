@@ -6,18 +6,14 @@ from calibration_identity import digest
 
 class SafetyService:
     @staticmethod
-    def check_request(resources, game_owner, cancelled, confirmed, publishing):
-        if resources is not None:
-            resources.require_cycle_access(game_owner)
-        elif game_owner is not None:
-            raise RuntimeError('Game cycle requires a shared ResourceManager')
-        if cancelled(): raise RuntimeError('Game task cancelled before start')
+    def check_request(cancelled, confirmed, publishing):
+        if cancelled(): raise RuntimeError('Task cancelled before start')
         if not confirmed or publishing:
             raise RuntimeError('Supervised cycle confirmation required; game publishing must be off')
 
     @staticmethod
-    def admit(resources, game_owner, cancelled, confirmed, publishing, review_route):
-        SafetyService.check_request(resources, game_owner, cancelled, confirmed, publishing)
+    def admit(cancelled, confirmed, publishing, review_route):
+        SafetyService.check_request(cancelled, confirmed, publishing)
         if not callable(review_route):
             raise RuntimeError('A real reviewed-route operation is required; preview cannot execute')
 

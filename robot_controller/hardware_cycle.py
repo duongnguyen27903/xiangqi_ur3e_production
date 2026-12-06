@@ -125,7 +125,6 @@ class PickPlaceService:
         """
         with self.work_lock, self.pp.grip.lock:
             self._prepared = None
-            if self.resources is not None: self.resources.require_cycle_access()
             if not confirmed or publishing:
                 raise RuntimeError('Supervised confirmation required; game publishing must be off')
             reg, key = self.pp.context()
@@ -177,7 +176,7 @@ class PickPlaceService:
         return self._execute_reviewed(src, dst, review_route=partial(review_route, self),
                                       confirmed=confirmed, publishing=publishing)
 
-    def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False, game_owner=None, candidate=None, use_prepared=False):
+    def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False, candidate=None, use_prepared=False):
         """Current product entry: report unsupported physical execution without device I/O."""
         log = {'cycle_id': uuid4().hex, 'source': src, 'destination': dst,
                'started_utc': datetime.now(timezone.utc).isoformat(),
@@ -186,7 +185,7 @@ class PickPlaceService:
                'completed': False, 'home_reached': False}
         with self.work_lock:
             try:
-                SafetyService.check_request(self.resources, game_owner, cancelled, confirmed, publishing)
+                SafetyService.check_request(cancelled, confirmed, publishing)
                 log['error'] = self.UNAVAILABLE_REASON
             except Exception as exc:
                 log['error'] = str(exc)
@@ -196,8 +195,8 @@ class PickPlaceService:
                 atomic_json(self.pp.directory / 'hardware_cycles' / (log['cycle_id'] + '.json'), log)
         return log
 
-    def _execute_reviewed(self, src, dst, *, review_route, confirmed, publishing=False, cancelled=lambda: False, game_owner=None, candidate=None, use_prepared=False):
-        """Retain the implemented executor, unwired; requires real review at call time.
+    def _execute_reviewed(self, src, dst, *, review_route, confirmed, publishing=False, cancelled=lambda: False, candidate=None, use_prepared=False):
+        """Execute a reviewed route; requires real review at call time.
 
         review_route receives (src, dst, reg, taught, *, candidate, observations)
         after fresh observations have been acquired. No default or fabricated
@@ -216,7 +215,7 @@ class PickPlaceService:
 
         with self.work_lock, self.pp.grip.lock:
             try:
-                SafetyService.admit(self.resources, game_owner, cancelled, confirmed, publishing, review_route)
+                SafetyService.admit(cancelled, confirmed, publishing, review_route)
                 reg, key = self.pp.context()
                 taught = self.pp.load()
                 original = digest(taught)
@@ -239,8 +238,8 @@ class PickPlaceService:
                 # A prepared native candidate is consumed once; independent review still required.
                 observations=None
                 if use_prepared:
-                    if candidate is not None or game_owner is not None:
-                        raise ValueError('Prepared manual route cannot be combined with another route/game')
+                    if candidate is not None:
+                        raise ValueError('Prepared route cannot be combined with another route')
                     candidate,observations=self._consume_prepared(src,dst,reg,key,taught)
                     log['observed_snapshot_digest']=digest(observations[1])
                 route, legs = SafetyService.prepare_route(review_route,src,dst,reg,taught,pick,place,home,candidate,observations=observations)
@@ -261,9 +260,7 @@ class PickPlaceService:
                     if not np.array_equal(home_q(self.pp.reg.root), home):
                         raise RuntimeError('Home changed')
                 def guard(phase):
-                    if self.resources is not None:
-                        self.resources.require_cycle_access(game_owner)
-                    if cancelled(): raise RuntimeError('Game task cancelled: '+phase)
+                    if cancelled(): raise RuntimeError('Task cancelled: '+phase)
                     context_check()
                     SafetyService.checked_callback(route.check_environment,phase)
                 def verify(phase, info):
@@ -295,10 +292,7 @@ class PickPlaceService:
                     event = {'action': name, 'target_mm': target, 'attempted': True, 'completed': False}
                     log['events'].append(event); log['gripper_command_attempted'] = True
                     save()
-                    if self.resources is None:
-                        info = grip.move(target, confirmed=confirmed, publishing=publishing)
-                    else:
-                        info = grip.move(target, confirmed=confirmed, publishing=publishing, game_owner=game_owner)
+                    info = grip.move(target, confirmed=confirmed, publishing=publishing, cancelled=cancelled)
                     device_check(info)
                     result = classify(taught, info, phase)
                     event['feedback'] = info; event['classification'] = result

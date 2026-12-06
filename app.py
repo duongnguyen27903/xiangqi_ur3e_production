@@ -87,7 +87,7 @@ if fixed.data.get("corners") is not None and fixed.data.get("profile_id") != pro
     fixed.data.update(corners=None, image_wh=None, samples={}, top_pixels={}, top_checks={}, board_pixel_checks={})
     fixed.save()
 registration = BaseRegistration(ROOT, fixed, profile_id)
-robot_driver = UR3eDriver(ROOT)
+robot_driver = UR3eDriver(ROOT, work_lock=work_lock)
 hover = RegistrationHover(registration, robot_driver)
 board_test = AdaptiveBoardTest(registration,robot_driver)
 corner_test = AdaptiveCornerTest(registration,hover)
