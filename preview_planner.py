@@ -1,7 +1,7 @@
 """Standalone offline CLI: no camera, network, robot connection or motion."""
 import argparse,json
 from pathlib import Path
-from robot_controller.offline_planner import Planner,report_file
+from path_plan.offline_planner import Planner,report_file
 ROOT=Path(__file__).resolve().parent
 if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__)

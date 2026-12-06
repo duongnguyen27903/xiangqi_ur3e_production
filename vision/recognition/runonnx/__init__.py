@@ -1,0 +1,1 @@
+"""vision recognition runonnx component."""

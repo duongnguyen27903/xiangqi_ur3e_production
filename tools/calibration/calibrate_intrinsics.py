@@ -5,7 +5,7 @@ import argparse, glob, json
 from pathlib import Path
 import cv2
 import numpy as np
-from vision.fixed_camera import atomic_json
+from camera.fixed_camera import atomic_json
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--images',required=True,help='Glob pattern in quotes'); p.add_argument('--cols',type=int,required=True,help='Inner corners across'); p.add_argument('--rows',type=int,required=True); p.add_argument('--square-mm',type=float,required=True); p.add_argument('--output',default='calibration_v7/camera1_intrinsics.json'); a=p.parse_args()

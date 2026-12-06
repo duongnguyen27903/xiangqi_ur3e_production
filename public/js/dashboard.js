@@ -119,7 +119,7 @@ function renderBoard() {
     } else if (state.cameraInputEnabled && cameraConnected) {
       els.hint.textContent = isHumanTurn ? `Camera input: di chuyển quân ${sideName(humanSide)} trên bàn thật; dashboard tự cập nhật.` : `Đang chờ robot ảo (${sideName(robotSide)}) hoàn thành.`;
     } else if (state.cameraInputEnabled && !cameraConnected) {
-      els.hint.textContent = 'Camera input đang bật nhưng camera chưa kết nối. Kết nối app.py hoặc tắt Camera input để chơi trên dashboard.';
+      els.hint.textContent = 'Camera input đang bật nhưng camera chưa kết nối. Kết nối Python Workbench (ui/workbench.py) hoặc tắt Camera input để chơi trên dashboard.';
     } else {
       els.hint.textContent = isHumanTurn ? `Simulation: chọn quân ${sideName(humanSide)} rồi chọn ô đích trên dashboard.` : `Đang chờ robot ảo (${sideName(robotSide)}) hoàn thành.`;
     }

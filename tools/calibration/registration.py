@@ -1,13 +1,13 @@
 """Create/replace/reference-export geometry only when calibration is invoked."""
 import csv
 import numpy as np
-from calibration_identity import digest as fingerprint, registration_id, registration_scopes
-from calibration_store import read_mapping, write_mapping, archive_registration_pair, historical_registration
-from vision.fixed_camera import CELLS, CORNERS, matrix, rc
-from vision.contact_reference import fit_contact_reference, contact_z_mm
-from vision.project_datum import project_datum
+from calibration_data.identity import digest as fingerprint, registration_id, registration_scopes
+from calibration_data.store import read_mapping, write_mapping, archive_registration_pair, historical_registration
+from camera.fixed_camera import CELLS, CORNERS, matrix, rc
+from board.contact_reference import fit_contact_reference, contact_z_mm
+from board.project_datum import project_datum
 from tools.calibration.pendant_preview import candidate_table, attach_pixels, MAPPINGS, fit_rectangle
-from vision.base_registration import BaseRegistration
+from board.base_registration import BaseRegistration
 
 class CalibrationRegistration(BaseRegistration):
     def flat_table(self, data, a0):

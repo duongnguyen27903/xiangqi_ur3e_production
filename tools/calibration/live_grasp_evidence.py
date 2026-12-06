@@ -2,12 +2,12 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 import numpy as np
-from robot_controller import ur3e_driver as motion
-from robot_controller import pose_math
-from robot_controller.grasp_verification import classify
-from vision.fixed_camera import atomic_json
-from vision.contact_reference import contact_z_mm
-from vision.project_datum import project_datum
+from ur3e import ur3e_driver as motion
+from geometry import pose_math
+from gripper.grasp_verification import classify
+from camera.fixed_camera import atomic_json
+from board.contact_reference import contact_z_mm
+from board.project_datum import project_datum
 
 
 def capture(pick_place, gripper, driver, phase):

@@ -19,28 +19,28 @@ def main():
     import cv2
     import numpy as np
     from dotenv import load_dotenv
-    from project_config import camera_config, camera_intrinsics, robot_config, home_q, susgrip_connection, DEFAULT_SUSGRIP_CONNECTION
-    from calibration_identity import camera_profile_id
-    from vision.fixed_camera import CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json
+    from system.project_config import camera_config, camera_intrinsics, robot_config, home_q, susgrip_connection, DEFAULT_SUSGRIP_CONNECTION
+    from calibration_data.identity import camera_profile_id
+    from camera.fixed_camera import CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json
     from tools.calibration.camera import CalibrationCamera as FixedCamera
-    from core.chessboard_detector import ChessboardDetector
+    from vision.recognition.chessboard_detector import ChessboardDetector
     from tools.calibration.registration import CalibrationRegistration as BaseRegistration
     from tools.calibration.pendant_preview import MAPPINGS
-    from vision.project_datum import reference_z_mm
+    from board.project_datum import reference_z_mm
     from vision.a0_focus import highlight_a0
-    from vision.dashboard_camera import locked_camera_view
-    from robot_controller.ur3e_driver import UR3eDriver
+    from camera.dashboard_camera import locked_camera_view
+    from ur3e.ur3e_driver import UR3eDriver
     from tools.calibration.registration_hover import RegistrationHover
     from tools.calibration.adaptive_corner_test import AdaptiveCornerTest
-    from robot_controller.adaptive_board_test import LINEAR_CHOICES, JOINT_CHOICES
+    from motion.adaptive_board_test import LINEAR_CHOICES, JOINT_CHOICES
     from tools.calibration.board_verification import CalibrationBoardTest as AdaptiveBoardTest
-    from robot_controller.gripper_session import GripperSession
+    from gripper.gripper_session import GripperSession
     from tools.calibration.grasp_teaching import GraspTeaching as PickPlace
-    from robot_controller.grasp_verification import classify
+    from gripper.grasp_verification import classify
     from tools.calibration.live_grasp_evidence import capture as capture_live_grasp
     from tools.calibration.reachability import ReachabilitySurvey, HEIGHTS
-    from robot_controller.offline_planner import Planner as OfflinePlanner
-    from robot_controller.planner_view import draw_route
+    from path_plan.offline_planner import Planner as OfflinePlanner
+    from ui.planner_view import draw_route
 
     load_dotenv(ROOT / '.env')
     FIXED_CONFIG = camera_config(ROOT)

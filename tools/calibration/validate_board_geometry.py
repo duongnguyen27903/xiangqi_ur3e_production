@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from robot_controller.board_geometry import BoardGeometry
+from board.board_geometry import BoardGeometry
 
 
 def resolve_ip(explicit: str | None, config_path: Path) -> str:
