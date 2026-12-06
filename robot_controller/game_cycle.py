@@ -58,16 +58,3 @@ def decode_move(command, board, revision):
     return source, destination
 
 
-def execute_game_move(cycle, command, board, revision, *, confirmed, publishing=False):
-    """Use exactly the same supervised hardware entry as the local dashboard.
-
-    No server message handler is registered here. No game state is mutated.
-    A blocked/stopped cycle must never be reported as a successful game move.
-    """
-    source, destination = decode_move(command, board, revision)
-    report = cycle.run(source, destination, confirmed=confirmed, publishing=publishing)
-    success = (report.get('status') == 'complete' and report.get('completed') is True
-               and report.get('home_reached') is True)
-    return {'taskId': command['taskId'], 'revision': revision,
-            'source': source, 'destination': destination, 'success': success,
-            'cycle': report}

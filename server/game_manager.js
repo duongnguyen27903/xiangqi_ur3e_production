@@ -7,8 +7,8 @@ const { SimulatedRobotAdapter } = require('./robot_adapter');
 const SIDES = new Set([Xiangqi.RED, Xiangqi.BLACK]);
 const DIFFICULTIES = new Set(['easy', 'medium', 'hard']);
 const AI_DEPTH = { easy: 1, medium: 2, hard: 3 };
-// Only the in-process supervised HardwareCycle bridge may accept game tasks.
-const HARDWARE_PROTOCOL = 'supervised-cycle-v1';
+// Match-level protocol; no per-move approval at Workbench.
+const HARDWARE_PROTOCOL = 'game-server-cycle-v2';
 const MAX_CAMERA_AGE = Number(process.env.CAMERA_SNAPSHOT_MAX_AGE_MS || 12000);
 const TASK_TIMEOUT = 15 * 60 * 1000;
 const VERIFY_TIMEOUT = 45000;
@@ -873,6 +873,14 @@ class GameManager {
     }
 
     const { piece, captured } = this.validateRobotMoveSides(move);
+    if (this.executionMode === 'hardware' && captured) {
+      this.state.gameStatus = 'WAITING_FOR_PICK_PLACE_CAPABILITY';
+      this.state.robotStatus = 'COMMISSIONING_REQUIRED';
+      this.state.lastError = 'Chưa tích hợp thao tác ăn quân tự động; không gửi lệnh.';
+      this.broadcast({type:'ROBOT_TASK_BLOCKED', reason:'CAPTURE_NOT_IMPLEMENTED', message:this.state.lastError});
+      this.emitState();
+      return;
+    }
     const expectedBoard = Xiangqi.applyMove(this.state.board, move.from, move.to);
     const taskId = `robot_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const command = {
@@ -917,10 +925,10 @@ class GameManager {
       this.failRobotMove(taskId, 'ROBOT_CLIENT_DISCONNECTED');
       return;
     }
-    robot.send(JSON.stringify(command));
-    this.state.robotStatus = 'AWAITING_LOCAL_CONFIRMATION';
-    this.broadcast({ type: 'ROBOT_STATUS', taskId, phase: 'COMMAND_SENT', message: 'Task đã gửi. Xác nhận đúng mã task trên Workbench; nếu ăn quân, lấy quân bị ăn ra trước khi chạy.' });
+    this.state.robotStatus = 'COMMAND_SENT';
+    this.broadcast({ type: 'ROBOT_STATUS', taskId, phase: 'COMMAND_SENT', message: 'Game Server đã điều phối yêu cầu; chờ phản hồi thiết bị.' });
     this.emitState();
+    robot.send(JSON.stringify(command));
   }
 
   handleRobotStatus(data) {

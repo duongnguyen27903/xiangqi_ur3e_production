@@ -172,7 +172,7 @@ class PickPlaceService:
             raise ValueError('Source/destination occupancy mismatch')
         return snapshot, occupancy
 
-    def prepare(self, src, dst, *, confirmed, publishing=False):
+    def prepare(self, src, dst, *, confirmed):
         """Plan arbitrary source/destination once, under the device ownership lock.
 
         The candidate is server-local, single-use and never an execution permit.
@@ -180,8 +180,8 @@ class PickPlaceService:
         """
         with _try_work(self.task_lock):
             self._prepared = None
-            if not confirmed or publishing:
-                raise RuntimeError('Supervised confirmation required; game publishing must be off')
+            if not confirmed:
+                raise RuntimeError('Supervised confirmation required')
             reg, key = self.pp.context()
             taught = self.pp.load()  # no historical-profile promotion
             pick, place = self.pp.targets(reg, taught, src, dst)
@@ -222,14 +222,14 @@ class PickPlaceService:
         # collision clearance or certify the camera's accuracy.
         return candidate,(snapshot,current)
 
-    def execute_manual(self, src, dst, *, confirmed, publishing=False):
+    def execute_manual(self, src, dst, *, confirmed):
         """Explicit local execution of an independently commissioned route."""
         from functools import partial
         from robot_controller.cycle_preflight import review_route
         return self._execute_reviewed(src, dst, review_route=partial(review_route, self),
-                                      confirmed=confirmed, publishing=publishing)
+                                      confirmed=confirmed)
 
-    def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False, candidate=None, use_prepared=False):
+    def run(self, src, dst, *, confirmed, cancelled=lambda: False, candidate=None, use_prepared=False):
         """Current product entry: report unsupported physical execution without device I/O."""
         log = {'cycle_id': uuid4().hex, 'source': src, 'destination': dst,
                'started_utc': datetime.now(timezone.utc).isoformat(),
@@ -238,7 +238,7 @@ class PickPlaceService:
                'completed': False, 'home_reached': False}
         with _try_work(self.task_lock):
             try:
-                SafetyService.check_request(cancelled, confirmed, publishing)
+                SafetyService.check_request(cancelled, confirmed)
                 log['error'] = self.UNAVAILABLE_REASON
             except Exception as exc:
                 log['error'] = str(exc)
@@ -248,7 +248,7 @@ class PickPlaceService:
                 atomic_json(self.pp.directory / 'hardware_cycles' / (log['cycle_id'] + '.json'), log)
         return log
 
-    def _execute_reviewed(self, src, dst, *, review_route, confirmed, publishing=False, cancelled=lambda: False, candidate=None, use_prepared=False):
+    def _execute_reviewed(self, src, dst, *, review_route, confirmed, cancelled=lambda: False, candidate=None, use_prepared=False):
         """Execute a reviewed route; requires real review at call time.
 
         review_route receives (src, dst, reg, taught, *, candidate, observations)
@@ -268,7 +268,7 @@ class PickPlaceService:
 
         with _try_work(self.task_lock):
             try:
-                SafetyService.admit(cancelled, confirmed, publishing, review_route)
+                SafetyService.admit(cancelled, confirmed, review_route)
                 reg, key = self.pp.context()
                 taught = self.pp.load()
                 original = digest(taught)
@@ -345,7 +345,7 @@ class PickPlaceService:
                     event = {'action': name, 'target_mm': target, 'attempted': True, 'completed': False}
                     log['events'].append(event); log['gripper_command_attempted'] = True
                     save()
-                    info = grip.move(target, task_preflight=self.pp.driver.require_stationary, confirmed=confirmed, publishing=publishing, cancelled=cancelled)
+                    info = grip.move(target, task_preflight=self.pp.driver.require_stationary, confirmed=confirmed, cancelled=cancelled)
                     device_check(info)
                     result = classify(taught, info, phase)
                     event['feedback'] = info; event['classification'] = result
