@@ -21,7 +21,7 @@ import cv2
 import numpy as np
 from system.project_config import (camera_config, camera_intrinsics, robot_config, home_q,
                             susgrip_connection, DEFAULT_SUSGRIP_CONNECTION)
-from camera.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json, rc, matrix
+from camera.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, rc, matrix
 import websocket
 from dotenv import load_dotenv
 from vision.recognition.chessboard_detector import ChessboardDetector
@@ -539,10 +539,11 @@ def manual_cycle_snapshot(src, dst, *, after=None):
         corners, scores = detector.pred_keypoints(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
         fixed.observe(frame, corners, scores, received_monotonic=item.received_monotonic)
         fixed.locked()
-        return inspect_yolo(src, dst)[1]
+        return _read_piece_occupancy(src, dst)
 
 
-def inspect_yolo(src,dst):
+def _read_piece_occupancy(src,dst):
+    """Internal cycle observation only: no UI rendering, file export or motion permission."""
     global yolo
     with vision_lock:
         try:
@@ -551,30 +552,15 @@ def inspect_yolo(src,dst):
                 from vision.yolo_detector import YoloPieceDetector
                 c=FIXED_CONFIG['yolo']; yolo=YoloPieceDetector(str(ROOT/c['weights']),c['confidence'],c['image_size'],augment=False)
             detections=yolo.detect(cv2.cvtColor(frame,cv2.COLOR_RGB2BGR))
-            image=frame.copy(); raw=[]
-            for d in detections:
-                x1,y1,x2,y2=map(int,d.bbox_xyxy); u,v=map(int,d.center_uv)
-                cv2.rectangle(image,(x1,y1),(x2,y2),(80,240,100),2); cv2.circle(image,(u,v),4,(255,70,70),-1)
-                cv2.putText(image,f"{d.class_name} {d.confidence:.2f}",(x1,max(12,y1-5)),cv2.FONT_HERSHEY_SIMPLEX,.4,(80,240,100),1)
-                raw.append({'class':d.class_name,'confidence':d.confidence,'pixel_uv':list(d.center_uv)})
-            # Read-only result refers to the validated snapshot captured before inference.
-            # vision_lock prevents a concurrent re-lock while inference runs.
+            raw=[{'class':d.class_name,'confidence':d.confidence,'pixel_uv':list(d.center_uv)} for d in detections]
             result={'motion_authorized':False,'raw_detections':raw,'snapshot_only':True,'captured_monotonic':captured_monotonic}
             try:
-                preview=registration.piece_preview(detections,src,dst,intrinsics=intrinsics)
-                result.update(preview)
-                for item in preview['candidates']:
-                    u,v=map(int,item['pixel_uv'])
-                    label=f"{item['cell']} {item['offset_xy_mm']:.1f}mm"
-                    if item['ambiguous']: label+=' ?'
-                    cv2.putText(image,label,(u+5,v+15),cv2.FONT_HERSHEY_SIMPLEX,.48,(255,220,50),1)
-            except Exception as e: result['mapping_blocked']=str(e)
-            atomic_json(ROOT/'calibration_v7/export/piece_preview.json',result)
-            return image,result
-        except Exception as e: return None,{'error':str(e),'motion_authorized':False}
-
-
-
+                result.update(registration.piece_preview(detections,src,dst,intrinsics=intrinsics))
+            except Exception as e:
+                result['mapping_blocked']=str(e)
+            return result
+        except Exception as e:
+            return {'error':str(e),'motion_authorized':False}
 
 
 def dashboard_camera_status():
@@ -861,7 +847,7 @@ def execute_manual_cycle(src,dst,confirmed):
             return '**Lỗi chu trình:** '+str(exc), {'status':'error','error':str(exc),'completed':False}
 
 
-def preview_precision(cell,z,opening,diameter,use_snapshot):
+def preview_precision(cell,z,opening,diameter):
     with _try_work(task_lock, ROUTE_CONFLICT):
         board_test.clear()
         if game_bridge.reserved():return "Trận đấu đang giữ quyền điều phối thiết bị.",{}
@@ -869,9 +855,7 @@ def preview_precision(cell,z,opening,diameter,use_snapshot):
             gripper.require_empty_idle_feedback()
         except Exception as exc:
             return str(exc),{'error':str(exc),'motion_command_attempted':False}
-        other='E5' if cell!='E5' else 'E4'
-        snapshot=inspect_yolo(cell,other)[1] if use_snapshot else None
-        data=precision_preview.plan(cell,z,opening,diameter,snapshot)
+        data=precision_preview.plan(cell,z,opening,diameter)
         if data.get('error'):return '**Không lập được:** '+str(data['error']),data
         g=data['geometry']
         return (f"**IK đạt, Z đích Base {data['target_m_rad'][2]*1000:.3f} mm.** "
@@ -987,16 +971,6 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                             labels_output=gr.Dataframe(headers=[f"Cột {i + 1}" for i in range(9)],interactive=False,wrap=True)
                             timing_output=gr.Textbox(label="Chẩn đoán",interactive=False)
                             socket_output=gr.Textbox(label="WebSocket",interactive=False)
-                    with gr.Accordion("YOLO snapshot / tâm quân",open=True):
-                        gr.Markdown("Quân cao 10 mm. Khi chưa có nội tham số camera hoặc dữ liệu mặt trên cũ, tọa độ XY chỉ là chiếu mặt bàn. Để dùng game thật, phải đo mặt trên và kiểm chứng độc lập. Kết quả chưa phải pose gắp.")
-                        with gr.Row():
-                            source=gr.Dropdown(choices=list(CELLS),value="E4",label="Ô nguồn")
-                            destination=gr.Dropdown(choices=list(CELLS),value="E5",label="Ô đích")
-                        yolo_btn=gr.Button("YOLO snapshot",variant="primary")
-                        yolo_img=dashboard_image(label="YOLO / tâm và độ lệch",height=280,interactive=False,elem_id="camera-yolo")
-                        image_zoom("camera-yolo")
-                        yolo_json=gr.JSON(label="Tọa độ Base / sai lệch")
-                        yolo_btn.click(inspect_yolo,[source,destination],[yolo_img,yolo_json])
                 with gr.Tab('03 · Robot / Home',id="robot"):
                     gr.Markdown("## 03 · Robot / Home")
                     with gr.Accordion("Điều khiển chuyển động",open=True):
@@ -1094,13 +1068,13 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                             precision_opening=gr.Number(value=40,label="Độ mở giả lập (mm)")
                         with gr.Row():
                             precision_diameter=gr.Number(value=PIECE_DIAMETER_MM,label="Đường kính quân đã đo (mm)")
-                            precision_camera=gr.Checkbox(value=False,label="Lấy snapshot YOLO mới (chỉ khi camera thấy rõ bàn)")
+                            gr.Markdown("Không lấy snapshot quân cờ trong chẩn đoán này; trạng thái vật cản chưa xác minh.")
                         precision_btn=gr.Button("Kiểm tra nâng/hạ Z (chỉ xem trước)",variant="primary")
                         precision_status=gr.Markdown("Chưa kiểm tra.")
                         with gr.Accordion("Chi tiết mô hình / IK",open=False):
                             precision_json=gr.JSON()
-                        precision_btn.click(preview_precision,[precision_cell,precision_z,precision_opening,precision_diameter,precision_camera],[precision_status,precision_json],queue=False)
-                        for comp in (precision_cell,precision_z,precision_opening,precision_diameter,precision_camera):
+                        precision_btn.click(preview_precision,[precision_cell,precision_z,precision_opening,precision_diameter],[precision_status,precision_json],queue=False)
+                        for comp in (precision_cell,precision_z,precision_opening,precision_diameter):
                             comp.change(lambda: ("Thông số thay đổi; kiểm tra lại.",{}),None,[precision_status,precision_json])
                     with gr.Accordion("2. Gắp–đặt giữa hai ô",open=True):
                         gr.Markdown("Chọn nguồn và đích. Thực thi trực tiếp tuyến vật lý đã được nghiệm thu, không dùng tuyến xem trước. Vận hành có giám sát; nguồn có quân, đích trống, tay gắp rỗng và robot ở Home.")

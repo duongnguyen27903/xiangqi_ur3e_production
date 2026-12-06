@@ -35,12 +35,12 @@
 #dashboard-camera .small-note { font-size: .75rem; }
 #dashboard-camera .small-note p { margin: 0; }
 /* Images cannot change the column width; fullscreen is handled by a top-layer dialog. */
-:is(#camera-input,#camera-overlay,#camera-rectified,#camera-yolo,#camera-a0) { min-width: 0 !important; max-width: 100% !important; }
-:is(#camera-input,#camera-overlay,#camera-rectified,#camera-yolo,#camera-a0) :is(img,video,canvas) {
+:is(#camera-input,#camera-overlay,#camera-rectified,#camera-a0) { min-width: 0 !important; max-width: 100% !important; }
+:is(#camera-input,#camera-overlay,#camera-rectified,#camera-a0) :is(img,video,canvas) {
   max-width: 100% !important; max-height: 100%; object-fit: contain;
 }
 /* Fallback for older Gradio versions that don't expose a fullscreen-button option. */
-:is(#camera-input,#camera-overlay,#camera-rectified,#camera-yolo,#camera-a0) button:is([aria-label*="ullscreen"],[title*="ullscreen"]) { display: none !important; }
+:is(#camera-input,#camera-overlay,#camera-rectified,#camera-a0) button:is([aria-label*="ullscreen"],[title*="ullscreen"]) { display: none !important; }
 .image-zoom-button { align-self: stretch; }
 #dashboard-controls .gradio-html svg { max-width: 100%; height: auto; }
 #recognized-board table { width: min(100%, 440px); table-layout: fixed; }
