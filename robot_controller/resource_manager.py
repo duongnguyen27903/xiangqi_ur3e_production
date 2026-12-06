@@ -2,7 +2,7 @@
 
 T03 phase 2: share the application work lock with the gripper session;
 track command acknowledgement and retain uncertainty on unverified release.
-T03 phase 4: reserve the device pair for a game session separately from connection.
+T10.08: reserve device I/O for an active game task, not an armed idle match.
 Camera lock separation and cross-process device ownership are not provided.
 """
 from dataclasses import dataclass, replace
@@ -28,7 +28,8 @@ class GameState:
 
     @property
     def reserved(self):
-        return self.armed or self.active
+        # ARM is game protocol readiness, not an idle-device reservation.
+        return self.active
 
 
 class ResourceManager:
@@ -65,7 +66,7 @@ class ResourceManager:
             return self._game_state
 
     def arm_game(self, owner):
-        # Serialize admission with manual operations; caller performs preflight.
+        # Serialize the protocol handshake; do not reserve idle devices.
         with self.work_lock, self._game_lock:
             self._require_game_owner(owner)
             if self._game_state.active:
@@ -98,7 +99,7 @@ class ResourceManager:
             state = self._game_state
             if game_owner is None:
                 if state.reserved:
-                    raise RuntimeError('DISARM game trước khi thao tác thiết bị thủ công.')
+                    raise RuntimeError('Chu trình game đang thực thi; không chen lệnh thủ công.')
             else:
                 self._require_game_owner(game_owner)
                 if not state.armed or not state.active:

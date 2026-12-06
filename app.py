@@ -478,7 +478,7 @@ def after_lock():
 def lock_board():
     with work_lock:
         try:
-            if game_bridge.reserved(): raise ValueError('DISARM game trước khi khóa lại camera.')
+            if game_bridge.reserved(): raise ValueError('Game có tác vụ đang chờ hoặc đang chạy; chưa thể khóa lại camera.')
             fixed.freeze(True)
             return after_lock()
         except Exception as e: return str(e),fixed.report()
@@ -521,7 +521,7 @@ def record_board_pixel(cell,u,v,confirmed):
 def record_top(cell,u,v,confirmed):
     with work_lock:
         try:
-            if game_bridge.reserved(): raise ValueError('DISARM game trước khi đổi hiệu chuẩn.')
+            if game_bridge.reserved(): raise ValueError('Game có tác vụ đang chờ hoặc đang chạy; chưa thể đổi hiệu chuẩn.')
             fixed.record_top(cell,(u,v),confirmed)
             reset_game_vision()
             details=fixed.report()
@@ -656,7 +656,7 @@ def registration_status():
 def bind_reference(a0, confirmed):
     with work_lock:
         try:
-            if game_bridge.reserved(): raise ValueError('DISARM game trước khi ghép tọa độ.')
+            if game_bridge.reserved(): raise ValueError('Game có tác vụ đang chờ hoặc đang chạy; chưa thể ghép tọa độ.')
             d,files=registration.bind(a0,confirmed)
             reset_game_vision()
             return "Đã ghép và lưu 90 giao điểm. Không cần đo lại pose.", {k:v for k,v in d.items() if k not in ('cells','measured_poses_mm_rad')},files
@@ -716,14 +716,14 @@ def corner_output(result):
 def corner_plan(p,z,speed,joint_speed,publishing):
     with work_lock:
         board_test.clear();corner_test.clear();hover.last_reached=None
-        result={'error':'Tắt gửi trạng thái vào game và DISARM trước khi lập tuyến.'} if publishing or game_bridge.reserved() else corner_test.plan(p,z,speed,joint_speed=joint_speed)
+        result={'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi lập tuyến.'} if publishing or game_bridge.reserved() else corner_test.plan(p,z,speed,joint_speed=joint_speed)
         return corner_output(result)
 
 
 def corner_execute(token,ok,publishing):
     with work_lock:
         if publishing or game_bridge.reserved():
-            corner_test.clear();result={'error':'Tắt gửi trạng thái vào game và lập tuyến mới.'}
+            corner_test.clear();result={'error':'Tắt gửi trạng thái vào game, đợi tác vụ game kết thúc và lập tuyến mới.'}
         elif not corner_test.can_review(token) or not ok:
             result=corner_test.execute_reviewed(token,False)
         elif gripper.blocks_arm():
@@ -819,7 +819,7 @@ def grid_run(cell,z,speed,joint_speed,publishing,home=False):
         hover.last_reached=None
         corner_test.clear()
         board_test.clear()
-        if publishing or game_bridge.reserved(): result={'error':'Tắt gửi trạng thái vào game và DISARM trước khi lập tuyến.'}
+        if publishing or game_bridge.reserved(): result={'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi lập tuyến.'}
         else: result=board_test.plan(cell,z,speed,home=home,joint_speed=joint_speed)
         return grid_plan_output(result)
 
@@ -832,7 +832,7 @@ def grid_cycle(cell,dest,z,speed,joint_speed,publishing):
         hover.last_reached=None
         corner_test.clear()
         board_test.clear()
-        if publishing or game_bridge.reserved(): result={'error':'Tắt gửi trạng thái vào game và DISARM trước khi lập tuyến.'}
+        if publishing or game_bridge.reserved(): result={'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi lập tuyến.'}
         else: result=board_test.plan(cell,z,speed,destination=dest,joint_speed=joint_speed)
         return grid_plan_output(result)
 
@@ -852,7 +852,7 @@ def arm_blocked_result(token):
 def grid_execute(token,ok,publishing):
     with work_lock:
         if publishing or game_bridge.reserved():
-            board_test.clear(); result={'error':'Tắt gửi trạng thái vào game và lập tuyến mới.','reached':False,'motion_command_attempted':False}
+            board_test.clear(); result={'error':'Tắt gửi trạng thái vào game, đợi tác vụ game kết thúc và lập tuyến mới.','reached':False,'motion_command_attempted':False}
         elif not board_test.can_review(token) or not ok:
             result=board_test.execute_reviewed(token,False)
         elif gripper.blocks_arm():
@@ -896,7 +896,7 @@ def reach_view(height,cell):
 
 def reach_scan(height,cell,publishing,progress=gr.Progress()):
     with work_lock:
-        if publishing or game_bridge.reserved(): return "",{}, {'error':'Tắt gửi trạng thái vào game và DISARM trước khi khảo sát.'},[]
+        if publishing or game_bridge.reserved(): return "",{}, {'error':'Tắt gửi trạng thái vào game và đợi tác vụ game kết thúc trước khi khảo sát.'},[]
         try:
             data=reachability.run(lambda n,total:progress(n/total,desc=f"Đang truy vấn {n}/{total} pose (không chuyển động)"))
             table,detail=reachability.render(data,height,cell)
@@ -958,7 +958,7 @@ def preview_coverage(work_h,progress=gr.Progress()):
 def grip_action(action,*args):
     with work_lock:
         try:
-            if action != 'read' and game_bridge.reserved(): raise RuntimeError('DISARM game trước khi thao tác tay gắp thủ công.')
+            if action != 'read' and game_bridge.reserved(): raise RuntimeError('Game có tác vụ đang chờ hoặc đang chạy; không chen lệnh tay gắp thủ công.')
             if action=='connect':
                 info=gripper.connect(*args)
             elif action=='read':
@@ -1037,7 +1037,7 @@ def teach_grasp(role,cell,op,cl,ok,publishing):
     with work_lock:
         board_test.clear();corner_test.clear()
         try:
-            if publishing or game_bridge.reserved():raise ValueError('DISARM và tắt gửi game trước khi ghi mẫu.')
+            if publishing or game_bridge.reserved():raise ValueError('Tắt gửi game và đợi tác vụ game kết thúc trước khi ghi mẫu.')
             data=pick_place.teach(role,cell,op,cl,ok)
         except Exception as e:data={'error':str(e)}
         return grasp_summary(data),data,False
@@ -1047,7 +1047,7 @@ def reuse_saved_grasp(confirmed,publishing):
     with work_lock:
         try:
             if publishing or game_bridge.reserved():
-                raise ValueError('DISARM và tắt gửi game trước khi liên kết lại hồ sơ.')
+                raise ValueError('Tắt gửi game và đợi tác vụ game kết thúc trước khi liên kết lại hồ sơ.')
             hardware_cycle.discard_prepared()
             data=pick_place.reuse_saved(confirmed=confirmed)
             return '**Hồ sơ đã lưu hợp lệ với hiệu chuẩn hiện tại. Không dạy lại, không gửi lệnh.**\n\n'+grasp_summary(data),data,False
@@ -1079,6 +1079,8 @@ def clear_manual_cycle():
 def execute_manual_cycle(src,dst,confirmed,publishing):
     with work_lock:
         try:
+            if game_bridge.reserved():
+                raise RuntimeError('Game có tác vụ đang chờ hoặc đang chạy; không chen chu trình thủ công.')
             invalidate_manual_plans()
             result=hardware_cycle.execute_manual(src,dst,confirmed=confirmed,publishing=publishing)
             if result.get('completed') is True:
@@ -1094,7 +1096,7 @@ def execute_manual_cycle(src,dst,confirmed,publishing):
 def preview_precision(cell,z,opening,diameter,use_snapshot,publishing):
     with work_lock:
         board_test.clear();corner_test.clear()
-        if publishing or game_bridge.reserved():return "Tắt gửi game và DISARM trước khi xem trước.",{}
+        if publishing or game_bridge.reserved():return "Tắt gửi game và đợi tác vụ game kết thúc trước khi xem trước.",{}
         if gripper.blocks_arm():return "Ngắt phiên tay gắp độc lập sau khi xác nhận rỗng.",{}
         other='E5' if cell!='E5' else 'E4'
         snapshot=inspect_yolo(cell,other)[1] if use_snapshot else None

@@ -150,8 +150,8 @@ class SupervisedGameBridge:
                     if self.ws is not ws: return
                     self.state = data
             elif kind == 'ARM_ROBOT_CONTROLLER':
-                # ARM reserves a game session, not RTDEControl. Never queue ARM
-                # behind a long manual operation on the WebSocket receive thread.
+                # ARM permits future game tasks, not idle-device reservation.
+                # Never queue ARM behind a long operation on the WS thread.
                 if not self.cycle.work_lock.acquire(blocking=False):
                     with self.lock:
                         if self.ws is ws:
@@ -206,8 +206,9 @@ class SupervisedGameBridge:
             self.halt.wait(2)
 
     def reserved(self):
+        """Pending or active game task, never an idle armed match."""
         with self.lock:
-            return self.resources.game_state().reserved or self.pending is not None
+            return self.active or self.pending is not None
 
     def describe(self):
         with self.lock:
