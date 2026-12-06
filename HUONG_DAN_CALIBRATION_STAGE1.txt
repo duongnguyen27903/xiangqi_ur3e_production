@@ -1,0 +1,20 @@
+CALIBRATION SPLIT STAGE 1 — CANDIDATE
+Nguồn: GitHub main 2b84f7696c1017499b7364d43d4b65236ba7927a (T10.20 HF02).
+Mốc nghiệm thu toàn nhiệm vụ gần nhất: T02 27206b46c60dab9e6e8c384290ec768c32951b1a.
+
+1. Dừng app.py, Game Server và mọi tác vụ robot/hiệu chuẩn. Không giải nén lên repo khác.
+2. Giải nén nội dung ZIP trực tiếp vào thư mục project đang dùng, cùng cấp app.py và run_all.bat.
+3. Nhấp đúp CAP_NHAT_CALIBRATION.bat. Không cần gõ lệnh Python/Git.
+4. Chỉ sau khi báo SUCCESS, khởi động bằng run_all.bat như cũ.
+
+Giải nén không tự chạy code. BAT kiểm tra đúng root, HEAD, SHA blob của các file sẽ sửa, trạng thái các file đích và biên dịch trước khi sửa; tự tạo nhánh refactor/calibration-tools-stage1 nếu chưa có. Không ghi đè nhánh đã tồn tại khác nhánh hiện hành. Không commit/push hoặc kết nối robot. Không chạy test lúc khởi động. Nếu HEAD/file đích không đúng, dừng; không lấy ZIP cũ làm nền. Nếu apply lỗi, updater cố gắng khôi phục các file đã thay đổi và lưu backup hai file gốc bên ngoài repo; nếu rollback không đầy đủ, không chạy app và kiểm tra git status/backup.
+
+File sửa: app.py, vision/base_registration.py.
+File thêm: tools/calibration/board_reference.py, docs/tracking/calibration_split_stage1.md.
+Không thay đổi calibration_v7/, config/, .env, model, driver, game, Home/TCP hoặc tốc độ. Không có bước hiệu chuẩn lại bắt buộc khi bảng đã lưu hợp lệ.
+Công cụ xuất bảng riêng (chỉ khi cần; runtime phải dừng):
+.venv\Scripts\python.exe -m tools.calibration.board_reference --export --runtime-stopped
+
+Giới hạn: gói này chỉ đổi cách cài bản stage 1 trước đó, chưa chuyển hết UI, teaching, survey và builder ra tools. Chưa nghiệm thu Windows, Gradio, thiết bị thật hoặc toàn bộ project. Không đảm bảo cập nhật thành công nếu HEAD khác hoặc local source đã sửa. Không đánh dấu stable. T12 mở, tracker Excel STALE.
+
+Rollback: dừng runtime, xem đường dẫn backup mà updater in ra. Kiểm tra không có chỉnh sửa sau cập nhật, khôi phục hai file nguồn từ backup và xóa đúng hai file mới nêu trên. Không reset dữ liệu hiệu chuẩn. Có thể xóa CAP_NHAT_CALIBRATION.bat, HUONG_DAN_CALIBRATION_STAGE1.txt và _calibration_split_stage1/ sau khi cập nhật; chúng không phải phụ thuộc runtime.
