@@ -30,7 +30,6 @@ from vision.temporal_stabilizer import TemporalBoardStabilizer
 from vision.pendant_preview import MAPPINGS
 from vision.base_registration import BaseRegistration
 from vision.project_datum import reference_z_mm
-from robot_controller.work_height import display_gap_mm
 from vision.a0_focus import highlight_a0, locked_diagram
 from vision.dashboard_camera import camera_health, locked_camera_view
 from robot_controller.registration_hover import RegistrationHover
@@ -46,9 +45,8 @@ from vision.service import VisionService
 from robot_controller.supervised_game import SupervisedGameBridge, FullBoardConsensus
 from robot_controller.system_status import SystemStatus
 from robot_controller.piece_spec import PIECE_DIAMETER_MM
-from robot_controller.cycle_preflight import review as review_cycle, feedback_after_move
+from robot_controller.cycle_preflight import feedback_after_move
 from robot_controller.precision_preview import PrecisionPreview
-from robot_controller.cycle_preview import begin as cycle_begin, advance as cycle_advance
 from robot_controller.live_grasp_evidence import capture as capture_live_grasp
 from robot_controller import ur3e_driver as arm_motion
 import atexit
@@ -115,7 +113,7 @@ pick_place=PickPlace(registration,robot_driver,gripper=gripper)
 # Explicit composition of implemented components; candidate preparation only.
 # The live observation adapter is evaluated only when the service is called.
 hardware_cycle=PickPlaceService(pick_place,work_lock,resources=device_resources,
-                               snapshot_provider=lambda src,dst: inspect_yolo(src,dst)[1])
+                               snapshot_provider=lambda src,dst,**kw: manual_cycle_snapshot(src,dst,**kw))
 precision_preview=PrecisionPreview(registration,robot_driver)
 
 reachability = ReachabilitySurvey(registration,robot_driver)
@@ -563,6 +561,30 @@ def inspect_cell(cell):
             if registration.binding.exists(): return registration.cell(cell)
             return next(x for x in fixed.cell_table() if x['cell']==cell)
         except Exception as e: return {"error":str(e)}
+
+
+def manual_cycle_snapshot(src, dst, *, after=None):
+    """Revalidate latest raw acquisition under cycle lock; no game publish."""
+    with work_lock:
+        deadline = time.monotonic() + 5.0
+        while True:
+            item = vision_service.fresh()
+            if after is None or item.received_monotonic > after:
+                break
+            if time.monotonic() >= deadline:
+                raise RuntimeError('Không có ảnh camera mới sau khi robot về Home.')
+            time.sleep(.05)
+        frame = item.frame
+        if intrinsics is not None:
+            h, w = frame.shape[:2]
+            if intrinsics['image_wh'] != [w, h]:
+                raise ValueError('Intrinsics resolution mismatch')
+            frame = cv2.undistort(frame, np.asarray(intrinsics['camera_matrix'], float),
+                                  np.asarray(intrinsics['dist_coeffs'], float))
+        corners, scores = detector.pred_keypoints(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+        fixed.observe(frame, corners, scores, received_monotonic=item.received_monotonic)
+        fixed.locked()
+        return inspect_yolo(src, dst)[1]
 
 
 def inspect_yolo(src,dst):
@@ -1050,100 +1072,23 @@ def read_grasp_evidence(phase):
         except Exception as e:return 'Không đọc được: '+str(e),{'error':str(e),'motion_authorized':False}
 
 
-def cycle_reset():
-    return {},'Chưa bắt đầu mô phỏng.',[],{}
+def clear_manual_cycle():
+    return 'Chưa thực hiện chu trình.', {}
 
 
-def cycle_ui(action,plan,state,scenario,source):
-    # Offline state transitions only. No connection, controller or driver writes.
+def execute_manual_cycle(src,dst,confirmed,publishing):
     with work_lock:
         try:
-            if source=='fixture':
-                # Historical fixture is explicitly isolated from live calibration; never executes.
-                from robot_controller.cycle_preview import digest
-                folder=ROOT/'resources/simulation_examples/v727'
-                taught=json.loads((folder/'taught.json').read_text(encoding='utf-8'))
-                plan=json.loads((folder/'last_preview.json').read_text(encoding='utf-8'))
-                plan.update(registration_id=taught['registration_id'],taught_digest=digest(taught))
-            elif source=='current':taught=pick_place.load_preview() if plan.get('preview_compatibility') is not None else pick_place.load()
-            else:raise ValueError('Nguồn mô phỏng không hợp lệ.')
-            if action=='start':
-                state=cycle_begin(plan,taught,scenario);state['source_mode']=source
-            else:
-                if state.get('source_mode')!=source or state.get('scenario')!=scenario:raise ValueError('Đã đổi nguồn/kịch bản; bắt đầu lại.')
-                state=cycle_advance(state,plan,taught)
-            atomic_json(pick_place.directory/'last_cycle_simulation.json',state)
-            rows=[[x['step'],x['action'],x.get('leg',str(x.get('mm',''))),x['result']] for x in state['history']]
-            msg=f"**MÔ PHỎNG {'log mẫu' if source=='fixture' else 'tuyến hiện tại'}: {state['status']} · {state['index']}/{len(plan['sequence'])} bước.** Không gửi lệnh. {len(state['audit']['blockers'])} phát hiện chẩn đoán; xem log (không phải quyền thực thi)."
-            return state,msg,rows,state
-        except Exception as e:return {},'**Không tiếp tục mô phỏng:** '+str(e),[],{'error':str(e),'motion_authorized':False}
-
-
-def prepare_hardware_cycle(src,dst,confirmed,publishing):
-    with work_lock:
-        try:
-            report=hardware_cycle.prepare(src,dst,confirmed=confirmed,publishing=publishing)
-            status=f"**Đã chuẩn bị tuyến {src} → {dst}** (RAM; không gửi lệnh). "
-            status+='Tuyến ứng viên, chưa được xác minh vật lý để thực thi.'
-            return status,report
+            invalidate_manual_plans()
+            result=hardware_cycle.execute_manual(src,dst,confirmed=confirmed,publishing=publishing)
+            if result.get('completed') is True:
+                return f'**Hoàn thành {src} → {dst}. Robot đã về Home.**', result
+            msg='**Chu trình chưa hoàn thành:** '+str(result.get('error',result.get('status')))
+            if result.get('motion_command_attempted') or result.get('gripper_command_attempted'):
+                msg+=' Đã thử phát lệnh thiết bị; kiểm tra trạng thái thực tế, không tự chạy lại.'
+            return msg, result
         except Exception as exc:
-            return '**Chưa chuẩn bị được tuyến:** '+str(exc),{'status':'blocked','motion_authorized':False,'error':str(exc)}
-
-
-def clear_grasp_preview():
-    return 'Chưa lập tuyến.',{},'<p>Chưa có tuyến.</p>',[],{},0
-
-
-def preview_grasp(src,dst,ok,publishing,use_snapshot=False,diameter=PIECE_DIAMETER_MM,correct_xy=False):
-    with work_lock:
-        board_test.clear();corner_test.clear()
-        try:
-            if publishing or game_bridge.reserved():raise ValueError('Tắt gửi game và DISARM trước khi lập tuyến.')
-            snapshot=inspect_yolo(src,dst)[1] if use_snapshot else None
-            data=pick_place.preview(src,dst,ok,snapshot,diameter,correct_xy)
-            review=review_cycle(pick_place,data) if data.get('stage')=='preview_ready' else None
-            a=review['audit'] if review else None
-        except Exception as e:data={'error':str(e),'motion_authorized':False}
-        if data.get('error'):return '**Chưa có tuyến:** '+str(data['error']),{},'<p>Chưa có tuyến.</p>',[],data,0
-        labels={'gripper_open':'Mở tay gắp','gripper_close':'Đóng tay gắp','operator_verify_grasp':'Kiểm chứng giữ quân','operator_verify_release':'Kiểm chứng thả quân','arm_preview':'Chuyển động mô phỏng','camera_verify':'Camera kiểm chứng (dự kiến)'}
-        leg_labels={'approach_source':'Tiếp cận nguồn','lower_pick':'Hạ tới Z gắp','lift_with_piece':'Nâng quân','transfer_with_piece':'Chuyển ngang','lower_place':'Hạ tới Z đặt','lift_empty':'Nâng tay gắp rỗng','home_J':'Về Home'}
-        rows=[[i+1,labels[x['action']],leg_labels.get(x.get('leg'),str(x['mm'])+' mm' if 'mm' in x else '')] for i,x in enumerate(data['sequence'])]
-        msg=f"**{src} → {dst} → Home | xem trước.** Z trung chuyển +{data['transit_z_add_mm']:g} mm; Z gắp {data['pick_pose_m_rad'][2]*1000:.3f} mm; Z đặt {data['place_pose_m_rad'][2]*1000:.3f} mm. Chưa xác nhận va chạm khi mang quân. Không gửi lệnh."
-        if data.get("release_lift_mm") is not None:
-            msg+=f"\n\nZ nhả cao hơn pose đặt đã dạy {data['release_lift_mm']:g} mm; chờ xác minh quân đã nằm ổn định sau nhả."
-        if data.get("alternate_transfer_preview"):msg+="\n\nChặng trung chuyển dùng đường khớp thay thế (chỉ mô phỏng), không phải MoveL thẳng."
-        warnings=[x for x in data["planned_route"] if x.get("precision_geometry",{}).get("possible_overlap")]
-        msg+=f"\n\nSo sánh theo mặt phẳng làm việc cũ: {len(warnings)}/{len(data['planned_route'])} chặng có chồng lấn ước lượng. Đây không phải kết luận va chạm mặt bàn vật lý; xem phase_clearance."
-        if data.get('preview_compatibility'):
-            msg+='\n\n**Mẫu lịch sử đã đối chiếu 90 pose: chỉ xem trước/mô phỏng. Không có quyền chuyển động thật.**'
-        readiness=a.get('readiness_blockers',a['blockers'])
-        findings=a.get('geometry_findings',[])
-        if readiness:
-            msg+=f"\n\n**Phát hiện từ kiểm tra tuyến ({len(readiness)} mục).**"
-            msg+="\n"+"\n".join("- "+x for x in readiness)
-        notes=a.get('scope_notes',[])
-        if notes:
-            msg+="\n\n**Phạm vi dữ liệu xem trước (không cấp quyền chuyển động).**"
-            msg+="\n"+"\n".join("- "+x for x in notes)
-        msg+="\n\n**Phạm vi:** xem trước, chưa xác minh tuyến vật lý để thực thi."
-        if findings:
-            msg+=f"\n\n**Chẩn đoán hình học cần rà soát ({len(findings)} chặng; không phải lỗi robot).**"
-            msg+="\n"+"\n".join("- "+x for x in findings)
-        for leg in data['planned_route']:
-            c0=leg.get('phase_clearance',{}).get('support_contact')
-            if c0 and c0['contact_sample_index'] is not None:
-                gap=c0['commanded_endpoint_gap_mm']; fk=c0['nominal_fk_endpoint']['gap_mm']
-                msg+=f"\n\n{leg_labels[leg['name']]}: đáy quân đứng thẳng tại nguồn; khe hở theo pose đích {display_gap_mm(gap)} mm, theo FK danh định {display_gap_mm(fk)} mm (làm tròn hiển thị; xem log chính xác). Tiếp xúc 0 mm là bình thường; số âm vẫn cần rà soát."
-        c=review['contact_candidate']
-        policy=data.get('working_height_policy')
-        if policy:
-            heights=[r['phase_clearance']['tcp_height'] for r in data['planned_route']]
-            n=sum(h['height_condition_met'] for h in heights)
-            msg+=f"\n\n**Giới hạn TCP {policy['minimum_tcp_z_mm']:.2f} mm: {n}/{len(heights)} chặng đạt kiểm tra mẫu/đích.** Z làm việc {policy['working_reference_mm']:.2f} mm; không đồng nghĩa xác nhận va chạm."
-            msg+="\nMặt đỡ 4.8 mm chỉ là giả thuyết đối chiếu; xem phase_clearance. Mốc P1–P4 là điểm tiếp cận được dạy, không phải mặt bàn vật lý."
-        elif c['measured_min_z_mm'] is not None:
-            msg+=f"\n\nZ thấp nhất P1-P4: {c['measured_min_z_mm']:.3f} mm (mốc tham chiếu, không phải giới hạn va chạm)."
-        return msg,data,grid_route_frame(data,0),rows,data,0
+            return '**Lỗi chu trình:** '+str(exc), {'status':'error','error':str(exc),'completed':False}
 
 
 def preview_precision(cell,z,opening,diameter,use_snapshot,publishing):
@@ -1459,67 +1404,31 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         teach_read.click(read_grasp,None,[teach_summary,teach_json]).then(read_teach_defaults,None,[teach_open,teach_close])
                         reuse_btn.click(reuse_saved_grasp,[reuse_ok,publish_game],[teach_summary,teach_json,reuse_ok]).then(read_teach_defaults,None,[teach_open,teach_close])
                         demo.load(read_grasp,None,[teach_summary,teach_json]).then(read_teach_defaults,None,[teach_open,teach_close])
-                    with gr.Accordion("2. Kiểm tra chu trình hai ô",open=True):
-                        gr.Markdown("### 2. Chuẩn bị tuyến giữa hai ô\nChỉ xem trước và chuẩn bị tuyến. Chưa xác minh vật lý để thực thi. Ngắt phiên COM đúng quy trình khi tay gắp rỗng và robot về Home trước truy vấn IK; không gửi lệnh chuyển động.")
+                    with gr.Accordion("2. Gắp–đặt giữa hai ô",open=True):
+                        gr.Markdown("Chọn nguồn và đích. Thực thi trực tiếp tuyến vật lý đã được nghiệm thu, không dùng tuyến xem trước. Vận hành có giám sát; nguồn có quân, đích trống, tay gắp rỗng và robot ở Home.")
                         with gr.Row():
                             pp_src=gr.Dropdown(choices=list(CELLS),value="E4",label="Nguồn")
                             pp_dst=gr.Dropdown(choices=list(CELLS),value="E5",label="Đích")
-                        with gr.Row():
-                            pp_camera=gr.Checkbox(value=False,label="YOLO snapshot mới (robot Home, bàn nhìn rõ)")
-                            pp_correct=gr.Checkbox(value=False,label="Dùng XY tâm YOLO (chỉ xem trước)")
-                            pp_diameter=gr.Number(value=PIECE_DIAMETER_MM,label="Đường kính quân đã đo (mm)")
-                        pp_ok=gr.Checkbox(label="Nguồn có quân, đích trống, robot đứng yên ở Home, khu vực thông thoáng, vận hành có giám sát",value=False)
-                        prepare_hw_btn=gr.Button("Chuẩn bị tuyến nguồn → đích (không chuyển động)")
-
-                        hardware_status=gr.Markdown("Chưa chuẩn bị tuyến; không thực thi chuyển động.")
-                        with gr.Accordion("Kết quả chuẩn bị tuyến",open=False):
-                            hardware_log=gr.JSON()
-                        prepare_hw_btn.click(prepare_hardware_cycle,[pp_src,pp_dst,pp_ok,publish_game],[hardware_status,hardware_log],api_name=False)
-                        pp_btn=gr.Button("Kiểm tra tuyến (chỉ xem trước)")
-                        pp_status=gr.Markdown("Chưa lập tuyến.")
-                        pp_state=gr.State({})
-                        pp_view=gr.HTML()
-                        pp_slider=gr.Slider(0,100,value=0,step=1,label="Xem quỹ đạo danh định (%)")
-                        pp_steps=gr.Dataframe(headers=["Bước","Thao tác","Chi tiết"],interactive=False)
-                        with gr.Accordion("Log kiểm tra IK / tuyến",open=False):
+                        pp_ok=gr.Checkbox(label="Xác nhận vận hành có giám sát, khu vực thông thoáng và tay gắp rỗng",value=False)
+                        pp_btn=gr.Button("Gắp–đặt nguồn → đích",variant="primary")
+                        pp_status=gr.Markdown("Chưa thực hiện chu trình.")
+                        with gr.Accordion("Nhật ký chu trình",open=False):
                             pp_json=gr.JSON()
-                        pp_event=pp_btn.click(preview_grasp,[pp_src,pp_dst,pp_ok,publish_game,pp_camera,pp_diameter,pp_correct],[pp_status,pp_state,pp_view,pp_steps,pp_json,pp_slider])
-                        pp_slider.change(grid_route_frame,[pp_state,pp_slider],pp_view)
-                        for comp in (pp_src,pp_dst,pp_ok,publish_game,pp_camera,pp_diameter,pp_correct):
-                            comp.change(clear_grasp_preview,None,[pp_status,pp_state,pp_view,pp_steps,pp_json,pp_slider])
-                        pp_outputs=[pp_status,pp_state,pp_view,pp_steps,pp_json,pp_slider]
-                    with gr.Accordion("3. Chẩn đoán nâng cao / mô phỏng từng bước",open=False):
-                        gr.Markdown("Mô phỏng từ log thực nghiệm E4 → E5 đi kèm hoặc tuyến vừa lập ở mục 2. Dữ liệu phản hồi ở đây là giả lập; các cảnh báo hình học vẫn giữ nguyên. Không gửi lệnh UR3e/SUSGRIP.")
-                        cy_source=gr.Radio(choices=[('Log E4 → E5 đã thu (offline, không cần robot)','fixture'),('Tuyến vừa lập ở mục 2','current')],value='fixture',label='Nguồn mô phỏng')
-                        cy_scenario=gr.Dropdown(choices=[('Theo mẫu đã dạy','normal'),('Gắp hụt','miss'),('Phản hồi không rõ','ambiguous'),('Lỗi thiết bị','fault'),('Thả không thành công','release_failed'),('Camera không khớp','camera_failed')],value='normal',label='Kịch bản giả lập')
-                        with gr.Row():
-                            cy_start=gr.Button('Bắt đầu mô phỏng',variant='primary')
-                            cy_next=gr.Button('Bước tiếp theo')
-                            cy_clear=gr.Button('Đặt lại mô phỏng')
-                        cy_state=gr.State({})
-                        cy_status=gr.Markdown('Chưa bắt đầu mô phỏng.')
-                        cy_steps=gr.Dataframe(headers=['Bước','Thao tác','Chặng / mm','Kết quả giả lập'],interactive=False)
-                        with gr.Accordion('Chẩn đoán từng chặng / nhật ký mô phỏng',open=False):
-                            cy_json=gr.JSON()
-                        cy_out=[cy_state,cy_status,cy_steps,cy_json]
-                        cy_start.click(lambda p,s,c,r:cycle_ui('start',p,s,c,r),[pp_state,cy_state,cy_scenario,cy_source],cy_out)
-                        cy_next.click(lambda p,s,c,r:cycle_ui('next',p,s,c,r),[pp_state,cy_state,cy_scenario,cy_source],cy_out)
-                        cy_clear.click(cycle_reset,None,cy_out)
-                        cy_scenario.change(cycle_reset,None,cy_out)
-                        cy_source.change(cycle_reset,None,cy_out)
-                        pp_state.change(cycle_reset,None,cy_out)
-                        gr.Markdown('**Chạy thật: chưa triển khai.** Kết quả mô phỏng không mở khóa cánh tay.')
-                    with gr.Accordion("4. Đọc phản hồi giữ/thả (không điều khiển)",open=False):
+                        pp_outputs=[pp_status,pp_json]
+                        pp_event=pp_btn.click(execute_manual_cycle,[pp_src,pp_dst,pp_ok,publish_game],pp_outputs,api_name=False)
+                        for comp in (pp_src,pp_dst,publish_game):
+                            comp.change(clear_manual_cycle,None,pp_outputs)
+                    with gr.Accordion("3. Đọc phản hồi giữ/thả (không điều khiển)",open=False):
                         gr.Markdown('Dùng khi tay gắp thật đã dừng và đang kết nối độc lập. Đọc liên tiếp trạng thái tay gắp và TCP/góc khớp UR3e khi đứng yên, lưu log live_evidence. Không gửi lệnh; kết quả chỉ là dấu hiệu, không xác nhận quân đang được giữ.')
                         evidence_phase=gr.Radio(choices=[('Gắp','pick'),('Thả','place')],value='pick',label='Pha kiểm tra')
                         evidence_read=gr.Button('Đọc và phân loại phản hồi')
                         evidence_status=gr.Markdown()
                         evidence_json=gr.JSON()
                         evidence_read.click(read_grasp_evidence,evidence_phase,[evidence_status,evidence_json])
-                    teach_event.then(clear_grasp_preview,None,pp_outputs).then(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
+                    teach_event.then(clear_manual_cycle,None,pp_outputs).then(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
                     pp_event.then(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
-                    lock_event.then(clear_grasp_preview,None,pp_outputs).then(read_grasp,None,[teach_summary,teach_json])
-                    bind_event.then(clear_grasp_preview,None,pp_outputs).then(read_grasp,None,[teach_summary,teach_json])
+                    lock_event.then(clear_manual_cycle,None,pp_outputs).then(read_grasp,None,[teach_summary,teach_json])
+                    bind_event.then(clear_manual_cycle,None,pp_outputs).then(read_grasp,None,[teach_summary,teach_json])
                 with gr.Tab("06 · Khảo sát / Mô phỏng",id="survey"):
                     gr.Markdown("## 06 · Khảo sát & mô phỏng")
                     with gr.Accordion("3. Bản đồ khả năng tiếp cận (không chuyển động)",open=False):

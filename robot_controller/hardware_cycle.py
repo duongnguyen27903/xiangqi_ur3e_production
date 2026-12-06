@@ -63,6 +63,7 @@ class PickPlaceService:
             return {'reasons': list(dict.fromkeys(reasons)), 'cycle_execution': 'not_integrated',
                     'route_verification': {'native_contract_available': True,
                                             'physical_review_integrated': False,
+                                            'manual_reviewed_route_entry': True,
                                             'missing_evidence': ['physical_collision_environment',
                                                                  'grasp_retention_and_placement']},
                     'safety_flags': flags, 'calibration': profile, 'camera': camera,
@@ -83,14 +84,16 @@ class PickPlaceService:
             raise ValueError('Live board observation is stale; acquire a new frame')
         return stamp
 
-    def _fresh_scene(self, src, dst, registration_id):
+    def _fresh_scene(self, src, dst, registration_id, *, after=None):
         """Use a live, server-side camera adapter, never browser/preview JSON."""
         if not callable(self.snapshot_provider):
             raise RuntimeError('Live occupancy provider not configured')
-        snapshot = deepcopy(self.snapshot_provider(src, dst))
+        snapshot = deepcopy(self.snapshot_provider(src, dst) if after is None else self.snapshot_provider(src, dst, after=after))
         if not isinstance(snapshot, dict) or snapshot.get('error') or snapshot.get('mapping_blocked'):
             raise ValueError('Live board observation failed: '+str(snapshot))
-        self._scene_stamp(snapshot)
+        stamp = self._scene_stamp(snapshot)
+        if after is not None and stamp <= after:
+            raise ValueError('Require a new camera observation after motion')
         if snapshot.get('registration_id') != registration_id:
             raise ValueError('Live board registration changed')
         if snapshot.get('source_status') != 'unique' or snapshot.get('source', {}).get('cell') != src:
@@ -166,6 +169,13 @@ class PickPlaceService:
         # The 1 mm test is observation consistency ONLY. It does not grant
         # collision clearance or certify the camera's accuracy.
         return candidate,(snapshot,current)
+
+    def execute_manual(self, src, dst, *, confirmed, publishing=False):
+        """Explicit local execution of an independently commissioned route."""
+        from functools import partial
+        from robot_controller.cycle_preflight import review_route
+        return self._execute_reviewed(src, dst, review_route=partial(review_route, self),
+                                      confirmed=confirmed, publishing=publishing)
 
     def run(self, src, dst, *, confirmed, publishing=False, cancelled=lambda: False, game_owner=None, candidate=None, use_prepared=False):
         """Current product entry: report unsupported physical execution without device I/O."""
@@ -272,6 +282,8 @@ class PickPlaceService:
                 log['registration_id'] = key['registration_id']
                 log['taught_digest'] = original
                 log['route_digest'] = route_identity
+                if hasattr(route, 'review_evidence'):
+                    log['review_evidence'] = route.review_evidence
                 save()
                 verify('initial_empty', grip.inspect())
                 def grip_step(name, target, phase):
