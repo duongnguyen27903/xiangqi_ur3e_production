@@ -117,7 +117,7 @@ pick_place=PickPlace(registration,robot_driver,gripper=gripper)
 # The live observation adapter is evaluated only when the service is called.
 hardware_cycle=PickPlaceService(pick_place,task_lock,
                                snapshot_provider=lambda src,dst,**kw: manual_cycle_snapshot(src,dst,**kw))
-fixed_cycle=FixedPickPlaceCycle(pick_place,robot_driver,gripper,
+fixed_cycle=FixedPickPlaceCycle(registration,robot_driver,gripper,
                                snapshot_provider=lambda src,dst,**kw: manual_cycle_snapshot(src,dst,**kw))
 precision_preview=PrecisionPreview(registration,robot_driver)
 
@@ -1179,38 +1179,30 @@ def preview_precision(cell,z,opening,diameter,use_snapshot,publishing):
                 "Chỉ xem trước; không có lệnh chuyển động hoặc xác nhận va chạm."),data
 
 
-def preview_fixed_cycle(src, dst, confirmed, publishing):
+def preview_fixed_cycle(src, dst):
     try:
         with _try_work(task_lock, ROUTE_CONFLICT):
-            if game_bridge.reserved():
-                raise RuntimeError('Game đang có tác vụ; chưa lập tuyến gắp đặt.')
-            invalidate_manual_plans()
-            report = fixed_cycle.preview(src, dst, confirmed=confirmed, publishing=publishing)
-        if report.get('stage') != 'preview_ready':
-            return '**Chưa lập được tuyến:** ' + str(report.get('error', report.get('stage'))), report
-        if report.get('review_candidate_error'):
-            return '**Chỉ xem trước:** ' + report['review_candidate_error'], report
-        return ('**Đã lập tuyến Z Base 5,75 mm; chưa gửi lệnh chuyển động.**  \n'
-                'Ứng viên chưa phê duyệt: `' + report['review_candidate_path'] + '`  \n'
-                'Hồ sơ tuyến thật cần có: `' + report['expected_review_record'] + '`'), report
+            if game_bridge.reserved(): raise RuntimeError('Game đang có tác vụ; chưa lập tuyến.')
+            report = fixed_cycle.preview(src, dst)
+        return '**Đã lập tuyến native; không gửi lệnh chuyển động.**', report
     except Exception as exc:
-        return '**Lỗi lập tuyến:** ' + str(exc), {'error': str(exc), 'motion_authorized': False}
+        return '**Lỗi lập tuyến:** '+str(exc), {'error':str(exc),'motion_authorized':False}
 
 
-def execute_fixed_cycle(src, dst, confirmed, publishing):
+def execute_fixed_cycle(src, dst, op, cl, hold, release, confirmed, publishing):
     try:
-        # Preserve the existing UI commissioning boundary while old callbacks remain live.
-        # The new cycle has no shared physical-lock dependency.
+        # Existing physical admission protects the other independently callable
+        # app controls; the new cycle itself does not use this lock or game.
         with _try_work(task_lock, ROUTE_CONFLICT):
-            if game_bridge.reserved():
-                raise RuntimeError('Game đang có tác vụ; không chen chu trình thủ công.')
+            if game_bridge.reserved(): raise RuntimeError('Game đang có tác vụ; không chen chu trình thủ công.')
             invalidate_manual_plans()
-            result = fixed_cycle.execute(src, dst, confirmed=confirmed, publishing=publishing)
+            result = fixed_cycle.execute(src,dst,confirmed=confirmed,publishing=publishing,
+                                         params=dict(open_mm=op,close_mm=cl,hold_mm=hold,release_mm=release))
         if result.get('completed') is True:
             return f'**Hoàn thành {src} → {dst}; đã về Home.**', result
-        return '**Chưa hoàn thành:** ' + str(result.get('error', result.get('status'))), result
+        return '**Chưa hoàn thành:** '+str(result.get('error',result.get('status'))),result
     except Exception as exc:
-        return '**Lỗi chu trình:** ' + str(exc), {'error': str(exc), 'completed': False}
+        return '**Lỗi chu trình:** '+str(exc),{'error':str(exc),'completed':False}
 
 
 DASHBOARD_CSS = (ROOT / "ui" / "dashboard.css").read_text(encoding="utf-8")
@@ -1580,25 +1572,31 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                     demo_view=gr.HTML("Chọn nguồn và đích rồi bấm Chạy mô phỏng.")
                     demo_run.click(simulate_pick_place,[demo_source,demo_destination],demo_view,concurrency_limit=1)
                 with gr.Tab("08 · Gắp đặt thật Z 5,75",id="pick_fixed"):
-                    gr.Markdown("## 08 · Gắp đặt thật · Z Base 5,75 mm")
-                    gr.Markdown("Home → mở → nguồn → đóng → nâng/chuyển → đích → mở → Home. Z gắp và thả đều là 5,75 mm tuyệt đối trong Base, không cộng Z thả. Giữ nguyên tốc độ chu trình và độ mở/đóng đã lưu.")
+                    gr.Markdown("## 08 · Gắp đặt độc lập · Z Base 5,75 mm")
+                    gr.Markdown("Chu trình mới, dùng tọa độ bàn và hai thiết bị hiện có. Không dùng hồ sơ tuyến hoặc mẫu dạy của chu trình cũ. Tốc độ, TCP và Home giữ nguyên.")
                     with gr.Row():
                         fixed_src=gr.Dropdown(choices=list(CELLS),value="E4",label="Ô nguồn")
                         fixed_dst=gr.Dropdown(choices=list(CELLS),value="E5",label="Ô đích")
                         gr.Number(value=5.75,interactive=False,label="Z Base gắp/thả (mm)")
-                    gr.Markdown("Hai nút độc lập: không bắt buộc bấm Lập tuyến trước khi Chạy thật. Lập tuyến chỉ xuất ứng viên chưa phê duyệt. Chạy thật đọc hồ sơ tuyến vật lý đã xác minh trong reviewed_routes, không dùng JSON xem trước. Giám sát tại chỗ; nguồn có quân, đích trống, tay gắp rỗng, robot ở Home.")
+                    gr.Markdown("Nhập thông số SUSGRIP đã kiểm chứng thực tế. Không tự ghi tốc độ/lực; không lấy mẫu dạy cũ.")
+                    with gr.Row():
+                        fixed_open=gr.Number(value=None,precision=0,label="Lệnh mở (mm)")
+                        fixed_close=gr.Number(value=None,precision=0,label="Lệnh đóng (mm)")
+                    with gr.Row():
+                        fixed_hold=gr.Number(value=None,precision=0,label="Độ mở khi giữ quân đã đo (mm)")
+                        fixed_release=gr.Number(value=None,precision=0,label="Độ mở khi đã thả đã đo (mm)")
+                    gr.Markdown("Lập tuyến là tùy chọn, chỉ truy vấn native, không phát lệnh. Chạy thật tự lập tuyến mới; hiện chưa tích hợp bộ đánh giá độc lập tuyến mang quân nên không cấp quyền chuyển động. Không yêu cầu định dạng file của chu trình cũ.")
                     fixed_ok=gr.Checkbox(value=False,label="Xác nhận bố trí và giám sát tại chỗ")
                     with gr.Row():
                         fixed_preview=gr.Button("Lập tuyến Z 5,75 (không di chuyển)")
                         fixed_run=gr.Button("Chạy gắp đặt thật",variant="primary")
                     fixed_preview_status=gr.Markdown("Chưa lập tuyến.")
-                    fixed_preview_json=gr.JSON(label="Tuyến / ứng viên chưa phê duyệt")
+                    fixed_preview_json=gr.JSON(label="Tuyến native / không phải xác minh vật lý")
                     fixed_status=gr.Markdown("Chưa chạy.")
-                    fixed_json=gr.JSON(label="Nhật ký chu trình thật")
-                    fixed_inputs=[fixed_src,fixed_dst,fixed_ok,publish_game]
-                    fixed_preview.click(preview_fixed_cycle,fixed_inputs,[fixed_preview_status,fixed_preview_json],queue=False,api_name=False)
-                    fixed_run.click(execute_fixed_cycle,fixed_inputs,[fixed_status,fixed_json],queue=False,api_name=False)
-                    for comp in (fixed_src,fixed_dst,publish_game):
+                    fixed_json=gr.JSON(label="Nhật ký chu trình mới")
+                    fixed_preview.click(preview_fixed_cycle,[fixed_src,fixed_dst],[fixed_preview_status,fixed_preview_json],queue=False,api_name=False)
+                    fixed_run.click(execute_fixed_cycle,[fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release,fixed_ok,publish_game],[fixed_status,fixed_json],queue=False,api_name=False)
+                    for comp in (fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release,publish_game):
                         comp.change(lambda: (False,"Chưa lập tuyến.",{},"Chưa chạy.",{}),None,[fixed_ok,fixed_preview_status,fixed_preview_json,fixed_status,fixed_json],queue=False)
     for nav_tab, page_id in nav_tabs:
         nav_tab.select(nav_handler(page_id),None,pages,queue=False,show_progress="hidden",trigger_mode="always_last")
