@@ -1,40 +1,38 @@
-"""T10.10: nonqueued command admission and device-local busy state."""
+"""T10.11: remove connection-based arm ownership; keep actual task checks."""
 from pathlib import Path
 import hashlib,json,os,subprocess,sys,tempfile
-BASE='d81e1126b73fd93c2bc9f0457ec727a945ea6526'
+BASE='aacd8361ed150d21ceb1e6a497f7419594d32d40'
 PINS={
- 'robot_controller/resource_manager.py':'b49d2bacb0b4648d9459278afbe261eab9ec5e1d',
- 'robot_controller/gripper_session.py':'1849226d6b75d3173a6c7e845d0d80f62d3e094a',
- 'robot_controller/ur3e_driver.py':'6b7e745740733885f3d69bfbb2ebd56f991e43a1',
- 'robot_controller/supervised_game.py':'1d9ad211c735fd1744ed53978abe6f691b6b5fbd',
- 'robot_controller/hardware_cycle.py':'1eb966a1d54cac30bd79cea5103c95ae47599c4b',
- 'app.py':'3815d1d971f2a0c92e89d9196bae3c42bee0e463',
- 'AGENTS.md':'bcafefc8c9e73bed1f900b9ae08a404c11db2ac7',
- 'ROADMAP.md':'09336fd6120b1938262e685229a06a03b855dc35',
- 'PROJECT_STATE.md':'3ba8f90e2c9714c66c9fc74317b99ea9c63f69e0',
- 'ARCHITECTURE.md':'5992bdca63ec5f7e619d798ae89a83af0fb53407',
- 'SYSTEM_DESCRIPTION.md':'2b9a4b699dc9b9ba4bc2c0672565c5108e268b71',
- 'CHANGELOG.md':'bc569fec776b40418730c32e7210f9cc30a745e0',
- 'docs/tracking/decisions.md':'b6f155c3c8efe0482e6c8d1eba94b79a3b24a2de',
- 'docs/tracking/D10_motion_gate_policy.md':'b4696fd1f723db383be9bfa92e9143d22ab2c899',
- 'docs/tracking/development_assets.md':'cc8968e804b761517155e7cec3f6db5c7af471db',
+ 'robot_controller/resource_manager.py':'f489750eb109ac3e10e41968396bdabd4fe57d86',
+ 'robot_controller/gripper_session.py':'a443dfa8247d9101be65e034407911a38e3a610d',
+ 'robot_controller/pick_place.py':'719f5bdfc8f623086811308d37047e25081bd6df',
+ 'robot_controller/hardware_cycle.py':'4050be61477711c57fc5f10d5629c04d513a7542',
+ 'app.py':'cff0cf3fc5ca75e8a69f647db828f2619635e00a',
+ 'AGENTS.md':'fac793483f3233e76e4e5b3cbfd9a79e37ae786b',
+ 'ROADMAP.md':'c667b1d029a97769cf503da7514d003cee027638',
+ 'PROJECT_STATE.md':'703c03a46cba836a8b8c52fdf710a4ea5e1e7934',
+ 'ARCHITECTURE.md':'67a086de38fe9f87592bf6d19d8e3f17e84f4bc5',
+ 'SYSTEM_DESCRIPTION.md':'f9830ae400ebcedea73217d34aa878f9545655cd',
+ 'CHANGELOG.md':'ef936ab73819680dace335c6aa15015119a50cec',
+ 'docs/tracking/decisions.md':'80e0de52fa2e4a125b529a78676510ade29a5c9a',
+ 'docs/tracking/D10_motion_gate_policy.md':'21424fe79882acea27940449fa42d7f489b2f88e',
+ 'docs/tracking/development_assets.md':'56f118afbabf9b901a4ce3358a986e75150e714a',
 }
 READ_PINS={
+ 'robot_controller/ur3e_driver.py':'ea2fe2feb648d0f0647b86a3022f6993a4f7d58f',
+ 'robot_controller/adaptive_board_test.py':'8b5d8a923232d11b7ea58f4c76d29df94b7eb2e2',
+ 'robot_controller/adaptive_corner_test.py':'edebf8bdc0a16fe83bc795e4e29b3a3688d4caa6',
+ 'robot_controller/precision_preview.py':'5e6aa3eb1657db9f991aabbc17b294485c414cf0',
  'robot_controller/cycle_preflight.py':'0953ae6b1b135ec475fbe1c7ea496324477cb181',
- 'robot_controller/pick_place.py':'719f5bdfc8f623086811308d37047e25081bd6df',
- 'robot_controller/motion_cycle.py':'85dbd2fa795cb6dc1a76da56d457da0d9e2152e1',
- 'robot_controller/safety_service.py':'fd8dd3ea4cab6d3c9ff20ea0b346c79e1af2c22f',
- 'robot_controller/registration_hover.py':'0cd1678f601efc99b956afde98ee422f5752459c',
+ 'robot_controller/live_grasp_evidence.py':'5428a8393daee8d43514f769658a1611a2783f91',
+ 'robot_controller/grasp_verification.py':'ae6d4a33341a63b398b2369d089c44151b43dc1c',
+ 'susgrip_control/controller.py':'e217b8e6a8f08374978ca657f2402d1cd7e06f27',
  'robot_controller/system_status.py':'25c618f4a43d862c3357bc18d0b8caec14e7cf47',
+ 'public/js/dashboard.js':'e3b4444757095c928e92ee96cac6e4d252e11a54',
  'server/game_manager.js':'bae7cff227c379094504d4ffc1d5e310048272f5',
- 'requirements.txt':'4f8cc8c78aeb70819dc5c2fd43c25259457c985f',
 }
-HISTORY='docs/tracking/history/T10_10/README.md'
-NOTE='''## T10.10 — Nonqueued admission and device-local busy state (partial candidate; 06/12/2026)
-- Base GitHub main `d81e1126b73fd93c2bc9f0457ec727a945ea6526` (T10.09); last accepted whole ticket T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. C02/C03/C08/C10/C11, D10/B02/B05, D13. Separate actual arm-control and gripper-operation busy indicators from shared coordinated-work admission. Each device rejects reentrant commands using its own non-reentrant operation lock. Gripper connection/acknowledgement state can be read as an immutable cached snapshot without acquiring the coordinated-work lock. Never replay or queue a rejected command.
-- HardwareCycle prepare/run/reviewed executor and supervised bridge execute reject busy entry rather than wait. App command callbacks reject occupied work lock before mutation, and selected hardware/RTDE-planning button events bypass Gradio queue; success-only first continuation avoids resetting other plans on busy exceptions. Gradio's default same-event trigger policy remains. Game pending task is protocol evidence, not a hardware command queue; unchanged explicit local confirmation, cancellation and freshness checks. No automatic retry of motion; existing read-only initial connection retries preserved.
-- Physical coordination lock remains for writes and planning, including both devices attached to one workcell and the complete reviewed pick/place transaction. B02, stationary/STOPPED, device/route validation, uncertain and fault handling remain unchanged. Local busy false is not motion permission; independent simultaneous physical execution and removal of connected-gripper B02 are NOT delivered or physically established. No changes to motion/TCP/Home/calibration/configuration, no new modules, no automatic game execution. R01/T12 remain open; T10.07 manual route evidence still required. Excel STALE.
-- 42/42 focused offline tests pass (32 regression cases, 8 new nonqueued/device state cases and 2 app wrapper tests). Exact current GitHub blobs verified for four reconstructed modules; app and hardware_cycle anchors verified against current source and full compile at apply; no complete matching Development Assets, no full Windows/runtime/UI/hardware validation. GitHub connector used; terminal clone unavailable. No commit/push or stability claim.'''
+HISTORY='docs/tracking/history/T10_11/README.md'
+NOTE='## T10.11 — Connection-neutral empty-tool task checks (candidate; 06/12/2026)\n- Base GitHub main `aacd8361ed150d21ceb1e6a497f7419594d32d40` (T10.10); last accepted whole ticket T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. C02/C03/C08/C10/C11; D10/B02/B05, D13. Remove `blocks_arm`/`arm_blocked` connection-as-ownership policy and redundant release-arm UI. Empty-tool tasks retain the existing explicit route/empty-tool supervision confirmation. For connected hardware, check live verified normal-mode ready, not moving/emergency/fault, object code NONE, finite position and no unresolved command. NONE is an indication, not proof of empty geometry. No additional checkbox. For unconnected/simulation mode preserve existing empty-tool supervision and reject uncertain/pending state; no new authority. Native planning remains diagnostic only, not motion permission. Remove duplicate connection check from prepare; the native planner performs the state check. Gripper disconnect retains existing confirmation and stationary check; no longer described as granting arm rights.\n- Gripper cached-state updates use their own short state lock, not the coordinated-work lock. Device-local operation locks, the physical coordination work_lock, stationary checks, cancellation, exact route checks, existing commissioned-route evidence, and stop/fault behavior remain. Do not remove task exclusion while there are independently callable hardware paths; sequential application calls alone do not prevent concurrent entry. No simultaneous physical execution enabled. B02 revised only at the above checked task boundaries; physical acceptance remains open. No changes to motion, TCP, Home, calibration, device settings, game protocol or game run stub; R01/T12 remain open. Excel STALE.\n- 26/26 focused offline tests pass (22 state/feedback and preserved coordination cases; 4 source/anchor/rollback-manifest checks). Full resource_manager.py, gripper_session.py and unchanged ur3e_driver.py reconstructed and verified against exact current GitHub blobs. App edit anchors and residual references checked against current GitHub; no full app execution. No full matching Development Assets, Windows/Gradio/runtime or real hardware validation. GitHub connector verified current HEAD and blobs; direct terminal clone unavailable. Full-file compile and exact anchor validation at local apply; no auto commit/push or stable claim.'
 
 def rep(s,old,new,n=1):
     if s.count(old)!=n: raise ValueError('Unexpected anchor count '+str(s.count(old))+': '+repr(old[:120]))
@@ -43,121 +41,106 @@ def rep(s,old,new,n=1):
 
 def transform(rel,s):
     if rel=='robot_controller/resource_manager.py':
-        s=rep(s,'from threading import RLock','from threading import Lock, RLock\nfrom contextlib import contextmanager')
-        s=rep(s,'@dataclass(frozen=True)\nclass GripperState:','''@contextmanager
-def try_work(lock, message='BUSY: coordinated operation in progress; no command queued'):
-    """Nonwaiting admission; the caller must explicitly submit a new request."""
-    if not lock.acquire(blocking=False):
-        raise RuntimeError(message)
-    try:
-        yield
-    finally:
-        lock.release()
-
-
-@dataclass(frozen=True)
-class GripperState:''')
-        s=rep(s,'        self._gripper_registered = False','        self._state_lock = Lock()\n        self._gripper_registered = False')
-        s=rep(s,'        with self.work_lock:\n','        with self.work_lock, self._state_lock:\n',7)
-        s=rep(s,'    def gripper_state(self):\n        with self.work_lock, self._state_lock:', '    def gripper_state(self):\n        with self._state_lock:')
-        return s
-    if rel=='robot_controller/ur3e_driver.py':
-        s=rep(s,'from threading import RLock','from threading import Lock, RLock\nfrom robot_controller.resource_manager import try_work')
-        s=rep(s,'        self.work_lock = RLock() if work_lock is None else work_lock','        self.work_lock = RLock() if work_lock is None else work_lock\n        self._control_lock = Lock()')
-        s=rep(s,'    def direct_config_status(self):','    @property\n    def busy(self):\n        """Local RTDE control operation, not readiness or motion permission."""\n        return self._control_lock.locked()\n\n    def direct_config_status(self):')
-        s=rep(s,'''        if not self.work_lock.acquire(blocking=False):
-            raise RuntimeError('BUSY: device operation already running')
-        try:''','''        if self.busy:
-            raise RuntimeError('BUSY: UR3e control operation already running')
-        with try_work(self.work_lock), try_work(self._control_lock, 'BUSY: UR3e control operation already running'):''')
-        s=rep(s,'        finally:\n            self.work_lock.release()\n','')
-        s=rep(s,"'rtde_state_ok': False, 'remote_control': None, 'program_state': None}","'rtde_state_ok': False, 'remote_control': None, 'program_state': None, 'busy': self.busy}")
-        s=rep(s,"        result['ready'] = bool(not errors", "        result['busy'] = self.busy\n        result['ready'] = bool(not result['busy'] and not errors")
+        s=rep(s,"\n    @property\n    def blocks_arm(self):\n        return self.uncertain or (self.config is not None and self.config[0] == 'hardware')\n",'')
+        s=rep(s,'with self.work_lock, self._state_lock:', 'with self._state_lock:',6)
         return s
     if rel=='robot_controller/gripper_session.py':
-        s=rep(s,'from threading import Event, Thread','from threading import Event, Lock, Thread\nfrom contextlib import contextmanager')
-        s=rep(s,'from robot_controller.resource_manager import ResourceManager','from robot_controller.resource_manager import ResourceManager, try_work')
-        s=rep(s,'        self.lock = self.resources.work_lock','        self.lock = self.resources.work_lock\n        self._operation_lock = Lock()')
-        s=rep(s,'    @property\n    def config(self):','''    @property
-    def busy(self):
-        """Local SUSGRIP operation, not a claim about arm movement."""
-        return self._operation_lock.locked()
+        s=rep(s,'from threading import Event, Lock, Thread','import math\nfrom threading import Event, Lock, Thread')
+        s=rep(s,'''    def blocks_arm(self):
+        with self.lock:
+            return self.resources.gripper_state().blocks_arm''','''    def require_empty_idle_feedback(self):
+        """Task preflight only; NONE is an indication, not physical proof of an empty tool.
 
-    @contextmanager
-    def _operation(self):
-        if self.busy:
-            raise RuntimeError('BUSY: SUSGRIP operation already running')
-        with try_work(self.lock), try_work(self._operation_lock, 'BUSY: SUSGRIP operation already running'):
-            yield
-
-    @property
-    def config(self):''')
-        s=rep(s,'    def connect(self, mode, port, slave, baud, *, _automatic=False):\n        with self.lock:', '    def connect(self, mode, port, slave, baud, *, _automatic=False):\n        with self._operation():')
-        s=rep(s,'    def disconnect(self, confirmed_empty=False):\n        with self.lock:', '    def disconnect(self, confirmed_empty=False):\n        with self._operation():')
-        s=rep(s,'''        # Direct callers do not queue a stale command behind another thread's task.
-        if not self.lock.acquire(blocking=False):
-            raise RuntimeError('BUSY: device operation already running')
-        try:''','''        # Reject busy entry before inspecting or sending a command; never queue.
-        with self._operation():''')
-        s=rep(s,'        finally:\n            self.lock.release()\n\n    def disconnect','\n    def disconnect')
-        s=rep(s,"'uncertain': state.uncertain, 'command_pending': state.command_pending,","'uncertain': state.uncertain, 'command_pending': state.command_pending, 'busy': self.busy,")
+        A caller executing an empty-tool route must retain the coordinated-work
+        exclusion and existing supervised physical empty-tool/route confirmation.
+        This read-only check never grants motion authority or clears uncertainty.
+        """
+        with try_work(self.lock):
+            state = self.resources.gripper_state()
+            if state.uncertain or state.command_pending:
+                raise RuntimeError('SUSGRIP: kết quả lệnh trước chưa xác định.')
+            if self.busy:
+                raise RuntimeError('BUSY: SUSGRIP đang thực hiện tác vụ.')
+            if state.config is None:
+                if self.driver is not None:
+                    raise RuntimeError('SUSGRIP: dữ liệu kết nối không nhất quán.')
+                return  # Existing supervised empty-tool route when no app connection.
+            if state.config[0] == 'simulation':
+                return  # Simulation is not evidence about the real tool.
+            if state.config[0] != 'hardware':
+                raise RuntimeError('SUSGRIP: chế độ không hợp lệ.')
+            info = self.inspect()
+            status = info['status']
+            if not (info['verified'] is True and info['normal_mode'] is True
+                    and status['ready'] is True and status['moving'] is False
+                    and status['emcy'] is False and status['error'] == 0):
+                raise RuntimeError('SUSGRIP: chưa đứng yên hoặc có lỗi.')
+            if (status['object_code'] != 0 or status['object_state'] != 'NONE'
+                    or not math.isfinite(status['position_mm'])):
+                raise RuntimeError('SUSGRIP: phản hồi chưa phù hợp với tuyến tay gắp rỗng.')''')
+        s=rep(s,", 'arm_blocked':self.blocks_arm()",'')
+        s=rep(s,"                report['arm_blocked'] = self.blocks_arm()\n",'')
+        s=rep(s,'self.driver is None and self.config is None and not self.blocks_arm()', 'self.driver is None and self.config is None and not self.uncertain and not self.resources.gripper_state().command_pending')
+        s=rep(s,", 'arm_blocked':False",'',2)
+        s=rep(s,'Chỉ trả quyền điều khiển cánh tay khi đã kiểm tra tay gắp rỗng, đứng yên và không lỗi.', 'Chỉ ngắt kết nối khi đã kiểm tra tay gắp rỗng, đứng yên và không lỗi.')
+        return s
+    if rel=='robot_controller/pick_place.py':
+        s=rep(s,'to robot/gripper. Existing preview connection guard remains in force.', 'to robot/gripper. Check device feedback; the preview grants no motion authority.')
+        s=rep(s,"        if self.grip.blocks_arm(): raise ValueError('Ngắt phiên tay gắp thật sau khi đã xác nhận rỗng trước khi lập tuyến.')", '        self.grip.require_empty_idle_feedback()')
         return s
     if rel=='robot_controller/hardware_cycle.py':
-        s=rep(s,'from robot_controller.safety_service import SafetyService','from robot_controller.safety_service import SafetyService\nfrom robot_controller.resource_manager import try_work')
-        s=rep(s,'        with self.work_lock, self.pp.grip.lock:', '        with try_work(self.work_lock), self.pp.grip.lock:',2)
-        s=rep(s,'        with self.work_lock:\n            try:\n                SafetyService.check_request', '        with try_work(self.work_lock):\n            try:\n                SafetyService.check_request')
-        return s
-    if rel=='robot_controller/supervised_game.py':
-        s=rep(s,'        with self.cycle.work_lock:\n            with self.lock:','''        if not self.cycle.work_lock.acquire(blocking=False):
-            return 'BUSY: tác vụ phối hợp đang chạy; chưa thực thi yêu cầu, hãy gọi lại sau.', {'busy': True}, False, ''
-        try:
-            with self.lock:''')
-        s=rep(s,"            return self.last, report, False, ''", "            return self.last, report, False, ''\n        finally:\n            self.cycle.work_lock.release()")
+        s=rep(s,"        Native planner's existing gripper-disconnected guard remains in force.", '        Native planning checks empty-tool feedback without requiring COM disconnect.')
+        s=rep(s,"            if self.pp.grip.blocks_arm():\n                raise RuntimeError('Existing planning guard: disconnect verified empty gripper before native planning')\n",'')
         return s
     if rel=='app.py':
-        s=rep(s,'from pathlib import Path','from pathlib import Path\nfrom functools import wraps')
-        s=rep(s,'work_lock = device_resources.work_lock','''work_lock = device_resources.work_lock
-
-
-def reject_busy_command(fn):
-    """Do not let a stale hardware request wait behind another operation."""
-    @wraps(fn)
-    def call(*args, **kwargs):
-        if not work_lock.acquire(blocking=False):
-            raise gr.Error('BUSY: tác vụ phối hợp đang chạy. Lệnh chưa được nhận; gọi lại khi rảnh.')
-        try:
-            return fn(*args, **kwargs)
-        finally:
-            work_lock.release()
-    return call
-''')
-        for n in ('corner_plan','corner_execute','grid_run','grid_cycle','grid_execute','reach_scan','grip_action','release_arm_access','execute_manual_cycle','preview_precision'):
-            s=rep(s,'def '+n+'(', '@reject_busy_command\ndef '+n+'(')
-        # Match exact click registration, including the existing output binding.
-        clicks=[
-            'hdirect.click(corner_plan,[pa0,hz,hspeed,hjs,publish_game],houtputs)',
-            'hexecute.click(corner_execute,[htoken,hdirect_ok,publish_game],[hsummary,hresult,hdirect_ok,htoken,hexecute,pbtn])',
-            'go.click(grid_run,[gcell,gz,gs,gjs,publish_game],plan_outputs)',
-            'gh.click(grid_home,[gcell,gz,gs,gjs,publish_game],plan_outputs)',
-            'gcycle.click(grid_cycle,[gcell,gdest,gz,gs,gjs,publish_game],plan_outputs)',
-            'gexecute.click(grid_execute,[gtoken,gok,publish_game],execute_outputs)',
-            "grip_connect.click(lambda *a:grip_action('connect',*a),[grip_mode,grip_port,grip_id,grip_baud],grip_outputs)",
-            "grip_read.click(lambda:grip_action('read'),None,grip_outputs)",
-            "grip_disconnect.click(lambda x:grip_action('disconnect',x),grip_empty,grip_outputs)",
-            'release_arm.click(release_arm_access,release_empty,[release_note,*grip_outputs,release_empty,grip_empty,grip_ok,arm_access])',
-            "btn.click(lambda *a:grip_action('move',*a),[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,publish_game,grip_mode,grip_port,grip_id,grip_baud],grip_outputs)",
-            'precision_btn.click(preview_precision,[precision_cell,precision_z,precision_opening,precision_diameter,precision_camera,publish_game],[precision_status,precision_json])',
-            'pp_btn.click(execute_manual_cycle,[pp_src,pp_dst,pp_ok,publish_game],pp_outputs,api_name=False)',
-            'rscan.click(reach_scan,[rheight,rcell,publish_game],rout)',
-        ]
-        for click in clicks:
-            new=click[:-1]+',queue=False)'
-            if click+'.then(' in s:
-                s=rep(s,click+'.then(',new+'.success(')
+        s=rep(s,'''        elif gripper.blocks_arm():
+            result=arm_blocked_result(token)
+        else:
+            board_test.clear();result=corner_test.execute_reviewed(token,ok)''','''        else:
+            try:
+                gripper.require_empty_idle_feedback()
+            except Exception as exc:
+                result=empty_tool_result(token,exc)
             else:
-                s=rep(s,click,new)
-        s=rep(s,'p_move_event.then(reset_grid','p_move_event.success(reset_grid')
-        s=rep(s,'pp_event.then(reset_grid','pp_event.success(reset_grid')
+                board_test.clear();result=corner_test.execute_reviewed(token,ok)''')
+        s=rep(s,'''        elif gripper.blocks_arm():
+            result=arm_blocked_result(token)
+        else:
+            corner_test.clear();result=board_test.execute_reviewed(token,ok)''','''        else:
+            try:
+                gripper.require_empty_idle_feedback()
+            except Exception as exc:
+                result=empty_tool_result(token,exc)
+            else:
+                corner_test.clear();result=board_test.execute_reviewed(token,ok)''')
+        start=s.index('def arm_access_status():');end=s.index('@reject_busy_command\ndef grid_execute',start)
+        if 'def arm_blocked_result(token):' not in s[start:end]: raise ValueError('Unexpected arm status section')
+        s=s[:start]+'''def empty_tool_result(token,exc):
+    return {'stage':'empty_tool_feedback','error':str(exc),'plan_id':token,'reached':False,'motion_command_attempted':False,'motion_accepted':False}
+
+
+'''+s[end:]
+        s=rep(s,",'arm_blocked':gripper.blocks_arm()",'')
+        start=s.index('@reject_busy_command\ndef release_arm_access(');end=s.index('def grasp_summary(data):',start)
+        s=s[:start]+s[end:]
+        s=rep(s,'        if gripper.blocks_arm():return "Ngắt phiên tay gắp độc lập sau khi xác nhận rỗng.",{}','''        try:
+            gripper.require_empty_idle_feedback()
+        except Exception as exc:
+            return str(exc),{'error':str(exc),'motion_command_attempted':False}''')
+        s=rep(s,'            arm_access=gr.Markdown(arm_access_status(),elem_id="arm-access-status")\n            demo.load(arm_access_status,None,arm_access)\n','')
+        s=rep(s,'''                        with gr.Accordion("Trả quyền cánh tay sau khi thử tay gắp",open=False):
+                            release_empty=gr.Checkbox(value=False,label="Tay gắp thật rỗng, đứng yên, đã kiểm tra trực tiếp")
+                            release_arm=gr.Button("Ngắt phiên COM / trả quyền cánh tay")
+                            release_note=gr.Markdown("Chỉ cần dùng nếu phiên tay gắp thật đang khóa cánh tay.")
+''','')
+        s=rep(s,'Trong phiên tay gắp thật, nút chạy cánh tay bị chặn ở backend; ngắt phiên khi tay gắp rỗng, đứng yên.', 'Không cần ngắt COM để chạy tuyến tay gắp rỗng; kiểm tra phản hồi tay gắp và xác nhận tuyến trước khi thực hiện.')
+        s=rep(s,'.then(arm_access_status,None,arm_access)','')
+        s=rep(s,"grip_outputs,queue=False).success(arm_access_status,None,arm_access)\n", "grip_outputs,queue=False)\n",2)
+        s=rep(s,"grip_outputs,queue=False).success(arm_access_status,None,arm_access).then(lambda:False,None,grip_empty)", "grip_outputs,queue=False).success(lambda:False,None,grip_empty)")
+        s=rep(s,'                        release_arm.click(release_arm_access,release_empty,[release_note,*grip_outputs,release_empty,grip_empty,grip_ok,arm_access],queue=False)\n','')
+        s=rep(s,'.success(arm_access_status,None,arm_access).then(reset_grid', '.success(reset_grid')
+        for token in ('blocks_arm','arm_blocked','arm_access_status','release_arm_access','release_empty','release_note','arm_access'):
+            if token in s: raise ValueError('Stale UI policy: '+token)
         return s
     if rel not in PINS or not rel.endswith('.md'): raise ValueError('Unexpected target '+rel)
     return s.rstrip('\n')+'\n\n'+NOTE+'\n'
@@ -173,7 +156,7 @@ def verify(raw,expected):
 
 def atomic(path,raw):
     path.parent.mkdir(parents=True,exist_ok=True)
-    fd,name=tempfile.mkstemp(dir=path.parent,prefix='.t1010-')
+    fd,name=tempfile.mkstemp(dir=path.parent,prefix='.t1011-')
     try:
         with os.fdopen(fd,'wb') as f: f.write(raw)
         os.replace(name,path)
@@ -197,7 +180,7 @@ def preflight(root):
         if rel.endswith('.py'): compile(new,rel,'exec')
         if b'\r\n' in raw: new=new.replace('\n','\r\n')
         changes[rel]=new.encode('utf-8')
-    changes[HISTORY]=('# T10.10 candidate\n\n'+NOTE+'\n').encode('utf-8')
+    changes[HISTORY]=('# T10.11 candidate\n\n'+NOTE+'\n').encode('utf-8')
     return originals,changes
 
 
@@ -216,7 +199,7 @@ def apply(root,backup):
             if rel in originals: atomic(root/rel,originals[rel])
             else: (root/rel).unlink()
         raise
-    print('Applied nonqueued command admission. Existing physical coordination and route guards retained. Backup:',backup)
+    print('Applied connection-neutral task checks. Existing physical coordination and route guards retained. Backup:',backup)
 
 
 def rollback(root,backup):
@@ -243,7 +226,7 @@ def rollback(root,backup):
 
 if __name__=='__main__':
     root=Path(__file__).resolve().parents[1]
-    backup=root/'_update'/'backup_T10_10'
+    backup=root/'_update'/'backup_T10_11'
     try:
         args=sys.argv[1:]
         if args==['--check']: preflight(root); print('Preflight OK; no project file changed.')

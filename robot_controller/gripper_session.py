@@ -1,4 +1,5 @@
 """Independent supervised gripper commissioning. No UR motion or auto recovery."""
+import math
 from threading import Event, Lock, Thread
 from contextlib import contextmanager
 from robot_controller.resource_manager import ResourceManager, try_work
@@ -44,9 +45,36 @@ class GripperSession:
     def uncertain(self):
         return self.resources.gripper_state().uncertain
 
-    def blocks_arm(self):
-        with self.lock:
-            return self.resources.gripper_state().blocks_arm
+    def require_empty_idle_feedback(self):
+        """Task preflight only; NONE is an indication, not physical proof of an empty tool.
+
+        A caller executing an empty-tool route must retain the coordinated-work
+        exclusion and existing supervised physical empty-tool/route confirmation.
+        This read-only check never grants motion authority or clears uncertainty.
+        """
+        with try_work(self.lock):
+            state = self.resources.gripper_state()
+            if state.uncertain or state.command_pending:
+                raise RuntimeError('SUSGRIP: kết quả lệnh trước chưa xác định.')
+            if self.busy:
+                raise RuntimeError('BUSY: SUSGRIP đang thực hiện tác vụ.')
+            if state.config is None:
+                if self.driver is not None:
+                    raise RuntimeError('SUSGRIP: dữ liệu kết nối không nhất quán.')
+                return  # Existing supervised empty-tool route when no app connection.
+            if state.config[0] == 'simulation':
+                return  # Simulation is not evidence about the real tool.
+            if state.config[0] != 'hardware':
+                raise RuntimeError('SUSGRIP: chế độ không hợp lệ.')
+            info = self.inspect()
+            status = info['status']
+            if not (info['verified'] is True and info['normal_mode'] is True
+                    and status['ready'] is True and status['moving'] is False
+                    and status['emcy'] is False and status['error'] == 0):
+                raise RuntimeError('SUSGRIP: chưa đứng yên hoặc có lỗi.')
+            if (status['object_code'] != 0 or status['object_state'] != 'NONE'
+                    or not math.isfinite(status['position_mm'])):
+                raise RuntimeError('SUSGRIP: phản hồi chưa phù hợp với tuyến tay gắp rỗng.')
 
     def connect(self, mode, port, slave, baud, *, _automatic=False):
         with self._operation():
@@ -83,7 +111,7 @@ class GripperSession:
         return self.driver
 
     def _report(self, info, limits=None, outcome=None):
-        return {**info, 'connection':list(self.config), 'limits_mm':list(limits if limits is not None else self.driver.position_limits(info['offset_mm'])), 'outcome':outcome, 'arm_blocked':self.blocks_arm(), 'grasp_verified':False}
+        return {**info, 'connection':list(self.config), 'limits_mm':list(limits if limits is not None else self.driver.position_limits(info['offset_mm'])), 'outcome':outcome, 'grasp_verified':False}
 
     def inspect(self):
         with self.lock:
@@ -223,7 +251,6 @@ class GripperSession:
                     raise RuntimeError('Không xác minh được phản hồi tay gắp sau lệnh.')
                 report = self._report(info, outcome=outcome)
                 if hardware: self.resources.command_acknowledged()
-                report['arm_blocked'] = self.blocks_arm()
                 return report
             except Exception:
                 # Never retry or clear a fault. A failed acknowledgement is not proof of no movement.
@@ -232,14 +259,14 @@ class GripperSession:
 
     def disconnect(self, confirmed_empty=False):
         with self._operation():
-            if self.driver is None and self.config is None and not self.blocks_arm():
+            if self.driver is None and self.config is None and not self.uncertain and not self.resources.gripper_state().command_pending:
                 self.pause_auto_connect()
-                return {'outcome':'auto_connect_paused', 'grasp_verified':False, 'arm_blocked':False}
+                return {'outcome':'auto_connect_paused', 'grasp_verified':False}
             g = self._require()
             if self.config[0] == 'hardware':
                 info = g.inspect()
                 if not confirmed_empty or not info['status']['ready']:
-                    raise RuntimeError('Chỉ trả quyền điều khiển cánh tay khi đã kiểm tra tay gắp rỗng, đứng yên và không lỗi.')
+                    raise RuntimeError('Chỉ ngắt kết nối khi đã kiểm tra tay gắp rỗng, đứng yên và không lỗi.')
                 self.stationary()
             try:
                 g.disconnect()
@@ -250,7 +277,7 @@ class GripperSession:
             self.resources.disconnected(verified=True)
             self.driver = None
             self.pause_auto_connect()
-            return {'outcome':'disconnected', 'grasp_verified':False, 'arm_blocked':False}
+            return {'outcome':'disconnected', 'grasp_verified':False}
 
     def close(self):
         # Process exit is not a stop. No register writes.

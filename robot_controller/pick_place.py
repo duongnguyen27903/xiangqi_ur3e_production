@@ -220,14 +220,14 @@ class PickPlace:
         Uses the same planner and current strict profile; no historical profile,
         saved preview JSON, or absent occupancy snapshot accepted. Caller must
         obtain fresh scene evidence and arrange resource ownership. No new writes
-        to robot/gripper. Existing preview connection guard remains in force.
+        to robot/gripper. Check device feedback; the preview grants no motion authority.
         """
         if snapshot is None: raise ValueError('Candidate requires current occupancy snapshot')
         if not confirmed: raise ValueError('Xác nhận nguồn có quân, đích trống và robot đã về Home; chỉ lập tuyến.')
         return self._plan(src,dst,snapshot,diameter_mm,use_yolo_xy,strict_candidate=True)
 
     def _plan(self,src,dst,snapshot,diameter_mm,use_yolo_xy,*,strict_candidate):
-        if self.grip.blocks_arm(): raise ValueError('Ngắt phiên tay gắp thật sau khi đã xác nhận rỗng trước khi lập tuyến.')
+        self.grip.require_empty_idle_feedback()
         reg,key=self.context()
         data=self.load() if strict_candidate else self.load_preview(context=(reg,key))
         a,b=self.targets(reg,data,src,dst)

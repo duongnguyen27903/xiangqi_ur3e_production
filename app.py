@@ -743,10 +743,13 @@ def corner_execute(token,ok,publishing):
             corner_test.clear();result={'error':'Tắt gửi trạng thái vào game, đợi tác vụ game kết thúc và lập tuyến mới.'}
         elif not corner_test.can_review(token) or not ok:
             result=corner_test.execute_reviewed(token,False)
-        elif gripper.blocks_arm():
-            result=arm_blocked_result(token)
         else:
-            board_test.clear();result=corner_test.execute_reviewed(token,ok)
+            try:
+                gripper.require_empty_idle_feedback()
+            except Exception as exc:
+                result=empty_tool_result(token,exc)
+            else:
+                board_test.clear();result=corner_test.execute_reviewed(token,ok)
         retained=token if corner_test.can_review(token) else None
         return corner_summary(result),result,False,retained,gr.update(interactive=bool(retained)),gr.update(visible=bool(result.get('reached')))
 
@@ -856,16 +859,8 @@ def grid_cycle(cell,dest,z,speed,joint_speed,publishing):
         return grid_plan_output(result)
 
 
-def arm_access_status():
-    # Pure session-state inspection: no RTDE/Modbus commands.
-    with work_lock:
-        if gripper.blocks_arm():
-            return "**Cánh tay đang bị khóa bởi phiên tay gắp thật.** Kiểm tra tay gắp rỗng, đứng yên, rồi ngắt phiên ở tab 04 · Tay gắp hoặc ngay bên dưới tab Robot."
-        return "**Quyền điều khiển cánh tay: không bị phiên tay gắp khóa.** Vẫn cần tuyến hợp lệ và xác nhận trước khi chạy."
-
-
-def arm_blocked_result(token):
-    return {'stage':'gripper_interlock','error':'Phiên tay gắp thật đang khóa cánh tay. Kiểm tra tay gắp rỗng, đứng yên rồi trả quyền điều khiển. Tuyến vẫn được giữ nếu chưa có thay đổi.', 'plan_id':token,'reached':False,'motion_command_attempted':False,'motion_accepted':False}
+def empty_tool_result(token,exc):
+    return {'stage':'empty_tool_feedback','error':str(exc),'plan_id':token,'reached':False,'motion_command_attempted':False,'motion_accepted':False}
 
 
 @reject_busy_command
@@ -875,10 +870,13 @@ def grid_execute(token,ok,publishing):
             board_test.clear(); result={'error':'Tắt gửi trạng thái vào game, đợi tác vụ game kết thúc và lập tuyến mới.','reached':False,'motion_command_attempted':False}
         elif not board_test.can_review(token) or not ok:
             result=board_test.execute_reviewed(token,False)
-        elif gripper.blocks_arm():
-            result=arm_blocked_result(token)
         else:
-            corner_test.clear();result=board_test.execute_reviewed(token,ok)
+            try:
+                gripper.require_empty_idle_feedback()
+            except Exception as exc:
+                result=empty_tool_result(token,exc)
+            else:
+                corner_test.clear();result=board_test.execute_reviewed(token,ok)
         retained=token if board_test.can_review(token) else None
         return grid_summary(result),result,False,gr.update(visible=bool(result.get('reached')) and result.get('cell')!='HOME' and not result.get('destination')),retained,gr.update(interactive=bool(retained))
 
@@ -1010,7 +1008,7 @@ def grip_action(action,*args):
             if 'grasp_evidence' in info:note+=' | '+info['grasp_evidence']['classification']
             return note,status.get('position_mm'),status.get('object_state','--'),info
         except Exception as e:
-            return 'Lỗi: '+str(e)+' | Không tự thử lại lệnh chuyển động. Nếu lệnh đã gửi, không suy ra đã dừng.',None,'--',{'error':str(e),'arm_blocked':gripper.blocks_arm(),'grasp_verified':False}
+            return 'Lỗi: '+str(e)+' | Không tự thử lại lệnh chuyển động. Nếu lệnh đã gửi, không suy ra đã dừng.',None,'--',{'error':str(e),'grasp_verified':False}
 
 
 def initial_gripper_status():
@@ -1024,17 +1022,6 @@ def initial_gripper_status():
 def read_connection_diagnostics():
     report = system_status.collect()
     return report if report is not None else {'busy': True, 'note': 'Thiết bị đang bận; không đọc trạng thái chồng lên tác vụ.'}
-
-
-@reject_busy_command
-def release_arm_access(confirmed_empty):
-    with work_lock:
-        if gripper.config is None and not gripper.blocks_arm():
-            gripper.pause_auto_connect()
-            info=('Đã ngắt kết nối; dừng tự kết nối trong phiên ứng dụng.',None,'--',{'arm_blocked':False})
-        else:
-            info=grip_action('disconnect',confirmed_empty)
-        return (info[0],*info,False,False,False,arm_access_status())
 
 
 def grasp_summary(data):
@@ -1122,7 +1109,10 @@ def preview_precision(cell,z,opening,diameter,use_snapshot,publishing):
     with work_lock:
         board_test.clear();corner_test.clear()
         if publishing or game_bridge.reserved():return "Tắt gửi game và đợi tác vụ game kết thúc trước khi xem trước.",{}
-        if gripper.blocks_arm():return "Ngắt phiên tay gắp độc lập sau khi xác nhận rỗng.",{}
+        try:
+            gripper.require_empty_idle_feedback()
+        except Exception as exc:
+            return str(exc),{'error':str(exc),'motion_command_attempted':False}
         other='E5' if cell!='E5' else 'E4'
         snapshot=inspect_yolo(cell,other)[1] if use_snapshot else None
         data=precision_preview.plan(cell,z,opening,diameter,snapshot)
@@ -1192,8 +1182,6 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                 connection_diagnostics=gr.JSON(label="RTDE / SUSGRIP / calibration / cycle status")
                 gr.Button("Đọc trạng thái chi tiết").click(read_connection_diagnostics,None,connection_diagnostics,api_name=False)
                 gr.Markdown("Chưa có quy trình gắp–đặt thật được xác minh; không mở chức năng thực thi.")
-            arm_access=gr.Markdown(arm_access_status(),elem_id="arm-access-status")
-            demo.load(arm_access_status,None,arm_access)
             with gr.Accordion("Robot · RTDE (Z, tốc độ · chỉ đọc)",open=False,elem_id="robot-telemetry"):
                 live_enabled=gr.Checkbox(value=False,label="Theo dõi Z và tốc độ thực qua RTDE (chỉ đọc)")
                 with gr.Row():
@@ -1319,10 +1307,6 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         gok=gr.Checkbox(value=False,label="Đã kiểm tra tuyến, khoảng hở toàn thân/tay gắp rỗng, TCP/payload, vùng bảo vệ; có giám sát tại chỗ")
                         gexecute=gr.Button("Chạy tuyến (robot thật)",variant="primary",interactive=False)
                         gr.Markdown("Nút chạy sáng khi đã có tuyến hợp lệ. Nếu chưa xác nhận, chương trình chỉ báo lý do, không gửi lệnh và không xóa tuyến.")
-                        with gr.Accordion("Trả quyền cánh tay sau khi thử tay gắp",open=False):
-                            release_empty=gr.Checkbox(value=False,label="Tay gắp thật rỗng, đứng yên, đã kiểm tra trực tiếp")
-                            release_arm=gr.Button("Ngắt phiên COM / trả quyền cánh tay")
-                            release_note=gr.Markdown("Chỉ cần dùng nếu phiên tay gắp thật đang khóa cánh tay.")
                         gv=gr.Button("Xác nhận TCP đúng trên giao điểm",visible=False)
                         with gr.Accordion("Chi tiết kỹ thuật / JSON / tiến độ 90 điểm",open=False):
                             gr.Markdown("Tốc độ >0,1 m/s hoặc >0,15 rad/s chỉ xem trước. Max tham chiếu 3 m/s và 3,14 rad/s chưa được kiểm chứng. Không tự phục hồi khi lỗi.")
@@ -1348,7 +1332,7 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                 with gr.Tab('04 · Tay gắp',id="gripper"):
                     gr.Markdown("## 04 · Tay gắp SUSGRIP-2F")
                     with gr.Accordion("Điều khiển SUSGRIP-2F",open=True):
-                        gr.Markdown("Thử độc lập khi cánh tay đứng yên. Kết nối chỉ đọc, không tự đóng/mở. Tự thử kết nối ban đầu mỗi 3 giây khi rảnh; nút Ngắt phiên dừng tự kết nối. Bấm Đọc trạng thái để cập nhật tab này. Tắt AUC/GUI driver cũ để giải phóng COM. Trong phiên tay gắp thật, nút chạy cánh tay bị chặn ở backend; ngắt phiên khi tay gắp rỗng, đứng yên. Dừng vật lý phải sẵn sàng; ngắt COM không phải lệnh dừng.")
+                        gr.Markdown("Thử độc lập khi cánh tay đứng yên. Kết nối chỉ đọc, không tự đóng/mở. Tự thử kết nối ban đầu mỗi 3 giây khi rảnh; nút Ngắt phiên dừng tự kết nối. Bấm Đọc trạng thái để cập nhật tab này. Tắt AUC/GUI driver cũ để giải phóng COM. Không cần ngắt COM để chạy tuyến tay gắp rỗng; kiểm tra phản hồi tay gắp và xác nhận tuyến trước khi thực hiện. Dừng vật lý phải sẵn sàng; ngắt COM không phải lệnh dừng.")
                         with gr.Row():
                             grip_mode=gr.Dropdown(choices=[('Robot thật','hardware'),('Mô phỏng','simulation')],value='hardware',label='Chế độ')
                             grip_port=gr.Textbox(value=gripper_settings['port'],label='Cổng COM')
@@ -1382,15 +1366,14 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                             gr.Markdown('Không đánh dấu = giữ nguyên tham số đang có trên thiết bị. Không tự ghi offset, mode hoặc cấu hình bảo vệ.')
                             grip_json=gr.JSON(label='Dữ liệu driver / lỗi')
                         grip_outputs=[grip_note,grip_position,grip_obj,grip_json]
-                        demo.load(initial_gripper_status,None,grip_outputs).then(arm_access_status,None,arm_access)
+                        demo.load(initial_gripper_status,None,grip_outputs)
                         for component in (grip_mode,grip_port,grip_id,grip_baud):
                             component.change(lambda: (False,False),None,[grip_ok,grip_empty])
-                        grip_connect.click(lambda *a:grip_action('connect',*a),[grip_mode,grip_port,grip_id,grip_baud],grip_outputs,queue=False).success(arm_access_status,None,arm_access)
-                        grip_read.click(lambda:grip_action('read'),None,grip_outputs,queue=False).success(arm_access_status,None,arm_access)
-                        grip_disconnect.click(lambda x:grip_action('disconnect',x),grip_empty,grip_outputs,queue=False).success(arm_access_status,None,arm_access).then(lambda:False,None,grip_empty)
-                        release_arm.click(release_arm_access,release_empty,[release_note,*grip_outputs,release_empty,grip_empty,grip_ok,arm_access],queue=False)
+                        grip_connect.click(lambda *a:grip_action('connect',*a),[grip_mode,grip_port,grip_id,grip_baud],grip_outputs,queue=False)
+                        grip_read.click(lambda:grip_action('read'),None,grip_outputs,queue=False)
+                        grip_disconnect.click(lambda x:grip_action('disconnect',x),grip_empty,grip_outputs,queue=False).success(lambda:False,None,grip_empty)
                         for btn,target in [(grip_open_btn,grip_open),(grip_close_btn,grip_close),(grip_go,grip_target)]:
-                            btn.click(lambda *a:grip_action('move',*a),[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,publish_game,grip_mode,grip_port,grip_id,grip_baud],grip_outputs,queue=False).success(arm_access_status,None,arm_access).then(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
+                            btn.click(lambda *a:grip_action('move',*a),[target,grip_ok,grip_os,grip_speed,grip_of,grip_force,publish_game,grip_mode,grip_port,grip_id,grip_baud],grip_outputs,queue=False).success(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
                 with gr.Tab("05 · Gắp đặt",id="pick"):
                     gr.Markdown("## 05 · Gắp đặt")
                     with gr.Accordion("0. Chẩn đoán Z thấp (không di chuyển)",open=False):

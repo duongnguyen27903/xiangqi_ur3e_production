@@ -122,7 +122,7 @@ class PickPlaceService:
         """Plan arbitrary source/destination once, under the device ownership lock.
 
         The candidate is server-local, single-use and never an execution permit.
-        Native planner's existing gripper-disconnected guard remains in force.
+        Native planning checks empty-tool feedback without requiring COM disconnect.
         """
         with try_work(self.work_lock), self.pp.grip.lock:
             self._prepared = None
@@ -132,8 +132,6 @@ class PickPlaceService:
             taught = self.pp.load()  # no historical-profile promotion
             pick, place = self.pp.targets(reg, taught, src, dst)
             require_tcp_height(pick); require_tcp_height(place)
-            if self.pp.grip.blocks_arm():
-                raise RuntimeError('Existing planning guard: disconnect verified empty gripper before native planning')
             snapshot, occupancy = self._fresh_scene(src, dst, reg['registration_id'])
             candidate, report = self.pp.plan_candidate(src, dst, True, snapshot)
             if (self.pp.context()[1]!=key or digest(self.pp.load())!=digest(taught)

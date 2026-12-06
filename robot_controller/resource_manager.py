@@ -22,10 +22,6 @@ class GripperState:
     uncertain: bool = False
     command_pending: bool = False
 
-    @property
-    def blocks_arm(self):
-        return self.uncertain or (self.config is not None and self.config[0] == 'hardware')
-
 
 class ResourceManager:
     """One shared I/O lock and one gripper connection record; no game state."""
@@ -37,7 +33,7 @@ class ResourceManager:
 
     def bind_gripper(self):
         # Prevent duplicate drivers for the same connection record, not caller authorization.
-        with self.work_lock, self._state_lock:
+        with self._state_lock:
             if self._gripper_registered:
                 raise RuntimeError('Gripper driver already registered')
             self._gripper_registered = True
@@ -47,20 +43,20 @@ class ResourceManager:
             return self._gripper_state
 
     def connected(self, config):
-        with self.work_lock, self._state_lock:
+        with self._state_lock:
             if self._gripper_state.config is not None:
                 raise RuntimeError('Gripper session already connected')
             self._gripper_state = replace(self._gripper_state, config=tuple(config))
 
     def command_started(self):
-        with self.work_lock, self._state_lock:
+        with self._state_lock:
             state = self._gripper_state
             if state.config is None or state.config[0] != 'hardware' or state.uncertain:
                 raise RuntimeError('No verified hardware session available for a new command')
             self._gripper_state = replace(state, uncertain=True, command_pending=True)
 
     def command_acknowledged(self):
-        with self.work_lock, self._state_lock:
+        with self._state_lock:
             state = self._gripper_state
             if not state.command_pending:
                 raise RuntimeError('No pending hardware command to acknowledge')
@@ -68,11 +64,11 @@ class ResourceManager:
 
     def mark_uncertain(self):
         """A failed hardware operation is not evidence of a safe release."""
-        with self.work_lock, self._state_lock:
+        with self._state_lock:
             self._gripper_state = replace(self._gripper_state, uncertain=True, command_pending=False)
 
     def disconnected(self, *, verified):
-        with self.work_lock, self._state_lock:
+        with self._state_lock:
             # Only the existing verified disconnect path clears uncertainty.
             state = self._gripper_state
             hardware = state.config is not None and state.config[0] == 'hardware'
