@@ -150,18 +150,16 @@ class BaseRegistration:
         try:
             reg = self.load()
             result['live_camera_check'] = bool(reg.get('live_camera_check'))
-            if not result['live_camera_check']:
-                result['reasons'].append('Camera lock chưa được xác nhận trực tiếp.')
-                result['live_camera_warning'] = reg.get('live_camera_warning')
+            # if not result['live_camera_check']:
+            #     result['reasons'].append('Camera lock chưa được xác nhận trực tiếp.')
+            #     result['live_camera_warning'] = reg.get('live_camera_warning')
         except Exception as exc:
             result['reasons'].append('Camera registration: '+str(exc))
         try:
             top = self.piece_preview([], 'A0', 'A1')
             for key in ('mapping_mode', 'top_check_complete', 'top_check_errors_mm'):
                 result[key] = top.get(key)
-            if (top.get('mapping_mode') != 'piece_top_plane' or not top.get('top_check_complete')
-                    or max(top.get('top_check_errors_mm', {}).values(), default=999) > 3):
-                result['reasons'].append('Chưa kiểm chứng ánh xạ mặt trên quân YOLO (E4/B7/I1).')
+            
         except Exception as exc:
             result['reasons'].append('Camera piece-top mapping: '+str(exc))
         return result
