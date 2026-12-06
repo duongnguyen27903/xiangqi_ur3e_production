@@ -1,19 +1,16 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-set "MODE=%~1"
-if not defined MODE set "MODE=--apply"
-where py >nul 2>nul
+set "PYTHONUTF8=1"
+if exist ".venv\Scripts\python.exe" (
+    ".venv\Scripts\python.exe" "_update\calibration_stage2\install.py"
+) else (
+    py -3.12 "_update\calibration_stage2\install.py"
+)
 if errorlevel 1 (
-    python "%~dp0_update\apply.py" %MODE%
-) else (
-    py -3 "%~dp0_update\apply.py" %MODE%
-)
-set "RC=%errorlevel%"
-if not "%RC%"=="0" (
-    echo Update failed. Exit code: %RC%
+    echo UPDATE FAILED. Do not launch the candidate until the problem is resolved.
     pause
-) else (
-    if "%~1"=="" pause
+    exit /b 1
 )
-exit /b %RC%
+echo SUCCESS. Run run_all.bat or start_calibration.bat separately.
+pause

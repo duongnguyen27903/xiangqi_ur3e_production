@@ -14,8 +14,8 @@ def main():
     args = parser.parse_args()
     from project_config import camera_config, camera_intrinsics
     from calibration_identity import camera_profile_id
-    from vision.fixed_camera import FixedCamera
-    from vision.base_registration import BaseRegistration
+    from tools.calibration.camera import CalibrationCamera as FixedCamera
+    from tools.calibration.registration import CalibrationRegistration as BaseRegistration
     from calibration_store import read_mapping
     root = Path(__file__).resolve().parents[2]
     cfg = camera_config(root)
