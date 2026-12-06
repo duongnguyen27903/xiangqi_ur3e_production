@@ -1,11 +1,10 @@
 @echo off
+setlocal
 cd /d "%~dp0"
-set "ACTION=%~1"
-if "%ACTION%"=="" set "ACTION=--check"
-where py >nul 2>&1
-if errorlevel 1 (
-  python _update\install_monitor_cleanup.py %ACTION%
-) else (
-  py -3 _update\install_monitor_cleanup.py %ACTION%
-)
+set "mode=%~1"
+if "%mode%"=="" set "mode=check"
+if "%mode%"=="--check" set "mode=check"
+if "%mode%"=="--apply" set "mode=apply"
+if "%mode%"=="--rollback" set "mode=rollback"
+py -3 _update\update.py %mode%
 exit /b %errorlevel%

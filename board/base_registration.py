@@ -62,7 +62,13 @@ class BaseRegistration:
         if not self.binding.is_file():
             raise ValueError('Thiếu binding hiệu chuẩn. Chạy công cụ hiệu chuẩn riêng.')
         binding = read_mapping(self.binding)
-        if binding.get('image_lock') != identity or binding.get('dataset_sha256') != fingerprint(self.dataset()):
+        # A new camera lock session is not a new physical calibration.
+        # Compare the actual saved geometry and preprocessing, not the UUID.
+        saved = binding.get('image_lock')
+        fields = ('corners', 'image_wh', 'corner_source', 'profile_id')
+        if (not isinstance(saved, dict) or any(k not in saved or k not in identity for k in fields)
+                or any(saved[k] != identity[k] for k in fields)
+                or binding.get('dataset_sha256') != fingerprint(self.dataset())):
             raise ValueError('Khóa ảnh hoặc dữ liệu pose đã đổi: cần xác nhận lại gốc Base.')
         if not self.json_path.is_file():
             raise ValueError('Thiếu bảng chuẩn 90 ô. Chạy tools.calibration.board_reference --export --runtime-stopped khi dừng runtime.')

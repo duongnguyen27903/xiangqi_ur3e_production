@@ -43,7 +43,8 @@ def survey_for(root, identity, expected, ip, cells):
         if not path.exists():continue
         try:
             data=json.loads(path.read_text(encoding='utf-8'))
-            nodes=load_candidates(data,identity)
+            # A seed cache is matched by actual TCP, robot and every board pose below.
+            nodes=load_candidates(data)
             if data.get('robot_ip')!=ip or not np.allclose(data['expected_tcp_offset_m_rad'],expected,atol=1e-6,rtol=0):
                 raise ValueError('Robot IP or TCP mismatch')
             for row in data['rows']:
