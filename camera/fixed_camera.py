@@ -31,6 +31,40 @@ def matrix(corners, shape):
     if not np.isfinite(m).all() or abs(np.linalg.det(m))<1e-12: raise ValueError('Degenerate transform')
     return m
 
+def corner_alignment(points, reference, limit_px):
+    """Compare canonical order and a 180-degree label swap only.
+
+    The saved physical orientation remains authoritative; no reflection/axis
+    swap and no geometry, saved coordinates or raw ONNX output are changed.
+    A 180-degree physical rotation of a symmetric board is not distinguishable
+    from relabeling using four corners alone: fixed installation is required.
+    """
+    p, ref = np.asarray(points, float), np.asarray(reference, float)
+    if p.shape != (4, 2) or ref.shape != (4, 2) or not np.isfinite(p).all() or not np.isfinite(ref).all():
+        raise ValueError('Expected four finite corners and reference')
+    limit = float(limit_px)
+    if not np.isfinite(limit) or limit <= 0:
+        raise ValueError('Invalid corner drift limit')
+    orders = [('identity', (0, 1, 2, 3)), ('rot180', (3, 2, 1, 0))]
+    candidates = []
+    for name, order in orders:
+        errors = np.linalg.norm(p[list(order)] - ref, axis=1)
+        candidates.append((float(np.max(errors)), name, order, errors))
+    candidates.sort(key=lambda v: v[0])
+    best, other = candidates
+    maximum, name, order, errors = best
+    # Accept only one correspondence inside the original geometric tolerance.
+    ambiguous = other[0] <= limit or np.isclose(maximum, other[0], rtol=0, atol=1e-6)
+    status = ('AMBIGUOUS_ORIENTATION' if ambiguous else
+              'PHYSICAL_DRIFT' if maximum > limit else
+              'ORIENTATION_CORRECTED' if name == 'rot180' else 'MATCHED')
+    return {'status': status, 'order': name, 'permutation': list(order),
+            'drift_px': dict(zip(CORNERS, errors.tolist())),
+            'raw_drift_px': dict(zip(CORNERS, np.linalg.norm(p-ref,axis=1).tolist())),
+            'max_px': maximum, 'alternative_max_px': other[0],
+            'accepted': status in ('MATCHED','ORIENTATION_CORRECTED')}
+
+
 def transform(m, points):
     p = np.asarray(points, dtype=np.float64).reshape(-1,2)
     q = np.c_[p,np.ones(len(p))] @ np.asarray(m).T
@@ -118,6 +152,8 @@ class FixedCamera:
         _,frame,p,_=self.require_fresh(); h,w=frame.shape[:2]
         if self.data['corners'] is None: raise ValueError('Lock board corners first')
         if list(self.data['image_wh'])!=[w,h]: raise ValueError('Camera resolution changed; re-lock/recalibrate')
-        if np.max(np.linalg.norm(p-np.asarray(self.data['corners']),axis=1))>self.drift_px:
-            raise ValueError('Camera/board drift; calibration blocked')
-        return self.saved_lock()
+        saved = self.saved_lock()
+        comparison = corner_alignment(p, self.data['corners'], self.drift_px)
+        if not comparison['accepted']:
+            raise ValueError(f"Camera/board drift; calibration blocked ({comparison['status']}, aligned max {comparison['max_px']:.1f}px)")
+        return saved

@@ -3,6 +3,10 @@
 min_corner_score: 0.10
 max_corner_drift_px: 50
 stable_frames: 1
+# Explicit calibration sample only; does not change the runtime drift limit.
+# Provisional jitter/window: verify on native D435i at the workcell.
+lock_stable_frames: 3
+lock_jitter_px: 25
 # Single native RealSense D435i RGB stream for runtime Workbench.
 # Keep the measured image size; do not resize to disguise calibration mismatch.
 realsense:

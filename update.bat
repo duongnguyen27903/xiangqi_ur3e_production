@@ -7,8 +7,8 @@ if "%mode%"=="--check" set "mode=check"
 if "%mode%"=="--apply" set "mode=apply"
 if "%mode%"=="--rollback" set "mode=rollback"
 if exist ".venv\Scripts\python.exe" (
-  ".venv\Scripts\python.exe" _update\independent_runtime.py %mode%
+  ".venv\Scripts\python.exe" _update\corner_lock.py %mode%
 ) else (
-  py -3 _update\independent_runtime.py %mode%
+  py -3 _update\corner_lock.py %mode%
 )
 exit /b %errorlevel%

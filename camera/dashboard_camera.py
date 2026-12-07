@@ -1,6 +1,8 @@
 """Read-only dashboard display for the existing one-camera session."""
 import time
 import numpy as np
+import cv2
+from camera.fixed_camera import CORNERS, corner_alignment, matrix
 from vision.a0_focus import highlight_a0, locked_diagram
 
 
@@ -42,9 +44,25 @@ def locked_camera_view(fixed):
         return locked_diagram(corners, (w,h)), label + f'SƠ ĐỒ LƯU, không phải ảnh camera. {exc}'
     img = np.array(frame, copy=True)
     highlight_a0(img,corners)
+    # When possible, compare both sets on the EXACT same recognized frame.
+    # Draw saved labels/rings and current ONNX crosses independently.
     try:
+        _,observed,points,_ = fixed.require_fresh()
+        if observed.shape[:2] != (h,w):
+            raise ValueError('Kích thước mẫu ONNX khác ảnh khóa')
+        img=np.array(observed,copy=True)
+        highlight_a0(img,corners)
+        matrix(points,img.shape)
+        comparison=corner_alignment(points,corners,fixed.drift_px)
+        for cell,uv in zip(CORNERS, np.asarray(points)[comparison['permutation']]):
+            u,v=map(int,np.round(uv))
+            cv2.drawMarker(img,(u,v),(40,230,90),cv2.MARKER_CROSS,22,2)
+        raw = comparison['raw_drift_px']
+        aligned = comparison['drift_px']
+        detail=(comparison['status']+' | raw: '+', '.join(f'{k}={v:.1f}' for k,v in raw.items())+
+                ' px | aligned: '+', '.join(f'{k}={v:.1f}' for k,v in aligned.items())+' px')
         fixed.locked()
-        detail = 'kiểm tra khóa đạt tại thời điểm chụp.'
-    except ValueError:
-        detail = 'khóa chưa đạt kiểm tra hiện tại; chỉ đối chiếu vị trí đã lưu, không dùng để hiệu chuẩn mới.'
-    return img, label + 'SNAPSHOT CAMERA (không tự cập nhật); ' + detail
+        detail += ' | khóa đạt tại thời điểm chụp.'
+    except ValueError as exc:
+        detail = locals().get('detail','')+' | Chưa đạt kiểm tra khóa: '+str(exc)
+    return img, label+'Ảnh đối chiếu (vòng tròn: khóa; dấu + xanh: ONNX trực tiếp). '+detail
