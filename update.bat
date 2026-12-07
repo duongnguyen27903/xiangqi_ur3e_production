@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 chcp 65001 >nul
-echo STAGE2 - base 33ccc46b4421
+echo STAGE3 - base 9ed3f749a095
 set "MODE=--apply"
 if /i "%~1"=="--rollback" set "MODE=--rollback"
 if /i "%~1"=="--check" set "MODE=--check"

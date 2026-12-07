@@ -5,5 +5,32 @@
   "observed_release_mm": 39,
   "speed_mm_s": 120,
   "force_percent": 30,
-  "status": "experimental_defaults_only_not_calibration"
+  "status": "experimental_defaults_only_not_calibration",
+  "game_cycle": {
+    "parameters": {
+      "open_mm": 40,
+      "close_mm": 33,
+      "hold_mm": 36,
+      "release_mm": 39
+    },
+    "device_sample": {
+      "connection": [
+        "hardware",
+        "COM3",
+        2,
+        115200
+      ],
+      "firmware": [
+        2,
+        4,
+        6,
+        2026,
+        5
+      ],
+      "offset_mm": 0,
+      "speed_mm_s": 120,
+      "force_percent": 30
+    },
+    "source": "calibration_v7/pick_place/taught.json, 2026-12-04 E4 measured sample; not route approval"
+  }
 }

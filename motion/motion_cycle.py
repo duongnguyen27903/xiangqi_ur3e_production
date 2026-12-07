@@ -26,7 +26,7 @@ HOME_DEG = list(DEFAULT_HOME_DEG)  # compatibility alias
 
 
 
-def execute(ctl,rr,legs,log,linear_speed,check_identity=lambda:None,joint_speed=.15,joint_accel=.2,linear_accel=.03,pre_leg=None,post_leg=None,pose_check=None,arrival_check=None):
+def execute(ctl,rr,legs,log,linear_speed,check_identity=lambda:None,joint_speed=.15,joint_accel=.2,linear_accel=.03,pre_leg=None,post_leg=None,pose_check=None,arrival_check=None,on_accepted=None):
     """Each leg waits for feedback; on any fault stop that leg and abort.
     Never send subsequent leg, including Home, after fault.
     """
@@ -58,6 +58,7 @@ def execute(ctl,rr,legs,log,linear_speed,check_identity=lambda:None,joint_speed=
             else: accepted=ctl.moveL(leg.pose.tolist(),speed,acc,True)
             if not accepted: raise RuntimeError('move'+leg.kind+' rejected by controller')
             record['accepted']=True;log['motion_accepted']=True
+            if on_accepted is not None: on_accepted(leg.name)
             settled=0
             while time.monotonic()<deadline:
                 if not ctl.isConnected() or not ctl.isProgramRunning(): raise RuntimeError('Control channel / program stopped')

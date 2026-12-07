@@ -291,12 +291,15 @@ def build(runtime):
 
 
 
-    def preview_fixed_cycle(src, dst):
+    def preview_fixed_cycle(src, dst, op, cl, hold, release):
         try:
             with _try_work(task_lock, ROUTE_CONFLICT):
                 if game_bridge.reserved(): raise RuntimeError('Trận đấu đang giữ quyền điều phối thiết bị; chưa lập tuyến.')
-                report = fixed_cycle.preview(src, dst)
-            return '**Đã lập tuyến native; không gửi lệnh chuyển động.**', report
+                if all(value is None for value in (op,cl,hold,release)):
+                    report = fixed_cycle.preview(src, dst)
+                else:
+                    report = fixed_cycle.prepare(src,dst,params=dict(open_mm=op,close_mm=cl,hold_mm=hold,release_mm=release))
+            return '**Đã chuẩn bị chẩn đoán; không gửi lệnh chuyển động.**', report
         except Exception as exc:
             return '**Lỗi lập tuyến:** '+str(exc), {'error':str(exc),'motion_authorized':False}
 
@@ -508,7 +511,7 @@ def build(runtime):
                         fixed_preview_json=gr.JSON(label="Tuyến native / không phải xác minh vật lý")
                         fixed_status=gr.Markdown("Chưa chạy.")
                         fixed_json=gr.JSON(label="Nhật ký chu trình mới")
-                        fixed_preview.click(preview_fixed_cycle,[fixed_src,fixed_dst],[fixed_preview_status,fixed_preview_json],queue=False,api_name=False)
+                        fixed_preview.click(preview_fixed_cycle,[fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release],[fixed_preview_status,fixed_preview_json],queue=False,api_name=False)
                         fixed_run.click(execute_fixed_cycle,[fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release,fixed_ok],[fixed_status,fixed_json],queue=False,api_name=False)
                         for comp in (fixed_src,fixed_dst,fixed_open,fixed_close,fixed_hold,fixed_release):
                             comp.change(lambda: (False,"Chưa lập tuyến.",{},"Chưa chạy.",{}),None,[fixed_ok,fixed_preview_status,fixed_preview_json,fixed_status,fixed_json],queue=False)

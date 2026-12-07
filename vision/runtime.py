@@ -232,7 +232,11 @@ class VisionRuntime:
             corners, scores = self.onnx.keypoints(frame)
             self.fixed.observe(frame, corners, scores, received_monotonic=item.received_monotonic)
             self.fixed.locked()
+            # Classify the same frame using the saved board order (including 180° alignment).
+            # YOLO provides positions; ONNX provides identities. No device command.
+            _,_,board = self.onnx.classify(frame,np.asarray(self.fixed.data['corners'],dtype=float))
             result = self._read_piece_occupancy(src, dst)
+            result['board'] = board
             if not self.vision_service.valid(item):
                 raise ValueError('Camera observation expired or disconnected')
             return result

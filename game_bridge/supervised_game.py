@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 import websocket
 from game_bridge.game_cycle import decode_move
 
-PROTOCOL = 'game-server-cycle-v3'
+PROTOCOL = 'game-server-cycle-v4'
 # This revision contains no hardware game dispatcher. Explicit capability, not device feedback.
 EXECUTOR_UNAVAILABLE = 'Game Bridge chưa có bộ thực thi gắp đặt nối với chu trình vật lý.'
 
@@ -39,7 +39,7 @@ class FullBoardConsensus:
         return self.n >= self.count
 
 class SupervisedGameBridge:
-    def __init__(self, url, task_lock, *, status_provider):
+    def __init__(self, url, task_lock, *, status_provider, cycle=None):
         parsed = urlparse(url)
         if parsed.scheme != 'ws' or parsed.hostname not in ('127.0.0.1','localhost','::1'):
             raise ValueError('Game hardware bridge requires local WebSocket')
@@ -47,6 +47,8 @@ class SupervisedGameBridge:
         if not callable(status_provider):
             raise TypeError('System status provider required')
         self.status_provider = status_provider
+        self.cycle = cycle
+        self._disarm_requested = None
         self.lock = threading.RLock()
         self.ws = None
         self.state = None
@@ -100,9 +102,51 @@ class SupervisedGameBridge:
                 self._revoke_locked(); return False
 
     def execution_status(self):
-        # This bridge does not yet dispatch physical tasks. One truthful source
-        # for the missing integration; do not mistake device READY for capability.
-        return {'available': False, 'reason': EXECUTOR_UNAVAILABLE}
+        if self.cycle is None:
+            return {'available':False,'reason':EXECUTOR_UNAVAILABLE}
+        return self.cycle.execution_status()
+
+    def _task_worker(self, ws, serial, command, source, destination):
+        task_id,revision=command['taskId'],command['revision']
+        result=None; error=None; owned=False
+        def progress(phase):
+            with self.lock:
+                if self.ws is ws and self.serial==serial and not self.cancel.is_set():
+                    self.send({'type':'ROBOT_STATUS','taskId':task_id,'revision':revision,'phase':phase})
+        try:
+            owned=self.task_lock.acquire(blocking=False)
+            if not owned: raise RuntimeError('Tài nguyên vật lý đang bận; không xếp hàng.')
+            with self.lock:
+                if self.ws is not ws or self.serial!=serial or not self.armed or self.cancel.is_set():
+                    raise RuntimeError('Phiên game đã bị hủy.')
+                confirmed=self.armed
+            progress('COMMAND_ACCEPTED');progress('PLANNING')
+            result=self.cycle.execute_game(source,destination,command=command,confirmed=confirmed,
+                                           cancelled=self.cancel.is_set,progress=progress)
+            if not isinstance(result,dict) or result.get('completed') is not True or result.get('home_reached') is not True:
+                raise RuntimeError(result.get('error','Chu trình chưa hoàn thành.') if isinstance(result,dict) else 'Không nhận được kết quả chu trình.')
+            if self.cancel.is_set(): raise RuntimeError('Nhiệm vụ đã hủy; cần xác minh trạng thái thật.')
+        except BaseException as exc:
+            error=str(exc) or type(exc).__name__
+        finally:
+            if owned: self.task_lock.release()
+            with self.lock:
+                self._active=False
+                if error or self.cancel.is_set():
+                    self._revoke_locked()
+                    error=error or 'Nhiệm vụ đã hủy.'
+                if self.ws is ws and self.serial==serial:
+                    if error:
+                        self.send({'type':'ROBOT_EXECUTION_FAILED','taskId':task_id,'revision':revision,
+                                   'status':'FAILED','reason':error,'message':error})
+                    else:
+                        self.send({'type':'ROBOT_EXECUTION_DONE','taskId':task_id,'revision':revision,
+                                   'status':'SUCCESS','cycleCompleted':result['completed'],'homeReached':result['home_reached']})
+                if self._disarm_requested and not self.armed:
+                    requested_ws,requested_serial=self._disarm_requested
+                    self._disarm_requested=None
+                    if self.ws is requested_ws and self.serial==requested_serial:
+                        self.send({'type':'ROBOT_DISARMED','armed':False,'message':'Quyền game đã hủy; kiểm tra kết quả tác vụ nếu có lỗi.'})
 
     def readiness(self):
         with self.lock:
@@ -125,10 +169,10 @@ class SupervisedGameBridge:
             execution = self.execution_status()
             executor_available = execution['available']
             self.send({**report, 'type':'ROBOT_READY', 'protocol':PROTOCOL, 'armed':self.armed,
-                       'backend':'game server / execution unavailable', 'executor_available':executor_available,
+                       'backend':'fixed_pick_place_cycle', 'executor_available':executor_available,
                        'executor_reason':execution['reason'],
                        'task_ready':bool(executor_available and report.get('ready') is True),
-                       'reasons':list(dict.fromkeys([*(report.get('reasons') or []), execution['reason']])),
+                       'reasons':list(dict.fromkeys([*(report.get('reasons') or []), *([execution['reason']] if execution['reason'] else [])])),
                        'capabilities':dict(report.get('capabilities', {}), pick_place=executor_available)})
 
 
@@ -164,37 +208,51 @@ class SupervisedGameBridge:
                     if self.ws is not ws: return
                     self.state = data
             elif kind == 'ARM_ROBOT_CONTROLLER':
-                # No game dispatcher: reject without polling devices, acquiring a
-                # physical task lock, or pretending to grant session authority.
+                report=self.status_provider()
                 with self.lock:
                     if self.ws is not ws: return
-                    self.send({'type':'ROBOT_ARM_FAILED','message':self.execution_status()['reason']})
+                    status=self.execution_status()
+                    if not status['available'] or self.active or self.task_lock.active or not report or report.get('ready') is not True:
+                        reason=status['reason'] or '; '.join((report or {}).get('reasons') or []) or 'Thiết bị chưa sẵn sàng.'
+                        self.send({'type':'ROBOT_ARM_FAILED','message':reason})
+                        return
+                    self.cancel.clear();self._armed=True
+                    self.send({'type':'ROBOT_ARMED','armed':self.armed,'robot_ip':report.get('robot_ip')})
             elif kind == 'STOP_ROBOT_MOTION':
                 with self.lock:
                     if self.ws is not ws: return
                     self._revoke_locked()
-                    # No live executor on this base; no physical stop is claimed.
+                    # Cancellation reaches the executing cycle; do not claim physical stop here.
             elif kind == 'DISARM_ROBOT_CONTROLLER':
                 with self.lock:
                     if self.ws is not ws: return
                     self._revoke_locked()
-                    if not self.active:
+                    if self.active:
+                        self._disarm_requested=(ws,self.serial)
+                    else:
                         self.send({'type':'ROBOT_DISARMED','armed':False,'message':'Không có chu trình đang chạy; quyền game đã hủy.'})
             elif kind == 'ROBOT_EXECUTE_MOVE':
                 with self.lock:
                     if self.ws is not ws: return
-                    # Check the logical handoff before reporting its actual admission result.
-                    reason, message = 'EXECUTOR_UNAVAILABLE', self.execution_status()['reason']
                     try:
-                        state = self.state if isinstance(self.state, dict) else {}
-                        decode_move(data, state.get('board'), state.get('revision'))
-                        if data.get('beforeBoard') != state.get('board'):
+                        state=self.state if isinstance(self.state,dict) else {}
+                        src,dst=decode_move(data,state.get('board'),state.get('revision'))
+                        if data.get('beforeBoard')!=state.get('board'):
                             raise ValueError('Before-board mismatch')
-                    except (TypeError, ValueError) as exc:
-                        reason, message = 'INVALID_GAME_TASK', str(exc)
-                    self.send({'type':'ROBOT_EXECUTION_FAILED','taskId':data.get('taskId'),
-                               'revision':data.get('revision'),'status':'FAILED',
-                               'reason':reason,'message':message+' Không phát lệnh thiết bị.'})
+                        status=self.execution_status()
+                        if not status['available']: raise RuntimeError(status['reason'])
+                        if not self.armed or self.active or self.cancel.is_set():
+                            raise RuntimeError('Phiên chưa ARM hoặc còn tác vụ chưa kết thúc.')
+                    except (TypeError,ValueError,RuntimeError) as exc:
+                        self.send({'type':'ROBOT_EXECUTION_FAILED','taskId':data.get('taskId'),
+                                   'revision':data.get('revision'),'status':'FAILED','reason':str(exc) or type(exc).__name__,'message':str(exc) or type(exc).__name__})
+                        return
+                    self._active=True
+                    try:
+                        threading.Thread(target=self._task_worker,args=(ws,self.serial,deepcopy(data),src,dst),
+                                         name='game-pick-place',daemon=True).start()
+                    except BaseException:
+                        self._active=False;self._revoke_locked();raise
         except Exception as exc:
             with self.lock:
                 if self.ws is ws:

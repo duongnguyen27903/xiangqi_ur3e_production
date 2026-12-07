@@ -77,7 +77,7 @@ class Runtime:
         self.publisher = WebSocketPublisher(url, self.raw, self.task_lock)
         self.publication = BoardPublication(self.raw, self.onnx_worker, self.publisher, self.task_lock, stable_frames)
         self.system_status = SystemStatus(self.robot_driver.connection_status, self.gripper.connection_status, self.read_admission_status, vision_status=self.vision_health)
-        self.game_bridge = SupervisedGameBridge(url, self.task_lock, status_provider=self.system_status.collect)
+        self.game_bridge = SupervisedGameBridge(url, self.task_lock, status_provider=self.system_status.collect, cycle=self.fixed_cycle)
         self._started = False
         self._closed = False
         self._startup_thread = None

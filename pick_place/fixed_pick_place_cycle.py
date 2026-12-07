@@ -55,6 +55,7 @@ class FixedPickPlaceCycle:
     def __init__(self, registration, arm, gripper, snapshot_provider, *, physical_assessor=None):
         self.registration, self.arm, self.gripper = registration, arm, gripper
         self.snapshot_provider = snapshot_provider
+        self.physical_assessor = physical_assessor
         
         self._operation = Lock()
         self.directory = registration.root / 'calibration_v7/fixed_cycle'
@@ -82,9 +83,105 @@ class FixedPickPlaceCycle:
         cfg = self.arm.direct_config_status()
         return reg, cells, pick, place, home_q(root), cfg, self.registration.board_settings(), planning_settings(root)
 
-    def _scene(self, src, dst, after=None):
-        # Retired hardcoded scene is not hardware evidence. No alternate estimate.
-        raise RuntimeError('Chu trình Z 5,75 chưa tích hợp dữ liệu bàn thật và đánh giá tuyến mang quân; không phát lệnh thiết bị.')
+    def _scene(self, src, dst, after=None, *, expected_board=None):
+        """One physical observation: ONNX identities, YOLO positions, same RGB frame.
+
+        No motion authority. Never use the logical board as measured occupancy.
+        """
+        if src not in CELLS or dst not in CELLS or src == dst:
+            raise ValueError('Nguồn và đích phải là hai ô khác nhau.')
+        result = self.snapshot_provider(src, dst, after=after)
+        if not isinstance(result, dict):
+            raise ValueError('Thiếu kết quả quan sát bàn thật.')
+        if result.get('error') or result.get('mapping_blocked'):
+            raise ValueError(str(result.get('error') or result.get('mapping_blocked')))
+        stamp = float(result['captured_monotonic'])
+        if not math.isfinite(stamp) or not 0 <= time.monotonic()-stamp <= 5.0 or (after is not None and stamp <= after):
+            raise ValueError('Ảnh bàn cờ đã cũ hoặc không thuộc thời điểm yêu cầu.')
+        board = result['board']
+        valid_codes = {f'{side}_{piece}' for side in 'rb' for piece in 'kanbrcp'}
+        if not isinstance(board,list) or len(board)!=10 or any(not isinstance(row,list) or len(row)!=9 for row in board):
+            raise ValueError('ONNX chưa trả đủ 90 ô.')
+        logical = {}
+        for r,row in enumerate(board):
+            for c,piece in enumerate(row):
+                if piece is not None:
+                    if not isinstance(piece,str) or piece not in valid_codes:
+                        raise ValueError('ONNX còn ô chưa xác định.')
+                    logical[f'{chr(65+r)}{c}']=piece
+        if expected_board is not None and board != expected_board:
+            raise ValueError('Bàn quan sát không khớp trạng thái nhiệm vụ game.')
+        if result.get('unassigned'):
+            raise ValueError('Có quân YOLO chưa ánh xạ được vào bàn.')
+        rows = {}
+        for item in result['candidates']:
+            cell = item['cell']
+            if cell not in CELLS or cell in rows or item.get('ambiguous'):
+                raise ValueError('Tâm quân YOLO chưa xác định duy nhất: '+str(cell))
+            xyz = np.asarray(item['reference_xyz_mm'],dtype=float)
+            if xyz.shape != (3,) or not np.isfinite(xyz).all():
+                raise ValueError('Tọa độ tâm quân không hợp lệ.')
+            if cell not in logical:
+                raise ValueError('YOLO phát hiện quân ở ô ONNX báo rỗng: '+cell)
+            # ONNX owns identity; YOLO owns position. The mapped XY is an estimate,
+            # not a measured grasp point or a validated 3-D pose.
+            rows[cell]=(logical[cell],xyz[:2].tolist())
+        if set(rows)!=set(logical):
+            raise ValueError('ONNX và YOLO chưa thống nhất vị trí quân.')
+        if src not in rows or dst in rows:
+            raise ValueError('Nguồn chưa có quân hoặc đích không rỗng.')
+        return rows,stamp
+
+    def execution_status(self):
+        # Availability means an actual independent assessment callable is bound;
+        # it is NOT permission for any particular route. None is the shipped base.
+        available = callable(self.physical_assessor)
+        return {'available': available, 'reason': None if available else
+                'Chưa có bộ xác minh vật lý tuyến mang quân và quét ngón kẹp.'}
+
+    def execute_game(self, src, dst, *, command, confirmed, cancelled, progress):
+        """Game caller passes only the task; measured grip settings belong here."""
+        data=json.loads((self.registration.root/'config/grasp_profile_defaults.json').read_text(encoding='utf-8'))['game_cycle']
+        return self.execute(src,dst,confirmed=confirmed,params=data['parameters'],cancelled=cancelled,
+                            expected_board=command['beforeBoard'],expected_after=command['expectedBoard'],
+                            device_sample=data['device_sample'],progress=progress)
+
+    def _geometry_diagnostics(self, plan, rows, params):
+        """Reuse the existing phase model and operator-measured piece dimensions."""
+        from board.piece_spec import PIECE_DIAMETER_MM, PIECE_HEIGHT_MM
+        from path_plan.precision_model import Piece
+        from path_plan.phase_geometry import diagnose_phase
+        src,dst=plan['source'],plan['destination']
+        pieces=[Piece(cell,tuple(float(v)/1000 for v in item[1]),PIECE_DIAMETER_MM/2000,PIECE_HEIGHT_MM/1000)
+                for cell,item in rows.items()]
+        held=next(p for p in pieces if p.cell==src)
+        legs={leg['name']:leg for leg in plan['legs']}
+        pick=legs['lower_pick']['target_m_rad']; place=legs['lower_place']['target_m_rad']
+        return {leg['name']:diagnose_phase(leg,work_z_mm=plan['work_z_mm'],pieces=pieces,held=held,
+                pick=pick,place=place,src=src,dst=dst,open_mm=params['open_mm'],
+                observed_grasp_mm=params['hold_mm'],observed_release_mm=params['release_mm'],
+                grasp_q=legs['lower_pick']['target_q_rad']) for leg in plan['legs']}
+
+    def prepare(self, src, dst, *, params, expected_board=None):
+        """Full data/native/estimated-geometry preparation; no moveJ/L or gripper write.
+
+        Uses the existing RTDE native planner (opens its normal control session).
+        Never returns an execution permit. No preview is required for a real task.
+        """
+        with self._admit():
+            params=grip_parameters(**params)
+            reference=self.registration.reference_geometry()
+            rows,stamp=self._scene(src,dst,expected_board=expected_board)
+            _,plan=self._plan(src,dst)
+            if plan['board_reference']!=reference:
+                raise RuntimeError('Ánh xạ bàn thay đổi trong lúc chuẩn bị.')
+            geometry=self._geometry_diagnostics(plan,rows,params)
+            # Preserve the original scene and route for diagnostics; no synthetic approval.
+            return {'stage':'prepared_diagnostic','route':plan,'scene':rows,
+                    'captured_monotonic':stamp,'grip_parameters':params,'geometry':geometry,
+                    'motion_authorized':False,'real_collision_validated':False,
+                    'motion_command_attempted':False,'gripper_command_attempted':False,
+                    'execution':self.execution_status()}
 
     def _plan(self, src, dst):
         reg,cells,pick,place,home,cfg,board,settings = self._context(src,dst)
@@ -163,7 +260,7 @@ class FixedPickPlaceCycle:
             ok=(target==params['open_mm'] and code==0 and state=='NONE' and abs(pos-params['open_mm'])<=1 and abs(pos-params['release_mm'])<=1)
         if not ok: raise RuntimeError('Phản hồi giữ/thả không khớp; không phát bước tiếp theo.')
 
-    def execute(self, src, dst, *,confirmed, params, cancelled=lambda:False):
+    def execute(self, src, dst, *,confirmed, params, cancelled=lambda:False, expected_board=None, expected_after=None, device_sample=None, progress=lambda phase:None):
         """A new request does not depend on any previous preview or stored route.
 
         physical_assessor is the integrator's independent assessment interface.
@@ -177,10 +274,16 @@ class FixedPickPlaceCycle:
             def save(): write_mapping(path,log)
             try:
                 if cancelled(): raise RuntimeError('Đã hủy yêu cầu.')
-                # Fail before opening RTDE or reading/writing SUSGRIP on this base.
-                # _scene is unavailable until real observation and physical assessment are integrated.
+                # Acquire the real scene first; without the existing physical assessment provider,
+                # stop before opening RTDE or writing to either device.
                 scene_reference = self.registration.reference_geometry()
-                rows,stamp=self._scene(src,dst)
+                rows,stamp=self._scene(src,dst,expected_board=expected_board)
+                log['observed_scene']=rows
+                log['captured_monotonic']=stamp
+                if not self.execution_status()['available']:
+                    raise RuntimeError(self.execution_status()['reason'])
+                if confirmed is not True:
+                    raise RuntimeError('Phiên làm việc chưa xác nhận quyền sử dụng thiết bị.')
                 
                 
                 params=grip_parameters(**params)
@@ -189,13 +292,23 @@ class FixedPickPlaceCycle:
                 config=self.gripper.config
                 if not config or config[0]!='hardware': raise RuntimeError('Cần SUSGRIP thật.')
                 info,baseline=self._grip_read(config)
+                if device_sample is not None and any(baseline[k]!=v for k,v in device_sample.items()):
+                    raise RuntimeError('Phiên SUSGRIP không khớp thông số mẫu đã đo.')
                 if info['status']['object_code']!=0 or info['status']['object_state']!='NONE': raise RuntimeError('Tay gắp chưa rỗng.')
                 if not all(baseline['limits_mm'][0]<=params[k]<=baseline['limits_mm'][1] for k in params): raise ValueError('Độ mở ngoài giới hạn phiên.')
                 pl,plan=self._plan(src,dst)
                 if plan['board_reference'] != scene_reference: raise RuntimeError('Định danh bàn thay đổi sau quan sát.')
                 
                 context={'route':plan,'scene':rows,'gripper':baseline,'grip_parameters':params}
-                bound=route_checksum(context);
+                context['geometry_diagnostics']=self._geometry_diagnostics(plan,rows,params)
+                bound=route_checksum(context)
+                # Existing T10.19 assessor contract. Diagnostic data never substitutes for it.
+                review=self.physical_assessor(deepcopy(context))
+                if (getattr(review,'route_digest',None)!=bound or
+                        not callable(getattr(review,'check_environment',None)) or
+                        not callable(getattr(review,'verify_feedback',None))):
+                    raise RuntimeError('Không có kết quả xác minh vật lý gắn với tuyến hiện tại.')
+                log['geometry_diagnostics']=context['geometry_diagnostics']
                 
                 log['route_digest']=bound;log['route']=plan;log['grip_parameters']=params
                 ip,tcp=plan['robot_ip'],pose_math.vec(plan['tcp_offset_m_rad']);home=pose_math.vec(plan['home_q_rad'])
@@ -203,16 +316,22 @@ class FixedPickPlaceCycle:
                     if cancelled(): raise RuntimeError('Đã hủy: '+phase)
                     
                     
+                def environment(phase):
+                    guard(phase)
+                    if review.check_environment(phase) is not True:
+                        raise RuntimeError('Điều kiện vật lý không còn phù hợp: '+phase)
                 def verify(phase,held,feedback):
                     self._feedback(feedback,params,held)
+                    if review.verify_feedback(phase,deepcopy(feedback)) is not True:
+                        raise RuntimeError('Phản hồi vật lý không đạt: '+phase)
                     
                 def grip(name,target,held):
-                    guard(name);self._grip_read(config,baseline)
+                    environment(name);self._grip_read(config,baseline)
                     e={'action':name,'device':'GRIPPER','completed':False};log['events'].append(e);log['stage']=name;log['gripper_command_attempted']=True;save()
                     self.gripper.move(target,task_preflight=self.arm.require_stationary,confirmed=confirmed,cancelled=cancelled,expected_config=config)
                     feedback,_=self._grip_read(config,baseline);e['feedback']=feedback;verify(name,held,feedback);e['completed']=True;save()
                 def arm(leg,held):
-                    guard(leg.name);feedback,_=self._grip_read(config,baseline);verify(leg.name,held,feedback)
+                    environment(leg.name);feedback,_=self._grip_read(config,baseline);verify(leg.name,held,feedback)
                     e={'action':leg.name,'device':'ARM','motion_command_attempted':False,'completed':False};log['events'].append(e);log['stage']=leg.name;save()
                     try:
                         with self.arm.receive(ip) as rr:
@@ -223,17 +342,18 @@ class FixedPickPlaceCycle:
                                     if not pose_math.arrived(p,l.start_pose) or np.max(abs(q-l.start_q))>.02: raise RuntimeError('Điểm bắt đầu chặng thấp thay đổi.')
                                     end,_=pl.linear_samples(p,l.pose,q)
                                     if np.max(abs(end-l.q))>.02: raise RuntimeError('Nhánh IK thay đổi.')
-                                p,q=motion.execute(ctl,rr,[leg],e,motion_settings.SPEED,lambda:guard(leg.name),joint_speed=.15,linear_accel=.03,joint_accel=.2,pre_leg=recheck,post_leg=pl.check_end,pose_check=require_tcp_height,arrival_check=cycle_arrived)
+                                p,q=motion.execute(ctl,rr,[leg],e,motion_settings.SPEED,lambda:environment(leg.name),joint_speed=.15,linear_accel=.03,joint_accel=.2,pre_leg=recheck,post_leg=pl.check_end,pose_check=require_tcp_height,arrival_check=cycle_arrived,on_accepted=lambda name:progress('MOTION_STARTED' if name==NAMES[0] else name))
                         feedback,_=self._grip_read(config,baseline);verify(leg.name,held,feedback)
                         if leg.name=='home_J': log['home_reached']=motion.at_home(q,home)
                         e['completed']=True
                     finally:
                         log['motion_command_attempted']|=bool(e['motion_command_attempted']);save()
                 guard('initial')
-                current,new_stamp=self._scene(src,dst)
+                current,new_stamp=self._scene(src,dst,expected_board=expected_board)
                 if not same_board(rows,current) or new_stamp<stamp: raise RuntimeError('Bàn thay đổi sau đánh giá tuyến.')
-                camera=self.registration.camera_status()
-                if camera['reasons']: raise RuntimeError('; '.join(camera['reasons']))
+                if self.registration.reference_geometry()!=scene_reference or robot_config(self.registration.root)!=plan['robot_config'] or list(planning_settings(self.registration.root))!=plan['planning_settings'] or not np.array_equal(home_q(self.registration.root),home):
+                    raise RuntimeError('Cấu hình/tọa độ thay đổi trong lúc chuẩn bị.')
+                environment('initial')
                 with self.arm.receive(ip) as rr:
                     p,q,_=arm_state.state(rr,True);require_tcp_height(p)
                     if not motion.at_home(q,home) or not pose_math.arrived(p,pl.legs[0].start_pose): raise RuntimeError('Robot không còn ở điểm xuất phát đã đánh giá.')
@@ -246,7 +366,7 @@ class FixedPickPlaceCycle:
                 grip('open_place',params['open_mm'],False)
                 for leg in pl.legs[5:]: arm(leg,False)
                 if not log['home_reached']: raise RuntimeError('Chưa về Home.')
-                after=time.monotonic();guard('final');final,_=self._scene(dst,src,after=after)
+                after=time.monotonic();guard('final');final,_=self._scene(dst,src,after=after,expected_board=expected_after)
                 if set(final)!=(set(rows)-{src})|{dst} or final[dst][0]!=rows[src][0] or any(final[c][0]!=rows[c][0] or np.linalg.norm(np.array(final[c][1])-np.array(rows[c][1]))>1.0 for c in rows if c!=src): raise RuntimeError('Bàn sau chu trình không khớp.')
                 log.update(status='complete',stage='complete',completed=True)
             except Exception as exc:

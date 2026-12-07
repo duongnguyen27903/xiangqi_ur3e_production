@@ -8,7 +8,7 @@ const SIDES = new Set([Xiangqi.RED, Xiangqi.BLACK]);
 const DIFFICULTIES = new Set(['easy', 'medium', 'hard']);
 const AI_DEPTH = { easy: 1, medium: 2, hard: 3 };
 // Match-level protocol; no per-move approval at Workbench.
-const HARDWARE_PROTOCOL = 'game-server-cycle-v3';
+const HARDWARE_PROTOCOL = 'game-server-cycle-v4';
 const MAX_CAMERA_AGE = Number(process.env.CAMERA_SNAPSHOT_MAX_AGE_MS || 12000);
 const TASK_TIMEOUT = 15 * 60 * 1000;
 const VERIFY_TIMEOUT = 45000;
@@ -118,8 +118,9 @@ class GameManager {
   }
 
   verifiedTaskBoardMatches(board = this.state.board) {
-    // Retain the existing independent position-evidence requirement until Vision supplies an equivalent contract.
-    return this.hardwareBoardMatches(board) && this.latestVisionYolo === true;
+    // v4: the physical cycle owns same-frame ONNX/YOLO checks before and after motion.
+    // Server owns independent fresh stable logical-board verification after DONE.
+    return this.hardwareBoardMatches(board);
   }
 
   tick() {
@@ -223,7 +224,7 @@ class GameManager {
       throw new Error(`Không thể ARM: snapshot camera đã cũ (${Math.round(cameraAgeMs / 1000)} giây). Chờ snapshot mới.`);
     }
     if (!this.verifiedTaskBoardMatches(this.state.board)) {
-      throw new Error('Không thể ARM: snapshot camera / YOLO chưa khớp bàn cờ trên dashboard. Hãy đồng bộ bàn vật lý trước.');
+      throw new Error('Không thể ARM: snapshot camera chưa khớp bàn cờ trên dashboard. Hãy đồng bộ bàn vật lý trước.');
     }
 
     // Two-stage ARM: the local bridge reserves the device pair, then acknowledges
@@ -260,6 +261,11 @@ class GameManager {
       status: data.status || null
     };
 
+    // The completed physical task is waiting for post-task camera evidence, not a new motion permit.
+    if (this.executionMode === 'hardware' && this.pendingRobotMove?.robotDone && this.state.gameStatus === 'VERIFYING') {
+      this.broadcast({ type: 'ROBOT_READY', ...this.robotHealth });
+      this.emitState(); return;
+    }
     if (!this.robotClientReady && this.executionMode === 'hardware') {
       if (this.robotArmPending) {
         this.robotArmPending = false;
@@ -882,7 +888,7 @@ class GameManager {
 
     if (this.executionMode === 'hardware' && !this.verifiedTaskBoardMatches(this.state.board)) {
       this.state.gameStatus = 'WAITING_FOR_CAMERA';
-      this.state.lastError = 'Cần snapshot đủ 90 ô và YOLO khớp bàn trước khi gửi task.';
+      this.state.lastError = 'Cần snapshot ổn định đủ 90 ô khớp bàn trước khi gửi task.';
       this.emitState(); return;
     }
     this.state.gameStatus = 'ROBOT_THINKING';
