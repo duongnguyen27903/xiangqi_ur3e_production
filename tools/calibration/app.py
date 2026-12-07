@@ -20,12 +20,12 @@ def main():
     import numpy as np
     from dotenv import load_dotenv
     from system.project_config import camera_config, camera_intrinsics, robot_config, home_q, susgrip_connection, DEFAULT_SUSGRIP_CONNECTION
-    from camera.fixed_camera import CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json
+    from camera.fixed_camera import CELLS, FIT, CHECK, CORNERS, grid_pixels, matrix, atomic_json
     from camera.service import VisionService
     from camera.realsense_camera import RealSenseCamera
     from vision.worker import LatestWorker
     from tools.calibration.camera import CalibrationCamera as FixedCamera
-    from vision.recognition.chessboard_detector import ChessboardDetector
+    from vision.runtime import OnnxRecognizer
     from tools.calibration.registration import CalibrationRegistration as BaseRegistration
     from tools.calibration.pendant_preview import MAPPINGS
     from board.project_datum import reference_z_mm
@@ -80,52 +80,57 @@ def main():
         finally:
             lock.release()
 
-    # The tool needs only keypoints, but the existing detector constructor expects both models.
-    detector = ChessboardDetector(pose_model_path=str(ROOT/'onnx/pose/4_v6-0301.onnx'), full_classifier_model_path=str(ROOT/'onnx/layout_recognition/nano_v3-0319.onnx'))
+    # Same independent recognizer API as runtime; model loads in worker.
+    detector = OnnxRecognizer(ROOT,intrinsics)
 
-
-    # Same native RGB source/profile as runtime; a separate session, never concurrent.
+    # Independent acquisition and inference. Only publishing a calibration
+    # sample (not raw recognition) requires the existing task/data exclusion.
     raw_camera = VisionService()
-    fixed.attach_source(raw_camera)
+    fixed.attach_source(raw_camera, stable_count=FIXED_CONFIG.get('lock_stable_frames',3),
+                        jitter_px=FIXED_CONFIG.get('lock_jitter_px',25), camera_profile=FIXED_CONFIG['realsense'])
     native_camera = RealSenseCamera(FIXED_CONFIG['realsense'],raw_camera.observe)
-    generation = None
+
+    def render_sample(frame, corners):
+        overlay = frame.copy()
+        for cell,uv in zip(CELLS,grid_pixels(matrix(corners,frame.shape))):
+            u,v=map(int,np.round(uv))
+            cv2.circle(overlay,(u,v),3,(40,230,90),-1)
+            cv2.putText(overlay,cell,(u+4,v-4),cv2.FONT_HERSHEY_SIMPLEX,.35,(40,230,90),1,cv2.LINE_AA)
+        return highlight_a0(overlay,corners)
 
     def calibration_frame(item):
-        nonlocal generation
-        if not task_lock.acquire(blocking=False):
-            return {'state':'busy','note':'Đang có tác vụ thiết bị; không cập nhật mẫu.'},None
+        if not raw_camera.valid(item):
+            return {'state':'waiting','note':'Ảnh đã cũ'},None
         try:
-            with vision_lock:
-                if not raw_camera.valid(item):
-                    return {'state':'waiting','note':'Ảnh đã cũ'},None
-                if generation != item.generation:
-                    fixed.raw = None
-                    fixed.invalidate()
-                    generation = item.generation
-                frame = item.frame
-                try:
-                    if intrinsics is not None:
-                        h,w=frame.shape[:2]
-                        if intrinsics['image_wh'] != [w,h]: raise ValueError('Intrinsics resolution mismatch')
-                        frame=cv2.undistort(frame,np.asarray(intrinsics['camera_matrix'],float),np.asarray(intrinsics['dist_coeffs'],float))
-                    corners,scores=detector.pred_keypoints(cv2.cvtColor(frame,cv2.COLOR_RGB2BGR))
-                    with raw_camera.current(item) as current:
-                        if not current: raise ValueError('Mất phiên camera hoặc ảnh đã cũ')
-                        fixed.remember_raw(frame,received_monotonic=item.received_monotonic)
-                        m=fixed.observe(frame,corners,scores,received_monotonic=item.received_monotonic)
-                        fixed.source_item = item
-                    overlay=frame.copy()
-                    for cell,uv in zip(CELLS,grid_pixels(m)):
-                        u,v=map(int,np.round(uv))
-                        cv2.circle(overlay,(u,v),3,(40,230,90),-1)
-                        cv2.putText(overlay,cell,(u+4,v-4),cv2.FONT_HERSHEY_SIMPLEX,.35,(40,230,90),1,cv2.LINE_AA)
-                    highlight_a0(overlay,np.asarray(corners,float))
-                    note = 'ONNX: mẫu mới; xác nhận đúng bốn góc trước khi khóa.'
-                    return {'state':'recognized','note':note},overlay
-                except Exception as exc:
-                    fixed.invalidate()
-                    fixed.source_item = None
-                    return {'state':'error','note':str(exc)},None
+            # Shared ONNX image preprocessing/keypoint API; no task/data lock.
+            frame = detector.preprocess(item.frame)
+            corners,scores = detector.keypoints(frame)
+            corners=np.asarray(corners,float)
+            matrix(corners,frame.shape)
+            overlay=render_sample(frame,corners)
+        except Exception as exc:
+            missing_calibration()
+            return {'state':'error','note':str(exc)},None
+        if not raw_camera.valid(item):
+            missing_calibration()
+            return {'state':'waiting','note':'Mất phiên camera hoặc ảnh đã cũ'},None
+        if not task_lock.acquire(blocking=False):
+            return {'state':'recognized','note':'ONNX trực tiếp; tác vụ vật lý đang chạy, không nhận mẫu khóa.'},overlay
+        try:
+            if not vision_lock.acquire(blocking=False):
+                return {'state':'recognized','note':'ONNX trực tiếp; dữ liệu hiệu chuẩn đang bận.'},overlay
+            try:
+                with raw_camera.current(item) as current:
+                    if not current:
+                        raise ValueError('Mất phiên camera hoặc ảnh đã cũ')
+                    fixed.record_native_sample(item,frame,corners,scores)
+                note=f'ONNX: ảnh #{item.sequence}; dùng Chụp mẫu để xác nhận đúng 4 góc vật lý.'
+                return {'state':'recognized','note':note},overlay
+            except Exception as exc:
+                fixed.invalidate()
+                return {'state':'error','note':str(exc)},overlay
+            finally:
+                vision_lock.release()
         finally:
             task_lock.release()
 
@@ -133,10 +138,13 @@ def main():
         if not task_lock.acquire(blocking=False):
             return
         try:
-            with vision_lock:
-                fixed.raw = None
+            if not vision_lock.acquire(blocking=False):
+                return
+            try:
+                fixed.raw=None
                 fixed.invalidate()
-                fixed.source_item = None
+            finally:
+                vision_lock.release()
         finally:
             task_lock.release()
 
@@ -172,7 +180,7 @@ def main():
 
 
     def after_lock():
-        fixed.data["intrinsics"]=intrinsics; fixed.save()
+        # Intrinsics and image evidence were committed atomically with the reviewed lock.
         registration.invalidate()
         corner_test.clear();board_test.clear()
         for folder,names in (("export",("board_coordinates.json","board_coordinates.csv")),("pendant_preview",("pendant_preview_90.json","pendant_preview_90.csv"))):
@@ -183,13 +191,27 @@ def main():
 
 
 
-    def lock_board(confirmed):
-        with task_lock, vision_lock:
-            try:
-                fixed.freeze(confirmed)
-                return after_lock()
-            except Exception as e: return str(e),fixed.report()
+    def stage_board(orientation):
+        try:
+            with _try_work(task_lock, ROUTE_CONFLICT), vision_lock:
+                token,frame,points,details=fixed.prepare_lock(orientation,intrinsics)
+                return render_sample(frame,points),token,False,details
+        except Exception as exc:
+            return None,None,False,{'error':str(exc)}
 
+    def lock_board(confirmed,token):
+        # Let errors fail this event, so success-only UI chains do not run.
+        try:
+            with _try_work(task_lock, ROUTE_CONFLICT), vision_lock:
+                fixed.freeze(confirmed,token)
+                # Read back persisted geometry before invalidating/rebinding Base.
+                persisted=json.loads(fixed.path.read_text(encoding='utf-8'))
+                if persisted != fixed.data:
+                    raise ValueError('Dữ liệu khóa đọc lại không khớp; dừng và kiểm tra JSON')
+                message,report=after_lock()
+                return message,report,None,False
+        except Exception as exc:
+            raise gr.Error(str(exc)) from exc
 
 
     def capture_pose(cell, confirmed):
@@ -725,12 +747,21 @@ def main():
                 pstatus=gr.Textbox(label="Trạng thái ánh xạ đã lưu",interactive=False)
                 with gr.Accordion("1. Khóa ONNX / xác nhận A0 (chỉ khi thiết lập hoặc thay đổi bàn)",open=True):
                     gr.Markdown("Pose P mới ngày 04/12/2026. Khóa lại ONNX nếu bàn hoặc camera đã dịch chuyển, xác nhận lại A0 rồi khảo sát tự động 540 pose. Dữ liệu khảo sát cũ không dùng cho tọa độ mới.")
-                    lock_btn=gr.Button("Khóa / khóa lại 4 góc ONNX",variant="primary")
+                    gr.Markdown("Chọn hướng nhãn, chụp một mẫu ổn định, đối chiếu đúng A0 vật lý và cả 90 giao điểm trên ảnh tĩnh rồi mới khóa. Không tự đổi hướng hoặc dữ liệu Base cũ.")
+                    orientation=gr.Radio(choices=[("Giữ nhãn ONNX","onnx"),("Đảo nhãn 180°","rot180")],value=None,label="Hướng nhãn vật lý")
+                    stage_btn=gr.Button("Chụp mẫu khóa (không lưu)",variant="secondary")
+                    staged_image=dashboard_image(label="Mẫu tĩnh sắp được lưu / 90 điểm",height=320,interactive=False,elem_id="cal-lock-sample")
+                    image_zoom("cal-lock-sample")
+                    staged_details=gr.JSON(label="Mẫu đã chụp / tọa độ / độ ổn định")
+                    staged_token=gr.State(None)
+                    lock_confirm=gr.Checkbox(label="Đã đối chiếu mẫu tĩnh: đúng A0 vật lý, đúng 4 giao điểm và bàn/camera cố định",value=False)
+                    stage_btn.click(stage_board,orientation,[staged_image,staged_token,lock_confirm,staged_details])
+                    orientation.change(lambda: (None,None,False,{}),None,[staged_image,staged_token,lock_confirm,staged_details])
+                    lock_btn=gr.Button("Lưu đúng mẫu đã xác nhận",variant="primary")
                     status=gr.Textbox(label="Trạng thái khóa",interactive=False)
                     with gr.Accordion("Thông tin khóa / JSON",open=False):
                         report=gr.JSON(label="Thông tin khóa")
-                    lock_confirm=gr.Checkbox(label="Đã kiểm tra camera/bàn cố định và đúng nhãn 4 góc",value=False)
-                    lock_event=lock_btn.click(lock_board,lock_confirm,[status,report])
+                    lock_event=lock_btn.click(lock_board,[lock_confirm,staged_token],[status,report,staged_token,lock_confirm])
                     with gr.Accordion("Ảnh đối chiếu góc A0 đã khóa",open=True):
                         a0_focus=dashboard_image(label="Ảnh A0 từ camera hoặc sơ đồ khi thiếu ảnh mới",height=230,interactive=False,elem_id="camera-a0")
                         image_zoom("camera-a0")
@@ -738,7 +769,7 @@ def main():
                         a0_refresh=gr.Button("Cập nhật ảnh đối chiếu",size="sm")
                     a0_refresh.click(show_locked_a0,None,[a0_focus,a0_focus_status])
                     demo.load(show_locked_a0,None,[a0_focus,a0_focus_status])
-                    lock_event.then(show_locked_a0,None,[a0_focus,a0_focus_status])
+                    lock_event.success(show_locked_a0,None,[a0_focus,a0_focus_status])
                     with gr.Row():
                         pa0=gr.Dropdown(choices=list(MAPPINGS),value=None,label="P tương ứng A0")
                         hz=gr.Number(value=50,label="Cộng Z mong muốn từ P đo (mm)")
@@ -761,11 +792,11 @@ def main():
                     p_plan_event=hdirect.click(corner_plan,[pa0,hz,hspeed,hjs],houtputs,queue=False)
                     p_move_event=hexecute.click(corner_execute,[htoken,hdirect_ok],[hsummary,hresult,hdirect_ok,htoken,hexecute,pbtn],queue=False)
                     for component in (pa0,hz,hspeed,hjs):component.input(reset_corner,None,houtputs)
-                    lock_event.then(reset_corner,None,houtputs)
+                    lock_event.success(reset_corner,None,houtputs)
                     bind_event=pbtn.click(confirm_hover,[pa0,hz],[pstatus,pjson,pfiles,pbtn])
                     gr.Button("Xuất bảng 90 điểm").click(export_reference,None,[pstatus,pjson,pfiles])
                     demo.load(registration_status,None,[pa0,pstatus,pjson])
-                    lock_event.then(registration_status,None,[pa0,pstatus,pjson])
+                    lock_event.success(registration_status,None,[pa0,pstatus,pjson])
                 with gr.Accordion('Đo TCP và kiểm chứng pixel',open=False):
                     sample_cell=gr.Dropdown(choices=list(FIT+CHECK),value='E4',label='Ô đo TCP')
                     sample_confirm=gr.Checkbox(label='Đã kiểm tra đúng ô, TCP và mốc đo',value=False)
@@ -818,7 +849,7 @@ def main():
                     gexecute.click(grid_execute,[gtoken,gok],execute_outputs,queue=False)
                     gv.click(grid_verify,gcell,[progress,gv])
                     for component in (gcell,gz,gs,gjs,gdest): component.input(reset_grid,None,plan_outputs)
-                    lock_event.then(reset_grid,None,plan_outputs).then(grid_progress,None,progress)
+                    lock_event.success(reset_grid,None,plan_outputs).then(grid_progress,None,progress)
                     bind_event.then(reset_grid,None,plan_outputs).then(grid_progress,None,progress).then(grid_preview,[gcell,gz],gtarget)
                     p_plan_event.then(reset_grid,None,plan_outputs)
                     p_move_event.success(reset_grid,None,plan_outputs)
@@ -896,7 +927,7 @@ def main():
                     evidence_json=gr.JSON()
                     evidence_read.click(read_grasp_evidence,evidence_phase,[evidence_status,evidence_json])
                 teach_event.then(reset_grid,None,plan_outputs).then(reset_corner,None,houtputs)
-                lock_event.then(read_grasp,None,[teach_summary,teach_json])
+                lock_event.success(read_grasp,None,[teach_summary,teach_json])
                 bind_event.then(read_grasp,None,[teach_summary,teach_json])
             with gr.Tab("06 · Khảo sát / Mô phỏng",id="survey"):
                 gr.Markdown("## 06 · Khảo sát & mô phỏng")
@@ -918,7 +949,7 @@ def main():
                     rmark.click(reach_mark,[rheight,rcell,rnote],rout)
                     for component in (rheight,rcell): component.change(reach_view,[rheight,rcell],rout)
                     demo.load(reach_view,[rheight,rcell],rout)
-                    lock_event.then(reach_view,[rheight,rcell],rout)
+                    lock_event.success(reach_view,[rheight,rcell],rout)
                     bind_event.then(reach_view,[rheight,rcell],rout)
                 with gr.Accordion("4. Lập quỹ đạo mở rộng V7.22 (chỉ mô phỏng)",open=False):
                     gr.Markdown("**Không điều khiển robot.** Mô hình DH UR3e danh định, hình học capsule ước lượng, chưa có mesh chính thức hoặc kích thước tay gắp thực. Kết quả không xác nhận tránh va chạm. Không dùng tuyến này để chạy UR3e thật; mục 2 dùng bộ lập tuyến thích ứng riêng, kiểm tra lại trên controller.")

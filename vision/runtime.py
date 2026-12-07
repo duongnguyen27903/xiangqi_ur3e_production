@@ -4,7 +4,7 @@ import threading
 import time
 import cv2
 import numpy as np
-from camera.fixed_camera import CORNERS, matrix
+from camera.fixed_camera import CORNERS, matrix, corner_alignment
 from vision.worker import YoloRuntime
 
 @dataclass(frozen=True)
@@ -134,6 +134,7 @@ class VisionRuntime:
         lock_ok = False
         lock_note = 'Hiệu chuẩn đang bận; nhận diện ảnh trực tiếp vẫn hoạt động.'
         saved_points,drift,registered_board = None,None,None
+        comparison = None
         # Optional nonblocking geometry branch. No shared calibration lock during live inference.
         if self.vision_lock.acquire(blocking=False):
             try:
@@ -148,7 +149,9 @@ class VisionRuntime:
                         if candidate.shape == (4,2) and np.isfinite(candidate).all():
                             saved_points = candidate.tolist()
                             if self.fixed.data.get('image_wh') == [frame.shape[1],frame.shape[0]]:
-                                drift = dict(zip(CORNERS,np.linalg.norm(points-candidate,axis=1).tolist()))
+                                matrix(candidate,frame.shape)
+                                comparison = corner_alignment(points,candidate,self.fixed.drift_px)
+                                drift = comparison['drift_px']
                 except (ValueError,TypeError):
                     pass
                 with self.vision_service.current(item) as current, self.task_lock.observation(item.received_monotonic) as epoch:
@@ -160,6 +163,8 @@ class VisionRuntime:
                             self.fixed.locked()
                             lock_ok = True
                             lock_note = 'LOCK OK / FIXED perspective'
+                            if comparison and comparison['status'] == 'ORIENTATION_CORRECTED':
+                                lock_note += ' / ORIENTATION_CORRECTED (180°)'
                         except Exception as exc:
                             lock_note = str(exc)
                     else:
@@ -176,12 +181,16 @@ class VisionRuntime:
                         lock_note += '; classifier cố định: '+str(exc)
             finally:
                 self.vision_lock.release()
+        if comparison and comparison['order'] == 'rot180':
+            raw_max = max(comparison['raw_drift_px'].values())
+            lock_note += f" | raw max {raw_max:.1f}px / aligned {comparison['max_px']:.1f}px (diagnostic)"
         if not self.vision_service.valid(item):
             self.missing()
             return {'state':'waiting','note':'Kết quả quá hạn hoặc mất phiên camera'},None
         known = sum(c != 'UNKNOWN' for row in board for c in row)
         report = {'state':'recognized','known_cells':known,'lock_ok':lock_ok,'registered_result':registered_board is not None,
                   'note':lock_note,'corners':points.tolist(),'saved_corners':saved_points,'drift_px':drift,
+                  'corner_alignment':comparison,'raw_drift_px':comparison['raw_drift_px'] if comparison else None,
                   'drift_limit_px':self.fixed.drift_px,'elapsed_s':round(time.perf_counter()-started,2)}
         return report, BoardObservation(item.sequence,item.generation,item.received_monotonic,item.received_ms,
                                         frame,rectified,labels,board,points.tolist(),scores.tolist(),registered_board,report)

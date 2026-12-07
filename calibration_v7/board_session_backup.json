@@ -3,7 +3,7 @@
   "corners": [
     [
       1363.125,
-      155.625
+      174.375
     ],
     [
       1480.3125,
@@ -23,12 +23,11 @@
     1080
   ],
   "samples": {},
-  "top_pixels": {},
-  "top_checks": {},
   "board_pixel_checks": {},
   "camera_profile_confirmed": true,
   "tcp_datum_confirmed": false,
-  "profile_id": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+  "top_pixels": {},
+  "top_checks": {},
   "corner_source": "onnx",
-  "lock_id": "bccdbeb004d14365a9fa1968a0f27c14"
+  "intrinsics": null
 }
