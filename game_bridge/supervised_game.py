@@ -91,16 +91,19 @@ class SupervisedGameBridge:
 
     def readiness(self):
         with self.lock:
-            if self.active or self.ws is None:
+            if self.ws is None:
                 return
             serial = self.serial
-        if self.task_lock.active:
-            return
-        report = self.status_provider()
-        if report is None or report.get('busy') or self.task_lock.active:
+        report = self.status_provider()  # cache only; no device I/O
+        if report is None:
             return
         with self.lock:
-            if self.active or self.ws is None or serial != self.serial:
+            if self.ws is None or serial != self.serial:
+                return
+            # Read-only telemetry has no authority and must not be suppressed by BUSY.
+            self.send({'type':'SYSTEM_TELEMETRY', 'status':report.get('status',{}),
+                       'busy':bool(report.get('busy') or self.task_lock.active), 'reasons':report.get('reasons',[])})
+            if self.active or report.get('busy') or self.task_lock.active:
                 return
             # This bridge has no integrated physical game executor.
             report = dict(report)
@@ -181,7 +184,11 @@ class SupervisedGameBridge:
     def _run(self):
         def health():
             while not self.halt.wait(3):
-                if self.ws is not None: self.readiness()
+                if self.ws is not None:
+                    try:
+                        self.readiness()
+                    except Exception as exc:
+                        print('Game telemetry:', type(exc).__name__, str(exc), flush=True)
         threading.Thread(target=health, daemon=True).start()
         while not self.halt.is_set():
             ws = websocket.WebSocketApp(self.url,on_open=self._open,on_message=self._message,on_close=self._close)

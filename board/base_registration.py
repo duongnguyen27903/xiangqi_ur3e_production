@@ -46,12 +46,14 @@ class BaseRegistration:
 
 
 
-    def camera_status(self):
+    def camera_status(self, *, live_check=True):
         """Separate registered camera diagnostics; never open a robot driver."""
-        result = {'live_camera_check': None, 'reasons': []}
+        result = {'live_camera_check': None, 'registration_ok': False, 'reasons': []}
         try:
-            reg = self.load()
-            result['live_camera_check'] = bool(reg.get('live_camera_check'))
+            reg = self.load(live_check=live_check)
+            result['registration_ok'] = True
+            result['live_camera_check'] = reg.get('live_camera_check')
+            if reg.get('live_camera_warning'): result['live_camera_warning'] = reg['live_camera_warning']
             # if not result['live_camera_check']:
             #     result['reasons'].append('Camera lock chưa được xác nhận trực tiếp.')
             #     result['live_camera_warning'] = reg.get('live_camera_warning')
@@ -59,7 +61,7 @@ class BaseRegistration:
             result['reasons'].append('Camera registration: '+str(exc))
         return result
 
-    def load(self):
+    def load(self, *, live_check=True):
         """Read the explicitly exported 90-cell reference; never rebuild or write it."""
         image = self.saved_image()
         if not self.binding.is_file():
@@ -113,6 +115,9 @@ class BaseRegistration:
                 raise ValueError('Dòng tọa độ chuẩn không nhất quán: '+str(row.get('cell')))
         # Never trust the old export's transient camera visibility flag.
         result.pop('live_camera_warning', None)
+        if not live_check:
+            result['live_camera_check'] = None
+            return result
         try:
             self.fixed.locked()
             result['live_camera_check'] = True

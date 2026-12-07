@@ -160,6 +160,12 @@ wss.on('connection', (ws, req) => {
           game.stopGameTask();
           break;
         }
+        case 'SYSTEM_TELEMETRY': {
+          if (ws.role !== 'robot') throw new Error('Chỉ robot client được gửi SYSTEM_TELEMETRY');
+          // Read-only monitoring: never enters handleRobotReady or game admission.
+          sendToRole('dashboard', {type:'SYSTEM_TELEMETRY', status:data.status || {}, busy:data.busy === true, reasons:Array.isArray(data.reasons) ? data.reasons.slice(0,20) : []});
+          break;
+        }
         case 'ROBOT_READY': {
           if (ws.role !== 'robot') throw new Error('Chỉ robot client được gửi ROBOT_READY');
           game.handleRobotReady(data);

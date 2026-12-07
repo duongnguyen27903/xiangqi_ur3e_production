@@ -68,16 +68,28 @@ const monitor = (() => {
     const vFresh = online && roles.camera === true && vision && now-visionAt <= snapshotMs;
     if (!vFresh) {
       set('vision', vision ? 'DỮ LIỆU CŨ' : 'CHƯA CÓ DỮ LIỆU', 'Chưa nhận snapshot mới', 'warn');
-      set('yolo', 'CHƯA CÓ TELEMETRY', 'Tâm quân dùng nội bộ; không có trạng thái từ server', 'neutral');
     } else {
       const count = vision.knownCells;
       set('vision', vision.stable === true ? 'SNAPSHOT ỔN ĐỊNH' : 'CHƯA ỔN ĐỊNH', `${val(count)}/90 ô · #${val(vision.sequence)}`, count === 90 && vision.stable === true ? 'good' : 'warn', `${vision.stable}|${count}`);
-      set('yolo', 'CHƯA CÓ TELEMETRY', 'Tâm quân dùng nội bộ; không có trạng thái từ server', 'neutral');
     }
     $('visionStatus').textContent = vFresh ? `Snapshot nhận gần đây · ${val(vision.knownCells)}/90 ô rõ` : 'Chưa có snapshot mới (bàn bên dưới chỉ là dữ liệu đã nhận)';
     const fresh = online && roles.robot === true && health && now-healthAt <= staleMs;
+    const vd = fresh ? health.status?.vision : null;
+    const onnx = vd?.onnx, yolo = vd?.yolo;
+    const diagFresh = x => x && (x.captured_ms == null || (now-x.captured_ms >= 0 && now-x.captured_ms <= snapshotMs));
+    if (!vFresh && diagFresh(onnx)) {
+      const recognized = onnx.state === 'recognized';
+      set('vision', recognized ? (onnx.lock_ok ? 'NHẬN DIỆN / CHỜ SNAPSHOT' : 'CHỈ XEM TRƯỚC') : onnx.state === 'error' ? 'LỖI NHẬN DIỆN' : 'ĐANG CHỜ',
+          detail(recognized && `${val(onnx.known_cells)}/90 ô`, onnx.note, vd?.publisher), onnx.state === 'error' ? 'bad' : 'warn');
+    }
+    if (diagFresh(yolo)) {
+      set('yolo', yolo.state === 'recognized' ? 'CÓ TÂM PIXEL' : yolo.state === 'error' ? 'LỖI' : 'ĐANG CHỜ',
+          detail(yolo.state === 'recognized' && `${val(yolo.count)} quân`, yolo.note), yolo.state === 'error' ? 'bad' : yolo.state === 'recognized' ? 'good' : 'warn');
+    } else {
+      set('yolo','CHƯA CÓ DỮ LIỆU MỚI','Chờ YOLO độc lập / không phải Base XY','neutral');
+    }
     if (!fresh) {
-      for (const id of ['arm','urdash','grip','calibration','safety']) set(id, health ? 'DỮ LIỆU CŨ' : 'CHƯA RÕ', 'Chờ ROBOT_READY mới từ Python', 'warn');
+      for (const id of ['arm','urdash','grip','calibration','safety']) set(id, health ? 'DỮ LIỆU CŨ' : 'CHƯA RÕ', 'Chờ SYSTEM_TELEMETRY mới từ Python', 'warn');
     } else {
       const a = health.status?.arm, g = health.status?.gripper, d = health.status?.admission;
       set('arm', a?.error && !a.connected ? 'LỖI' : tri(a?.connected,'ĐÃ KẾT NỐI','CHƯA KẾT NỐI'), detail(a?.ready === true ? 'READY' : 'Chưa READY', a?.telemetry?.robot_mode != null && 'Robot mode '+a.telemetry.robot_mode, a?.telemetry?.safety_mode != null && 'Safety mode '+a.telemetry.safety_mode, a?.error || a?.note), a?.error ? 'bad' : a?.ready === true ? 'good' : 'warn');
@@ -86,7 +98,7 @@ const monitor = (() => {
       set('grip', g?.error ? 'LỖI' : tri(g?.connected,'ĐÃ KẾT NỐI','CHƯA KẾT NỐI'), detail(g?.ready === true ? 'READY' : 'Chưa READY', g?.telemetry?.error != null && 'Mã lỗi '+g.telemetry.error, g?.error || g?.note), g?.error || (g?.telemetry?.error != null && g.telemetry.error !== 0) ? 'bad' : g?.ready === true ? 'good' : 'warn');
       const c = d?.calibration, cam = d?.camera;
       const cr = [...(Array.isArray(c?.reasons) ? c.reasons : []), ...(Array.isArray(cam?.reasons) ? cam.reasons : [])];
-      set('calibration', !c || !cam ? 'CHƯA RÕ' : cr.length ? 'CÓ ĐIỀU KIỆN CHẶN' : 'KHÔNG CÓ LÝ DO CHẶN ĐƯỢC BÁO', reasons(cr), !c || !cam || cr.length ? 'warn' : 'neutral');
+      set('calibration', !c || !cam ? 'CHƯA RÕ' : cam.registration_ok === true ? 'CÓ DỮ LIỆU CHUẨN' : 'CÓ ĐIỀU KIỆN CHẶN', detail(reasons(cr), 'Khóa ảnh trực tiếp: '+tri(cam?.live_camera_check,'ĐẠT','CHƯA ĐẠT'), cam?.live_camera_warning), !c || !cam || cr.length || cam?.live_camera_check !== true ? 'warn' : 'neutral');
       const flags = d?.safety_flags;
       const fs = flags ? Object.entries(flags).map(([k,v]) => `${k}: ${val(v)}`).join(' · ') : '';
       set('safety', flags && Object.keys(flags).length && Object.values(flags).every(v=>v===true) ? 'CỜ CẤU HÌNH ĐẠT' : 'CHƯA XÁC NHẬN', fs, 'neutral');
@@ -97,7 +109,7 @@ const monitor = (() => {
     if (data.type === 'WELCOME') { online = true; board = data.state; roles = {}; health = vision = null; healthAt = visionAt = 0; }
     if (data.type === 'BOARD_STATE') board = data;
     if (data.type === 'CLIENT_STATUS') { roles[data.role] = data.online === true; if (!data.online && data.role === 'robot') { health = null; healthAt = 0; } if (!data.online && data.role === 'camera') { vision = null; visionAt = 0; } }
-    if (data.type === 'ROBOT_READY') { health = data; healthAt = Date.now(); }
+    if (data.type === 'SYSTEM_TELEMETRY' || data.type === 'ROBOT_READY') { health = data; healthAt = Date.now(); }
     if (data.type === 'VISION_PREVIEW') { vision = data; visionAt = Date.now(); }
     render();
   }
@@ -356,6 +368,7 @@ function handleMessage(data) {
     case 'SIMULATION_SYNC_SKIPPED':
       addLog(data.message, 'warn'); toast(data.message); break;
     case 'VISION_REJECTED': addLog(`Vision snapshot rejected: ${data.reason}`, 'warn'); break;
+    case 'SYSTEM_TELEMETRY': break; // monitor only
     case 'ROBOT_READY':
       if (state) { state.robotClientReady = data.ready === true && data.connected === true; state.robotHealth = data; renderBoard(); }
       break;

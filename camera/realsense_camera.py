@@ -5,21 +5,20 @@ import numpy as np
 
 
 class RealSenseCamera:
-    def __init__(self, settings, process, *, sdk=None):
+    def __init__(self, settings, sink, *, sdk=None):
         self.settings = dict(settings)
-        self.process = process
+        self.sink = sink
         self.sdk = sdk
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._thread = None
         self._status = 'Chưa khởi động'
-        self._result = None
         self._received = None
 
-    def _set(self, status, result=None, stamp=None):
+    def _set(self, status, stamp=None):
         with self._lock:
             changed = self._status != status
-            self._status, self._result, self._received = status, result, stamp
+            self._status, self._received = status, stamp
         if changed:
             print('D435i:', status, flush=True)
 
@@ -30,13 +29,6 @@ class RealSenseCamera:
                 if age > 5:
                     return f'Ảnh cũ ({age:.1f}s); đang chờ ảnh mới'
             return self._status
-
-    def display(self):
-        with self._lock:
-            if self._received is not None and 0 <= time.monotonic()-self._received <= 5:
-                return self._result
-            note = self._status
-        return (None, None, None, [], '<p>Chưa có ảnh D435i mới.</p>', note, '')
 
     def start(self):
         with self._lock:
@@ -91,7 +83,6 @@ class RealSenseCamera:
                 pipe.start(cfg)
                 started = True
                 self._set('Đã mở luồng RGB; chờ ảnh')
-                last = 0.0
                 last_frame = None
                 while not self._stop.is_set():
                     frames = pipe.wait_for_frames(2000)
@@ -100,19 +91,17 @@ class RealSenseCamera:
                         raise RuntimeError('Không có color frame')
                     stamp = time.monotonic()
                     number = color.get_frame_number()
-                    if number == last_frame or stamp-last < 0.5:
+                    if number == last_frame:
                         continue
-                    last_frame, last = number, stamp
+                    last_frame = number
                     rgb = np.asanyarray(color.get_data()).copy()
                     if rgb.shape != (h, w, 3) or rgb.dtype != np.uint8:
                         raise RuntimeError('Ảnh RGB không đúng profile đã cấu hình')
                     if self._stop.is_set():
                         break
-                    outputs = tuple(self.process(rgb))
-                    if len(outputs) != 6:
-                        raise RuntimeError('detect_frame phải trả về 6 outputs')
+                    self.sink(rgb)  # latest raw store only, never ONNX/YOLO or network
                     if not self._stop.is_set():
-                        self._set(f'Đang nhận RGB {w}x{h} @ {fps} fps', (rgb, *outputs), stamp)
+                        self._set(f'Đang nhận RGB {w}x{h} @ {fps} fps', stamp)
             except Exception as exc:
                 self._set(f'Mất/không mở được camera: {exc}; thử lại sau 3s')
             finally:
@@ -122,7 +111,7 @@ class RealSenseCamera:
                     except Exception as exc:
                         print('D435i stop:', exc, flush=True)
                 try:
-                    self.process(None)  # existing freshness/invalidation path
+                    self.sink(None)  # invalidate raw generation immediately
                 except Exception as exc:
                     print('D435i invalidate:', exc, flush=True)
             if not self._stop.is_set():

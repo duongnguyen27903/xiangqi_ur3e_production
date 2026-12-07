@@ -7,29 +7,20 @@ Keep the existing project assets beside this file:
   resources/*.png (optional piece images for the Gradio preview)
 """
 
-import base64
 import inspect
 import json
 import os
-import queue
 import threading
 import time
 from pathlib import Path
 
 import gradio as gr
-import cv2
-import numpy as np
 from system.project_config import (camera_config, camera_intrinsics, robot_config, home_q,
                             susgrip_connection, DEFAULT_SUSGRIP_CONNECTION)
-from camera.fixed_camera import FixedCamera, CELLS, FIT, CHECK, CORNERS, grid_pixels, rc, matrix
-import websocket
+from camera.fixed_camera import FixedCamera, CELLS
 from dotenv import load_dotenv
-from vision.recognition.chessboard_detector import ChessboardDetector
-from vision.recognition.helper_4_kpt import extract_chessboard
-from vision.temporal_stabilizer import TemporalBoardStabilizer
 from board.base_registration import BaseRegistration
 from board.project_datum import reference_z_mm
-from vision.a0_focus import highlight_a0
 from camera.dashboard_camera import camera_health
 from ur3e.ur3e_driver import UR3eDriver
 from motion.adaptive_board_test import AdaptiveBoardTest, LINEAR_CHOICES, JOINT_CHOICES
@@ -40,7 +31,10 @@ from system.task_coordination import PhysicalTaskLock, _try_work
 from pick_place.fixed_pick_place_cycle import FixedPickPlaceCycle
 from camera.service import VisionService
 from camera.realsense_camera import RealSenseCamera
-from game_bridge.supervised_game import SupervisedGameBridge, FullBoardConsensus
+from vision.runtime import VisionRuntime
+from vision.worker import LatestWorker
+from game_bridge.vision_publisher import WebSocketPublisher
+from game_bridge.supervised_game import SupervisedGameBridge
 from system.system_status import SystemStatus
 from ur3e import ur3e_driver as arm_motion
 import atexit
@@ -48,21 +42,8 @@ from ui.planner_view import draw_route
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
-POSE_MODEL = ROOT / "onnx/pose/4_v6-0301.onnx"
-CLASSIFIER_MODEL = ROOT / "onnx/layout_recognition/nano_v3-0319.onnx"
 WS_URL = os.getenv("XIANGQI_WS_URL", "ws://127.0.0.1:3000/ws")
 STABLE_FRAMES = int(os.getenv("BOARD_STABLE_FRAMES", "4"))
-
-for model_path in (POSE_MODEL, CLASSIFIER_MODEL):
-    if not model_path.is_file():
-        raise FileNotFoundError(f"Không tìm thấy model: {model_path}")
-
-print("Loading Xiangqi ONNX models...")
-detector = ChessboardDetector(
-    pose_model_path=str(POSE_MODEL),
-    full_classifier_model_path=str(CLASSIFIER_MODEL),
-)
-print("Detector ready.")
 FIXED_CONFIG = camera_config(ROOT)
 fixed = FixedCamera(ROOT / "calibration_v7/board_session.json", FIXED_CONFIG["min_corner_score"], FIXED_CONFIG["max_corner_drift_px"], FIXED_CONFIG["stable_frames"])
 task_lock = PhysicalTaskLock()  # caller-side physical tasks/commissioning only; never passed to a driver
@@ -72,7 +53,6 @@ vision_lock = threading.RLock()  # camera/model/registered observations
 ROUTE_CONFLICT = 'ROUTE_CONFLICT: tuyến vật lý/hiệu chuẩn đang sử dụng điều kiện hiện tại; chưa nhận tác vụ.'
 
 vision_service = VisionService()
-yolo = None
 intrinsics = camera_intrinsics(ROOT, FIXED_CONFIG)
 # Compare actual saved preprocessing, not a session identifier.
 if fixed.data.get('corners') is not None and ('intrinsics' not in fixed.data or fixed.data['intrinsics'] != intrinsics):
@@ -97,433 +77,74 @@ def close_gripper_at_exit():
 
 atexit.register(close_gripper_at_exit)
 fixed_cycle=FixedPickPlaceCycle(registration,robot_driver,gripper,
-                               snapshot_provider=lambda src,dst,**kw: manual_cycle_snapshot(src,dst,**kw))
+                               snapshot_provider=lambda src,dst,**kw: vision_runtime.manual_cycle_snapshot(src,dst,**kw))
 
 
 
-# Detector notation -> shared game notation used by server/public/js/xiangqi.js.
-LABEL_TO_CODE = {
-    "K": "r_k", "A": "r_a", "B": "r_b", "N": "r_n",
-    "R": "r_r", "C": "r_c", "P": "r_p",
-    "k": "b_k", "a": "b_a", "b": "b_b", "n": "b_n",
-    "r": "b_r", "c": "b_c", "p": "b_p", ".": None,
-}
-LABEL_TO_CHINESE = {
-    ".": "Ô trống", "x": "Bị che khuất",
-    "K": "红帅", "A": "红士", "B": "红相", "N": "红马",
-    "R": "红车", "C": "红炮", "P": "红兵",
-    "k": "黑将", "a": "黑仕", "b": "黑象", "n": "黑傌",
-    "r": "黑車", "c": "黑砲", "p": "黑卒",
-}
-LABEL_TO_IMAGE = {
-    "K": "red_K.png", "A": "red_A.png", "B": "red_B.png",
-    "N": "red_N.png", "R": "red_R.png", "C": "red_C.png",
-    "P": "red_P.png", "k": "black_k.png", "a": "black_a.png",
-    "b": "black_b.png", "n": "black_n.png", "r": "black_r.png",
-    "c": "black_c.png", "p": "black_p.png",
-}
-_image_cache = {}
+publisher = WebSocketPublisher(WS_URL, vision_service)
+vision_runtime = VisionRuntime(ROOT, FIXED_CONFIG, vision_service, fixed, registration, intrinsics,
+                               task_lock, vision_lock, publisher, STABLE_FRAMES)
+onnx_worker = LatestWorker('onnx-board', vision_service, vision_runtime.process, on_missing=vision_runtime.missing)
+yolo_worker = LatestWorker('yolo-pieces', vision_service, vision_runtime.yolo.process, interval=2.0)
 
+def vision_health():
+    return {'camera':native_camera.status(), 'onnx':onnx_worker.status(), 'yolo':yolo_worker.status(),
+            'publisher':publisher.status_text()}
 
-def image_data(filename: str) -> str:
-    if filename not in _image_cache:
-        path = ROOT / "resources" / filename
-        if not path.is_file():
-            return ""
-        _image_cache[filename] = "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
-    return _image_cache[filename]
-
-
-def board_html(labels):
-    rows = []
-    for row in labels:
-        cells = []
-        for label in row:
-            if label == ".":
-                content = ""
-            elif label == "x":
-                content = '<span style="color:#dc2626;font-weight:bold">UNKNOWN</span>'
-            else:
-                src = image_data(LABEL_TO_IMAGE.get(label, ""))
-                content = f'<img src="{src}" width="48" height="48" style="object-fit:contain">' if src else label
-            title = LABEL_TO_CHINESE.get(label, label)
-            cells.append(
-                '<td title="{}" style="width:52px;height:52px;text-align:center;'
-                'border:1px solid #9b825d;background:#f0dfbd">{}</td>'.format(title, content)
-            )
-        rows.append("<tr>" + "".join(cells) + "</tr>")
-    return '<div style="overflow:auto"><table style="border-collapse:collapse;margin:auto">{}</table></div>'.format("".join(rows))
-
-
-def parse_detector_output(labels_text: str):
-    lines = ["".join(line.split()) for line in labels_text.strip().splitlines() if line.strip()]
-    labels = [list(line) for line in lines]
-    if len(labels) != 10 or any(len(row) != 9 for row in labels):
-        raise ValueError("Kết quả không phải ma trận 10x9; độ dài từng hàng: " + str([len(row) for row in labels]))
-    unknown = sorted({char for row in labels for char in row if char not in LABEL_TO_CHINESE})
-    if unknown:
-        raise ValueError(f"Detector trả về nhãn không xác định: {unknown}")
-    board = []
-    for row in labels:
-        converted = []
-        for char in row:
-            if char == "x":
-                converted.append("UNKNOWN")
-            else:
-                converted.append(LABEL_TO_CODE[char])
-        board.append(converted)
-    return labels, board
-
-
-class WebSocketPublisher:
-    """Background, reconnecting publisher. Camera inference never waits for network I/O."""
-    def __init__(self, url):
-        self.url = url
-        self.messages = queue.Queue(maxsize=1)  # latest complete state wins
-        self.connected = False
-        self.last_error = None
-        self.thread = threading.Thread(target=self._run, name="xiangqi-ws-publisher", daemon=True)
-        self.thread.start()
-
-    def publish(self, payload):
-        try:
-            self.messages.put_nowait(payload)
-        except queue.Full:
-            try:
-                self.messages.get_nowait()
-            except queue.Empty:
-                pass
-            try:
-                self.messages.put_nowait(payload)
-            except queue.Full:
-                pass
-
-    def clear(self):
-        while True:
-            try: self.messages.get_nowait()
-            except queue.Empty: break
-
-    def status_text(self):
-        if self.connected:
-            return f"WebSocket: CONNECTED → {self.url}"
-        if self.last_error:
-            return f"WebSocket: RECONNECTING ({self.last_error})"
-        return f"WebSocket: CONNECTING → {self.url}"
-
-    def _run(self):
-        while True:
-            conn = None
-            try:
-                conn = websocket.create_connection(self.url, timeout=3)
-                conn.settimeout(0.2)
-                conn.send(json.dumps({"type": "HELLO", "role": "camera", "client": "app.py"}))
-                self.connected = True
-                self.last_error = None
-                print(f"[WS] Connected to {self.url}")
-                while True:
-                    try:
-                        payload = self.messages.get(timeout=0.2)
-                        conn.send(json.dumps(payload, ensure_ascii=False))
-                    except queue.Empty:
-                        pass
-                    try:
-                        # Drain WELCOME / heartbeat messages so the socket remains healthy.
-                        conn.recv()
-                    except websocket.WebSocketTimeoutException:
-                        pass
-            except Exception as exc:  # reconnect on server restart / network interruption
-                self.connected = False
-                self.last_error = str(exc)[:120]
-                print("[WS] Disconnected:", self.last_error)
-                time.sleep(1.0)
-            finally:
-                self.connected = False
-                if conn:
-                    try:
-                        conn.close()
-                    except Exception:
-                        pass
-
-
-stabilizer = TemporalBoardStabilizer(
-    window_size=int(os.getenv("BOARD_STABLE_WINDOW", "7")),
-    min_votes=int(os.getenv("BOARD_STABLE_MIN_VOTES", str(STABLE_FRAMES))),
-    min_ratio=float(os.getenv("BOARD_STABLE_MIN_RATIO", "0.55")),
-    min_known_cells=int(os.getenv("BOARD_MIN_KNOWN_CELLS", "72")),
-    republish_seconds=float(os.getenv("BOARD_REPUBLISH_SECONDS", "4.0")),
-)
-publisher = WebSocketPublisher(WS_URL)
-full_consensus = FullBoardConsensus(STABLE_FRAMES)
-last_consensus_epoch = None
-
-def reset_game_vision():
-    with vision_lock:
-        stabilizer.reset()
-        full_consensus.reset()
-        publisher.clear()
+def vision_display():
+    try:
+        raw = vision_service.fresh().frame
+    except ValueError:
+        raw = None
+    outputs = onnx_worker.display()
+    if outputs is None:
+        outputs = (None,None,[], '<p>Chưa có kết quả ONNX mới.</p>', onnx_worker.status().get('note',''), publisher.status_text())
+    return (raw, *outputs)
 
 def invalidate_manual_plans():
     board_test.clear()
 
 def read_admission_status():
-    if not vision_lock.acquire(blocking=False):
-        return {'reasons':['Camera/hiệu chuẩn đang cập nhật; chưa có kết luận mới.'], 'busy':True}
+    reasons = ['Chưa tích hợp bộ thực thi game thật.']
+    flags = {}
     try:
-        camera = registration.camera_status()
-        session = gripper.session_status()
-        reasons = ['Chưa tích hợp bộ thực thi game thật.']
-        flags = {}
+        safety = robot_config(ROOT)['safety']
+        flags = {k:safety.get(k) for k in ('enable_motion','tcp_payload_verified','collision_review_verified')}
+        if any(v is not True for v in flags.values()):
+            reasons.append('Cấu hình motion/TCP-payload/collision chưa xác minh.')
+    except Exception as exc:
+        reasons.append('Cấu hình robot: '+str(exc))
+    session = gripper.session_status()
+    if session.get('blocker'):
+        reasons.append(session['blocker'])
+    # Saved registration is immutable in runtime; inspect it outside inference lock.
+    camera = registration.camera_status(live_check=False)
+    busy = not vision_lock.acquire(blocking=False)
+    if busy:
+        camera['live_camera_warning'] = 'ONNX đang bận; chưa kiểm tra ảnh trực tiếp.'
+        reasons.append('Camera/hiệu chuẩn đang cập nhật; chưa có kết luận mới.')
+    else:
         try:
-            safety = robot_config(ROOT)['safety']
-            flags = {k: safety.get(k) for k in ('enable_motion', 'tcp_payload_verified', 'collision_review_verified')}
-            if any(v is not True for v in flags.values()):
-                reasons.append('Cấu hình motion/TCP-payload/collision chưa xác minh.')
-        except Exception as exc:
-            reasons.append('Cấu hình robot: '+str(exc))
-        reasons.extend(camera['reasons'])
-        if session.get('blocker'):
-            reasons.append(session['blocker'])
-        return {'reasons': list(dict.fromkeys(reasons)), 'busy': task_lock.active,
-                'safety_flags': flags, 'calibration': {'reasons': [], 'scope': 'board registration reported under camera'},
-                'camera': camera, 'gripper_session': session}
-    finally:
-        vision_lock.release()
+            vision_service.fresh()
+            fixed.locked()
+            if onnx_worker.status().get('lock_ok') is not True:
+                raise ValueError('Chưa có kiểm tra khóa ONNX mới trên phiên camera hiện tại.')
+            camera['live_camera_check'] = True
+        except ValueError as exc:
+            camera['live_camera_check'] = False
+            camera['live_camera_warning'] = str(exc)
+        finally:
+            vision_lock.release()
+    reasons.extend(camera.get('reasons') or [])
+    return {'reasons':list(dict.fromkeys(reasons)), 'busy':bool(busy or task_lock.active),
+            'safety_flags':flags,'calibration':{'reasons':[],'scope':'board registration reported under camera'},
+            'camera':camera,'gripper_session':session}
 
 
 system_status = SystemStatus(robot_driver.connection_status,
-                             gripper.connection_status, read_admission_status)
+                             gripper.connection_status, read_admission_status, vision_status=vision_health)
 game_bridge = SupervisedGameBridge(WS_URL, task_lock, status_provider=system_status.collect, admission_provider=read_admission_status)
 
-
-
-def commit_game_frame(board, received_ms, received_monotonic, enabled):
-    """Only idle, fresh observations may affect game consensus or publication.
-
-    Called with vision_lock held.
-    """
-    global last_consensus_epoch
-    with task_lock.observation(received_monotonic) as epoch:
-        if epoch is None:
-            return False
-        if last_consensus_epoch != epoch:
-            reset_game_vision()
-            last_consensus_epoch = epoch
-        if not enabled or not 0 <= int(time.time()*1000)-received_ms <= 5000:
-            reset_game_vision()
-            return False
-        strict = full_consensus.observe(board, received_ms)
-        stable_result = stabilizer.observe(board)
-        publish_due = strict and received_ms-full_consensus.last_sent >= 2000
-        if not publish_due:
-            if stable_result is not None and not strict:
-                publisher.publish({"type":"BOARD_SNAPSHOT","source":"realsense_d435i","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":False,"knownCells":stable_result["known_cells"],"confidence":stable_result["confidence"],"board":stable_result["board"]})
-            return True
-        full_consensus.last_sent = received_ms
-        publisher.publish({"type":"BOARD_SNAPSHOT","source":"realsense_d435i","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":True,"yoloVerified":False,"knownCells":90,"board":board})
-        return True
-
-
-def detect_frame(frame):
-    observation = vision_service.observe(frame)
-    # Raw acquisition and diagnostic inference are independent of physical tasks.
-    if not vision_lock.acquire(blocking=False):
-        return frame, None, [], "<p>Ảnh trực tiếp; bộ nhận dạng đang bận.</p>", vision_service.status(), publisher.status_text()
-    try:
-        received_ms = observation.received_ms if observation is not None else int(time.time()*1000)
-        stamp = observation.received_monotonic if observation is not None else time.monotonic()
-        if time.monotonic()-stamp > 2:
-            with task_lock.observation(stamp) as epoch:
-                if epoch is not None: reset_game_vision()
-            return frame, None, [], "<p>Ảnh cũ; bỏ qua.</p>", vision_service.status(), publisher.status_text()
-        return _detect_frame(frame, received_ms, received_monotonic=stamp)
-    finally:
-        vision_lock.release()
-
-
-def _detect_frame(frame, received_ms=None, *, received_monotonic=None):
-    received_ms = received_ms or int(time.time()*1000)
-    received_monotonic = time.monotonic() if received_monotonic is None else received_monotonic
-    if frame is None:
-        fixed.raw=None
-        with task_lock.observation(received_monotonic) as epoch:
-            if epoch is not None:
-                fixed.invalidate(); reset_game_vision()
-        return None, None, [], "<p>Đang chờ camera...</p>", "", publisher.status_text()
-    started = time.perf_counter()
-    diagnostic_img = None
-    diagnostic_scores = ""
-    rectified_preview = None
-    geometry_observed = False
-    try:
-        if intrinsics is not None:
-            h,w=frame.shape[:2]
-            if intrinsics["image_wh"] != [w,h]: raise ValueError("Intrinsics resolution mismatch")
-            frame=cv2.undistort(frame,np.asarray(intrinsics["camera_matrix"],float),np.asarray(intrinsics["dist_coeffs"],float))
-        fixed.remember_raw(frame)
-        bgr=cv2.cvtColor(frame,cv2.COLOR_RGB2BGR)
-        try:
-            corners, corner_scores=detector.pred_keypoints(bgr)
-        except Exception:
-            # A missing ONNX prediction must not prevent locked preview.
-            corners, corner_scores=np.full((4,2),np.nan),np.zeros(4)
-        # Keep raw predictions visible even when calibration rejects a frame.
-        diagnostic_img = frame.copy()
-        points = np.asarray(corners, dtype=float)
-        raw_scores = np.asarray(corner_scores, dtype=float).reshape(-1)
-        diagnostic_scores = "Score (tham khao) | " + " | ".join(
-            f"{cell}={score:.4f}" for cell, score in zip(CORNERS, raw_scores))
-        if points.shape == (4, 2) and raw_scores.shape == (4,):
-            h, w = frame.shape[:2]
-            for cell, uv, score in zip(CORNERS, points, raw_scores):
-                if not np.isfinite(uv).all():
-                    continue
-                u, v = map(int, np.clip(uv, [0, 0], [w-1, h-1]))
-                color = (40, 220, 90)
-                cv2.circle(diagnostic_img, (u, v), 7, color, 2)
-                cv2.putText(diagnostic_img, f"{cell} {score:.3f}",
-                            (max(0, min(u+8, w-125)), max(16, min(v-8, h-5))),
-                            cv2.FONT_HERSHEY_SIMPLEX, .5, color, 2, cv2.LINE_AA)
-        # Live ONNX is a monitor, not the geometry source after an operator lock.
-        has_lock = fixed.data.get("corners") is not None
-        try:
-            with task_lock.observation(received_monotonic) as epoch:
-                if epoch is not None:
-                    live = fixed.observe(frame, points, raw_scores, received_monotonic=received_monotonic)
-                    geometry_observed = True
-                    live_error = None
-                else:
-                    # Diagnostic perspective only; do not alter registered evidence.
-                    live = matrix(points, frame.shape)
-                    live_error = 'Tác vụ vật lý đang chạy hoặc ảnh thuộc tác vụ trước.'
-        except ValueError as exc:
-            live = None
-            live_error = str(exc)
-        lock_ok = False
-        h, w = frame.shape[:2]
-        resolution_changed = has_lock and fixed.data.get("image_wh") != [w,h]
-        if has_lock and not resolution_changed:
-            used_corners = np.asarray(fixed.data["corners"], dtype=float)
-            draw_m = matrix(used_corners, frame.shape)
-            try:
-                if not geometry_observed:
-                    raise ValueError(live_error or "Chỉ xem trước; chưa có ảnh xác minh mới.")
-                fixed.locked()
-                lock_ok = True
-                lock_note = "LOCK OK / FIXED perspective"
-            except ValueError as exc:
-                lock_note = "LOCK WARNING / FIXED preview only: " + (live_error or str(exc))
-        else:
-            if live is None:
-                raise ValueError(live_error or "Invalid corner prediction")
-            used_corners = points
-            draw_m = live
-            lock_note = (f"PREVIEW ONLY / Do phan giai cu {fixed.data.get('image_wh')} -> moi {[w,h]}; mo start_calibration.bat de khoa lai"
-                         if resolution_changed else "PREVIEW ONLY / Chua khoa 4 goc; mo start_calibration.bat")
-        # Do not publish from a changing or unverified registration. A low-score
-        # frame or excessive drift may keep a frozen preview, never unlock it.
-        rectified_preview, _, _ = extract_chessboard(frame, used_corners)
-        overlay = frame.copy()
-        grid_color = (40,230,90) if lock_ok else (255,175,40)
-        for cell,uv in zip(CELLS,grid_pixels(draw_m)):
-            u,v=map(int,np.round(uv))
-            cv2.circle(overlay,(u,v),3,grid_color,-1)
-            cv2.putText(overlay,cell,(u+4,v-4),cv2.FONT_HERSHEY_SIMPLEX,.35,grid_color,1,cv2.LINE_AA)
-        for cell,uv in zip(CORNERS,used_corners):
-            u,v=map(int,uv)
-            cv2.circle(overlay,(u,v),6,grid_color,2)
-            cv2.putText(overlay,cell,(u+6,v+14),cv2.FONT_HERSHEY_SIMPLEX,.5,grid_color,2)
-        # Separate raw ONNX markers, so diagnostic motion cannot be mistaken for grid motion.
-        if has_lock and not resolution_changed and points.shape == (4,2):
-            for uv in points:
-                if np.isfinite(uv).all() and 0<=uv[0]<frame.shape[1] and 0<=uv[1]<frame.shape[0]:
-                    cv2.drawMarker(overlay,tuple(np.round(uv).astype(int)),(255,65,65),cv2.MARKER_CROSS,9,1)
-        highlight_a0(overlay, used_corners)
-        diagnostic_img=overlay
-        rectified_img, labels_text, scores = detector.extract_chessboard_and_classifier_layout(frame,used_corners)
-        labels, board = parse_detector_output(labels_text)
-        frame_known_cells = sum(1 for row in board for cell in row if cell != "UNKNOWN")
-        snapshot_eligible = commit_game_frame(board, received_ms, received_monotonic, lock_ok)
-        table = [[LABEL_TO_CHINESE.get(ch, ch) for ch in row] for row in labels]
-        elapsed = time.perf_counter()-started
-        timing=f"{lock_note} | Nguon khoa: {fixed.data.get('corner_source','cu') if has_lock and not resolution_changed else 'ONNX xem truoc'} | {w}x{h} px | {frame_known_cells}/90 | {elapsed:.2f}s | Game snapshot eligible: {snapshot_eligible}"
-        html=board_html(labels)
-        if not lock_ok:
-            html='<p style="color:#a65b00;font-weight:bold">Chỉ xem trước: chưa khóa góc hoặc kiểm tra góc hiện tại không đạt; không gửi game, không xuất tọa độ Base. Nếu đã khóa và ghép Base, vẫn có thể thử robot theo lưới đã lưu khi camera bị che.</p>'+html
-        timing += " | " + diagnostic_scores + " | " + "Fixed geometry after lock"
-        return overlay,rectified_img,table,html,timing,publisher.status_text()
-    except Exception as exc:
-        # Preserve valid geometry even if the independent piece classifier fails.
-        with task_lock.observation(received_monotonic) as epoch:
-            if epoch is not None:
-                if not geometry_observed: fixed.invalidate()
-                reset_game_vision()
-        message=f"{type(exc).__name__}: {exc}"
-        if diagnostic_scores:
-            message += " | " + diagnostic_scores
-        return diagnostic_img,rectified_preview,[],"<p>Không có kết quả hợp lệ. Không dùng điểm dự đoán bị từ chối để hiệu chuẩn.</p>",message,publisher.status_text()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def manual_cycle_snapshot(src, dst, *, after=None):
-    """Revalidate latest raw acquisition under task + vision locks; no game publish."""
-    with task_lock, vision_lock:
-        deadline = time.monotonic() + 5.0
-        while True:
-            item = vision_service.fresh()
-            if after is None or item.received_monotonic > after:
-                break
-            if time.monotonic() >= deadline:
-                raise RuntimeError('Không có ảnh camera mới sau khi robot về Home.')
-            time.sleep(.05)
-        frame = item.frame
-        if intrinsics is not None:
-            h, w = frame.shape[:2]
-            if intrinsics['image_wh'] != [w, h]:
-                raise ValueError('Intrinsics resolution mismatch')
-            frame = cv2.undistort(frame, np.asarray(intrinsics['camera_matrix'], float),
-                                  np.asarray(intrinsics['dist_coeffs'], float))
-        corners, scores = detector.pred_keypoints(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
-        fixed.observe(frame, corners, scores, received_monotonic=item.received_monotonic)
-        fixed.locked()
-        return _read_piece_occupancy(src, dst)
-
-
-def _read_piece_occupancy(src,dst):
-    """Internal cycle observation only: no UI rendering, file export or motion permission."""
-    global yolo
-    with vision_lock:
-        try:
-            captured_monotonic,frame,_,_=fixed.require_fresh(); fixed.locked()
-            if yolo is None:
-                from vision.yolo_detector import YoloPieceDetector
-                c=FIXED_CONFIG['yolo']; yolo=YoloPieceDetector(str(ROOT/c['weights']),c['confidence'],c['image_size'],augment=False)
-            detections=yolo.detect(cv2.cvtColor(frame,cv2.COLOR_RGB2BGR))
-            raw=[{'class':d.class_name,'confidence':d.confidence,'pixel_uv':list(d.center_uv)} for d in detections]
-            result={'motion_authorized':False,'raw_detections':raw,'snapshot_only':True,'captured_monotonic':captured_monotonic}
-            try:
-                result.update(registration.map_piece_centers(detections,src,dst))
-            except Exception as e:
-                result['mapping_blocked']=str(e)
-            return result
-        except Exception as e:
-            return {'error':str(e),'motion_authorized':False}
 
 
 def dashboard_camera_status():
@@ -840,8 +461,13 @@ def nav_handler(page_id):
     return select
 
 # Acquisition is owned by the Python runtime, not by browser sessions.
-native_camera = RealSenseCamera(FIXED_CONFIG['realsense'], detect_frame)
-atexit.register(native_camera.close)
+native_camera = RealSenseCamera(FIXED_CONFIG['realsense'], vision_service.observe)
+def close_vision_services():
+    native_camera.close()
+    onnx_worker.close()
+    yolo_worker.close()
+    system_status.close()
+atexit.register(close_vision_services)
 
 # Gradio 4/5 accept CSS on Blocks; Gradio 6 moved it to launch().
 CSS_AT_LAUNCH = "css" in inspect.signature(gr.Blocks.launch).parameters
@@ -1015,12 +641,16 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
     for nav_tab, page_id in nav_tabs:
         nav_tab.select(nav_handler(page_id),None,pages,queue=False,show_progress="hidden",trigger_mode="always_last")
     camera_refresh = gr.Timer(0.5, active=True)
-    camera_refresh.tick(native_camera.display, None, [camera_input,keypoints_output,rectified_output,labels_output,board_output,timing_output,socket_output], queue=False, show_progress="hidden")
+    camera_refresh.tick(vision_display, None, [camera_input,keypoints_output,rectified_output,labels_output,board_output,timing_output,socket_output], queue=False, show_progress="hidden")
 
 if __name__ == "__main__":
-    gripper.connect_at_startup(gripper_settings, config_error=gripper_config_error)
-    print('SUSGRIP startup:', gripper.session_status(), flush=True)
     game_bridge.start()
+    system_status.start()
     native_camera.start()
+    onnx_worker.start()
+    yolo_worker.start()
+    # Existing initial read-only auto-connect may block on serial; do not gate camera/UI startup.
+    threading.Thread(target=gripper.connect_at_startup, args=(gripper_settings,),
+                     kwargs={'config_error':gripper_config_error}, name='susgrip-startup', daemon=True).start()
     demo.queue()
     demo.launch(server_name="127.0.0.1",server_port=int(os.getenv("GRADIO_PORT","7860")), **({"css": DASHBOARD_CSS} if CSS_AT_LAUNCH else {}))

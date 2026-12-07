@@ -89,8 +89,11 @@ class FixedCamera:
         self.latest=(stamp,frame_rgb.copy(),p.copy(),s.copy())
         self.live=m
         return m
-    def remember_raw(self, frame):
-        self.raw=(time.monotonic(),frame.copy())
+    def remember_raw(self, frame, *, received_monotonic=None):
+        stamp = time.monotonic() if received_monotonic is None else float(received_monotonic)
+        if not np.isfinite(stamp) or not 0 <= time.monotonic()-stamp <= 5:
+            raise ValueError('Stale raw camera frame')
+        self.raw=(stamp,frame.copy())
     def raw_frame(self):
         if self.raw is None or time.monotonic()-self.raw[0]>5:
             raise ValueError('No fresh camera image; start camera')

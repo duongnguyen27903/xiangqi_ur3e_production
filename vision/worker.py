@@ -1,0 +1,109 @@
+"""Latest-frame workers. No Gradio, device commands or game permissions."""
+from copy import deepcopy
+import threading
+import time
+
+
+class LatestWorker:
+    def __init__(self, name, raw, process, *, interval=.5, on_missing=None):
+        self.name, self.raw, self.process = name, raw, process
+        self.interval, self.on_missing = interval, on_missing
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread = None
+        self._result = None
+        self._item = None
+        self._state = {'state': 'waiting', 'note': 'Chờ ảnh mới'}
+
+    def start(self):
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, name=self.name, daemon=True)
+        self._thread.start()
+
+    def close(self):
+        self._stop.set()
+        if self._thread is not None and self._thread is not threading.current_thread():
+            self._thread.join(5)
+
+    def _set(self, state, item=None, result=None):
+        with self._lock:
+            self._state, self._item, self._result = state, item, result
+
+    def _run(self):
+        last = None
+        missing = False
+        while not self._stop.is_set():
+            try:
+                item = self.raw.fresh()
+            except ValueError:
+                if not missing:
+                    missing = True
+                    self._set({'state': 'waiting', 'note': 'Không có ảnh mới'})
+                # Retry invalidation if a manual read is holding the geometry lock.
+                if self.on_missing is not None:
+                    try:
+                        self.on_missing()
+                    except Exception as exc:
+                        self._set({'state': 'error', 'note': str(exc)})
+                self._stop.wait(.15)
+                continue
+            missing = False
+            if item.sequence == last:
+                self._stop.wait(.05)
+                continue
+            last = item.sequence
+            try:
+                state, result = self.process(item)
+                if self.raw.valid(item):
+                    self._set(dict(state, captured_ms=item.received_ms), item, result)
+                else:
+                    self._set({'state': 'waiting', 'note': 'Kết quả đã cũ hoặc mất phiên camera'})
+            except Exception as exc:
+                self._set({'state': 'error', 'note': f'{type(exc).__name__}: {exc}'})
+                print(self.name, type(exc).__name__, str(exc), flush=True)
+            self._stop.wait(self.interval)
+
+    def status(self):
+        with self._lock:
+            state, item = deepcopy(self._state), self._item
+        if item is not None and not self.raw.valid(item):
+            return {'state': 'waiting', 'note': 'Kết quả đã cũ hoặc mất phiên camera'}
+        return state
+
+    def display(self):
+        with self._lock:
+            item, result = self._item, self._result
+        if item is not None and self.raw.valid(item):
+            return result
+        return None
+
+
+class YoloRuntime:
+    """Independent RGB inference. Pixel centers are diagnostic, not Base coordinates."""
+    def __init__(self, root, config, intrinsics):
+        self.root, self.config, self.intrinsics = root, config, intrinsics
+        self._lock = threading.Lock()
+        self._model = None
+
+    def detect(self, bgr):
+        with self._lock:
+            if self._model is None:
+                from vision.yolo_detector import YoloPieceDetector
+                c = self.config['yolo']
+                self._model = YoloPieceDetector(str(self.root/c['weights']), c['confidence'], c['image_size'], augment=False)
+            return self._model.detect(bgr)
+
+    def process(self, item):
+        import cv2
+        import numpy as np
+        frame = item.frame
+        if self.intrinsics is not None:
+            h, w = frame.shape[:2]
+            if self.intrinsics['image_wh'] != [w,h]:
+                raise ValueError('Intrinsics resolution mismatch')
+            frame = cv2.undistort(frame, np.asarray(self.intrinsics['camera_matrix'], float), np.asarray(self.intrinsics['dist_coeffs'], float))
+        detections = self.detect(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+        points = [{'class':d.class_name, 'confidence':float(d.confidence), 'pixel_uv':[float(x) for x in d.center_uv]} for d in detections]
+        return ({'state':'recognized', 'count':len(points), 'note':'Tâm pixel; Base XY chỉ ánh xạ khi yêu cầu và đủ dữ liệu hiệu chuẩn', 'motion_authorized':False}, points)

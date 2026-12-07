@@ -1,36 +1,75 @@
-"""Read-only independent providers; not a motion permit or a shared I/O lock."""
+"""Independent read-only polling; a blocked provider never hides other providers."""
+from copy import deepcopy
+import threading
+import time
 
 
 class SystemStatus:
-    def __init__(self, arm_status, gripper_status, admission_status):
-        self.arm_status = arm_status
-        self.gripper_status = gripper_status
-        self.admission_status = admission_status
+    def __init__(self, arm_status, gripper_status, admission_status, *, vision_status=None, interval=3, max_age=15):
+        self._providers = {'arm': arm_status, 'gripper': gripper_status, 'admission': admission_status}
+        if vision_status is not None:
+            self._providers['vision'] = vision_status
+        self._interval, self._max_age = interval, max_age
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._threads = []
+        self._cache = {}
+
+    def start(self):
+        if self._threads:
+            return
+        for key, provider in self._providers.items():
+            t = threading.Thread(target=self._poll, args=(key,provider), name='status-'+key, daemon=True)
+            self._threads.append(t)
+            t.start()
+
+    def close(self):
+        self._stop.set()
+        for t in self._threads:
+            t.join(.2)
+
+    def _poll(self, key, provider):
+        while not self._stop.is_set():
+            try:
+                data = provider()
+                if not isinstance(data, dict):
+                    raise TypeError('status provider must return dict')
+                data = deepcopy(data)
+            except Exception as exc:
+                note = f'{type(exc).__name__}: {exc}'
+                data = ({'connected':None,'ready':False,'error':note} if key in ('arm','gripper') else
+                        {'reasons':[note]} if key=='admission' else {'state':'error','note':note})
+                print('status-'+key, note, flush=True)
+            with self._lock:
+                self._cache[key] = (time.monotonic(), data)
+            self._stop.wait(self._interval)
+
+    def _read(self, key):
+        with self._lock:
+            item = self._cache.get(key)
+        if item is not None and 0 <= time.monotonic()-item[0] <= self._max_age:
+            return deepcopy(item[1])
+        note = 'Đang chờ báo cáo đầu tiên' if item is None else 'Báo cáo nguồn đã cũ; đang chờ phản hồi mới'
+        if key in ('arm','gripper'):
+            return {'connected':None,'ready':False,'note':note}
+        if key=='admission':
+            return {'reasons':[note], 'busy':True}
+        return {'state':'waiting','note':note}
 
     def collect(self):
-        try:
-            arm = self.arm_status()
-        except Exception as exc:
-            arm = {'connected': False, 'ready': False, 'error': str(exc)}
-        try:
-            grip = self.gripper_status()
-        except Exception as exc:
-            grip = {'connected': False, 'ready': False, 'error': str(exc)}
-        try:
-            admission = self.admission_status()
-        except Exception as exc:
-            admission = {'reasons': ['Application admission: '+str(exc)]}
-        reasons = list(admission['reasons'])
-        if not arm['ready']:
-            reasons.append('UR3e: '+arm.get('error', arm.get('note', 'Chưa sẵn sàng.')))
-        if not grip['ready']:
-            reasons.append(grip.get('error', grip.get('note', 'SUSGRIP chưa sẵn sàng.')))
+        arm, grip, admission = (self._read(k) for k in ('arm','gripper','admission'))
+        reasons = list(admission.get('reasons') or [])
+        if arm.get('ready') is not True:
+            reasons.append('UR3e: '+str(arm.get('error') or arm.get('note') or 'Chưa sẵn sàng.'))
+        if grip.get('ready') is not True:
+            reasons.append('SUSGRIP: '+str(grip.get('error') or grip.get('note') or 'Chưa sẵn sàng.'))
         busy = bool(arm.get('busy') or grip.get('busy') or admission.get('busy'))
         if busy:
             reasons.append('Đang có tác vụ hoặc dữ liệu trạng thái đang được cập nhật.')
-        reasons = list(dict.fromkeys(reasons))
-        ready = bool(not busy and not reasons and arm['ready'] and grip['ready'])
-        return {'ready': ready, 'connected': arm['connected'], 'robot_ip': arm.get('robot_ip'),
-                'busy': busy, 'reasons': reasons, 'status': {'arm': arm, 'gripper': grip, 'admission': admission},
-                'capabilities': {'rtde_motion_control': arm['ready'],
-                                 'gripper_control': grip['ready'], 'pick_place': ready}}
+        ready = bool(not busy and not reasons and arm.get('ready') is True and grip.get('ready') is True)
+        status = {'arm':arm,'gripper':grip,'admission':admission}
+        if 'vision' in self._providers:
+            status['vision'] = self._read('vision')
+        return {'ready':ready,'connected':arm.get('connected'),'robot_ip':arm.get('robot_ip'),'busy':busy,
+                'reasons':list(dict.fromkeys(reasons)), 'status':status,
+                'capabilities':{'rtde_motion_control':arm.get('ready') is True,'gripper_control':grip.get('ready') is True,'pick_place':ready}}
