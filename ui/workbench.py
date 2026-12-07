@@ -321,7 +321,7 @@ def commit_game_frame(board, received_ms, received_monotonic, enabled):
                 publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":False,"knownCells":stable_result["known_cells"],"confidence":stable_result["confidence"],"board":stable_result["board"]})
             return True
         full_consensus.last_sent = received_ms
-        publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":True,"knownCells":90,"board":board})
+        publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":True,"yoloVerified":False,"knownCells":90,"board":board})
         return True
 
 

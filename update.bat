@@ -1,15 +1,10 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-set "PYTHONUTF8=1"
-if "%~1"=="" (
-  set "MODE=--check"
-) else (
-  set "MODE=%~1"
-)
-if exist ".venv\Scripts\python.exe" (
-  ".venv\Scripts\python.exe" "_update\apply.py" %MODE%
-) else (
-  python "_update\apply.py" %MODE%
-)
+set "mode=%~1"
+if "%mode%"=="" set "mode=check"
+if "%mode%"=="--check" set "mode=check"
+if "%mode%"=="--apply" set "mode=apply"
+if "%mode%"=="--rollback" set "mode=rollback"
+py -3 _update\update.py %mode%
 exit /b %errorlevel%

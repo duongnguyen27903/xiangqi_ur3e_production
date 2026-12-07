@@ -118,6 +118,7 @@ const monitor = (() => {
     const t = data.type || '';
     if (t === 'CLIENT_STATUS') return ({camera:'camera',robot:'bridge',dashboard:'dashboard'})[data.role] || 'server';
     if (/^VISION|^SIMULATION_(SYNC|BOARD|CAMERA)|^CAMERA_INPUT/.test(t)) return 'vision';
+    if (/^ROBOT_BOARD_VERIFIED/.test(t)) return 'vision';
     if (/^ROBOT|^HARDWARE/.test(t)) return 'game';
     return /^(WELCOME|ERROR)$/.test(t) ? 'server' : 'game';
   }
@@ -150,7 +151,7 @@ function position(r, c) {
 }
 function updateStartFromCameraButton() {
   if (!els.startFromCamera) return;
-  const busy = state && ['ROBOT_MOVING'].includes(state.gameStatus);
+  const busy = state && ['ROBOT_MOVING', 'VERIFYING'].includes(state.gameStatus);
   const ready = cameraConnected && latestVisionKnownCells === 90 && !busy;
   els.startFromCamera.disabled = !ready;
   els.startFromCamera.textContent = !cameraConnected
@@ -192,6 +193,7 @@ function renderBoard() {
   els.humanLegend.innerHTML = `<i class="dot ${sideDotClass(humanSide)}"></i> Người chơi – ${sideName(humanSide)}`;
   els.robotLegend.innerHTML = `<i class="dot ${sideDotClass(robotSide)}"></i> Robot – ${sideName(robotSide)}`;
   els.turn.textContent = state.gameStatus === 'ROBOT_MOVING' ? `Robot (${sideName(robotSide)}) đang đi`
+    : state.gameStatus === 'VERIFYING' ? 'Đang xác minh'
     : state.gameStatus === 'SYNCING_BOARD' ? 'Chờ đồng bộ bàn thật'
     : state.gameStatus === 'ROBOT_THINKING' ? `AI (${sideName(robotSide)}) đang tính`
     : state.gameStatus === 'WAITING_FOR_HARDWARE_ARM' ? 'Chờ ARM robot'
@@ -223,13 +225,13 @@ function renderBoard() {
   els.historyCount.textContent = state.totalMoves ?? state.moveHistory.length;
   els.mode.value = state.executionMode;
   els.cameraInput.checked = !!state.cameraInputEnabled;
-  els.cameraInput.disabled = state.executionMode !== 'simulation' || ['ROBOT_MOVING','ROBOT_THINKING'].includes(state.gameStatus);
+  els.cameraInput.disabled = state.executionMode !== 'simulation' || ['ROBOT_MOVING','ROBOT_THINKING','VERIFYING'].includes(state.gameStatus);
   els.cameraInput.parentElement.classList.toggle('is-disabled', els.cameraInput.disabled);
   els.arm.classList.toggle('hidden', state.executionMode !== 'hardware');
   els.arm.textContent = state.robotDisarmPending ? 'ĐANG DISARM…' : state.hardwareArmed ? 'DISARM ROBOT' : state.robotArmPending ? 'ĐANG ARM…' : 'ARM ROBOT';
-  els.arm.disabled = state.robotArmPending || state.robotDisarmPending || state.gameStatus === 'ROBOT_MOVING' || (!state.hardwareArmed && !state.robotClientReady);
+  els.arm.disabled = state.robotArmPending || state.robotDisarmPending || state.gameStatus === 'ROBOT_MOVING' || state.gameStatus === 'VERIFYING' || (!state.hardwareArmed && !state.robotClientReady);
   els.arm.title = state.hardwareArmed ? 'Kết thúc quyền điều phối khi robot không chạy task' : state.robotClientReady ? 'Bắt đầu phiên điều phối Game Server' : (state.robotHealth?.reasons || ['Robot RTDE chưa READY']).join(' · ');
-  $('stopTaskBtn').classList.toggle('hidden', state.executionMode !== 'hardware' || !['ROBOT_MOVING'].includes(state.gameStatus));
+  $('stopTaskBtn').classList.toggle('hidden', state.executionMode !== 'hardware' || !['ROBOT_MOVING','VERIFYING'].includes(state.gameStatus));
   $('recoverTaskBtn').classList.toggle('hidden', state.executionMode !== 'hardware' || state.gameStatus !== 'ERROR' || state.hardwareArmed || state.robotDisarmPending);
   els.arm.classList.toggle('btn-danger', !state.hardwareArmed);
   els.arm.classList.toggle('btn-secondary', state.hardwareArmed);
@@ -372,9 +374,9 @@ function handleMessage(data) {
       break;
     case 'ROBOT_STATUS': handleRobotProgress(data); break;
     case 'ROBOT_EXECUTION_DONE':
-      if (!data.simulated) break;
-      els.robotProgress.style.width = '100%'; updateRobotStatus('SIMULATOR_READY', 'Robot ảo đã hoàn thành');
+      els.robotProgress.style.width = '100%'; updateRobotStatus('VERIFYING', data.simulated ? 'Robot ảo đã hoàn thành' : 'Chờ camera xác minh bàn cờ');
       addLog(`Robot task ${data.taskId} done`); break;
+    case 'ROBOT_BOARD_VERIFIED': addLog(`Camera xác nhận robot task ${data.taskId}`, 'info'); break;
     case 'ROBOT_MOVE_COMMITTED': addLog('Nước đi của robot đã được commit', 'info'); break;
     case 'ROBOT_EXECUTION_FAILED': updateRobotStatus('ERROR', data.reason); addLog(`Robot failed: ${data.reason}`, 'error'); toast(`Robot lỗi: ${data.reason}`); break;
     case 'EXECUTION_MODE_CHANGED': toast(`Đã chuyển sang ${data.executionMode.toUpperCase()}`); addLog(`Mode changed: ${data.executionMode}`); break;
