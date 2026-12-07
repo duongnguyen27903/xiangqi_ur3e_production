@@ -72,7 +72,7 @@ class LatestWorker:
             return {'state': 'waiting', 'note': 'Kết quả đã cũ hoặc mất phiên camera'}
         return state
 
-    def display(self):
+    def latest(self):
         with self._lock:
             item, result = self._item, self._result
         if item is not None and self.raw.valid(item):

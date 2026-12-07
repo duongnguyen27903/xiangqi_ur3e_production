@@ -6,6 +6,25 @@ import numpy as np
 from camera.fixed_camera import FixedCamera, CELLS, FIT, CHECK, rc, matrix, transform, grid_pixels, geometry, assess, atomic_json
 
 class CalibrationCamera(FixedCamera):
+    def attach_source(self, source):
+        self.source = source
+        self.source_item = None
+
+    def _check_source(self):
+        source = getattr(self,'source',None)
+        if source is not None:
+            item = getattr(self,'source_item',None)
+            if item is None or not source.valid(item):
+                raise ValueError('No fresh calibration observation from current D435i session')
+
+    def require_fresh(self):
+        self._check_source()
+        return super().require_fresh()
+
+    def raw_frame(self):
+        self._check_source()
+        return super().raw_frame()
+
     def save(self): atomic_json(self.path,self.data)
 
     def freeze(self, confirmed):

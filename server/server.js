@@ -100,6 +100,20 @@ wss.on('connection', (ws, req) => {
       if (!ws.role) throw new Error('Gửi HELLO trước khi gửi dữ liệu');
 
       switch (data.type) {
+        case 'VISION_OBSERVATION': {
+          if (ws.role !== 'camera') throw new Error('Chỉ CAMERA_CLIENT được gửi VISION_OBSERVATION');
+          if (!Number.isFinite(data.timestamp) || Date.now()-data.timestamp > 5000 || data.timestamp > Date.now()+1000) return;
+          if (!Xiangqi.isValidObservedBoard(data.board)) throw new Error('Invalid observed board');
+          const corners = Array.isArray(data.corners) && data.corners.length === 4 && data.corners.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)) ? data.corners : null;
+          const drift = Object.fromEntries(['A0','A8','J0','J8'].filter(k=>Number.isFinite(data.driftPx?.[k])).map(k=>[k,data.driftPx[k]]));
+          // Diagnostic channel only: never call handleVisionSnapshot, update game state or arm.
+          sendToRole('dashboard', {type:'VISION_OBSERVATION', board:data.board, sequence:data.sequence,
+            timestamp:data.timestamp, knownCells:Xiangqi.knownCellCount(data.board), corners,
+            lockOk:data.lockOk===true, note:String(data.note||'').slice(0,500), driftPx:drift,
+            driftLimitPx:Number.isFinite(data.driftLimitPx)?data.driftLimitPx:null,
+            hardwareVerified:false, motionAuthorized:false});
+          break;
+        }
         case 'BOARD_SNAPSHOT': {
           if (ws.role !== 'camera') throw new Error('Chỉ CAMERA_CLIENT được gửi BOARD_SNAPSHOT');
           if (data.stable !== true) return;

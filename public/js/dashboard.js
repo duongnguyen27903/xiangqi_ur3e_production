@@ -24,9 +24,9 @@ let currentLogSource = "server";
 let toastTimer = null;
 // Read-only monitoring. No device commands or additional connections.
 const monitor = (() => {
-  const names = {server:'Game Server / WebSocket', dashboard:'Dashboard', bridge:'Robot client / Python', camera:'Camera client', vision:'ONNX / bàn cờ', yolo:'YOLO / tâm quân XY', arm:'UR3e / RTDE Receive', urdash:'UR Dashboard', grip:'SUSGRIP', calibration:'Hiệu chuẩn / tọa độ', safety:'Điều kiện vận hành', game:'Luật cờ / điều phối'};
+  const names = {server:'Game Server / WebSocket', dashboard:'Dashboard', bridge:'Robot client / Python', camera:'Camera client', vision:'ONNX / bàn cờ', snapshot:'Game / snapshot', yolo:'YOLO / tâm quân XY', arm:'UR3e / RTDE Receive', urdash:'UR Dashboard', grip:'SUSGRIP', calibration:'Hiệu chuẩn / tọa độ', safety:'Điều kiện vận hành', game:'Luật cờ / điều phối'};
   const records = new Map(), entries = [];
-  let roles = {}, health = null, vision = null, healthAt = 0, visionAt = 0, board = null, online = false, initialized = false;
+  let roles = {}, health = null, vision = null, observation = null, healthAt = 0, visionAt = 0, board = null, online = false, initialized = false;
   const staleMs = 15000, snapshotMs = 5000; // UI freshness only, not execution gates.
   const val = x => x == null ? 'chưa báo cáo' : String(x);
   const reasons = x => Array.isArray(x) ? x.join(' · ') : '';
@@ -66,22 +66,30 @@ const monitor = (() => {
       set(id, online ? tri(v,'ONLINE','OFFLINE') : 'MẤT LIÊN KẾT', 'WebSocket role: '+role, v === true ? 'good' : 'warn');
     }
     const vFresh = online && roles.camera === true && vision && now-visionAt <= snapshotMs;
-    if (!vFresh) {
-      set('vision', vision ? 'DỮ LIỆU CŨ' : 'CHƯA CÓ DỮ LIỆU', 'Chưa nhận snapshot mới', 'warn');
-    } else {
-      const count = vision.knownCells;
-      set('vision', vision.stable === true ? 'SNAPSHOT ỔN ĐỊNH' : 'CHƯA ỔN ĐỊNH', `${val(count)}/90 ô · #${val(vision.sequence)}`, count === 90 && vision.stable === true ? 'good' : 'warn', `${vision.stable}|${count}`);
-    }
-    $('visionStatus').textContent = vFresh ? `Snapshot nhận gần đây · ${val(vision.knownCells)}/90 ô rõ` : 'Chưa có snapshot mới (bàn bên dưới chỉ là dữ liệu đã nhận)';
     const fresh = online && roles.robot === true && health && now-healthAt <= staleMs;
     const vd = fresh ? health.status?.vision : null;
     const onnx = vd?.onnx, yolo = vd?.yolo;
     const diagFresh = x => x && (x.captured_ms == null || (now-x.captured_ms >= 0 && now-x.captured_ms <= snapshotMs));
-    if (!vFresh && diagFresh(onnx)) {
+    const rawFresh = online && roles.camera === true && observation && now-observation.timestamp >= -1000 && now-observation.timestamp <= snapshotMs;
+    // Each card is assigned exactly once. Raw recognition is not a game snapshot.
+    if (rawFresh) {
+      const drift = Object.entries(observation.driftPx||{}).map(([k,v])=>`${k}=${v.toFixed(1)}px`).join(' · ');
+      set('vision','NHẬN DIỆN',detail(`${observation.knownCells}/90 ô`,observation.lockOk?'Khóa vật lý đạt':'Chưa đạt khóa vật lý',observation.note,drift),
+          observation.lockOk?'good':'warn',`raw|${observation.knownCells}|${observation.lockOk}|${observation.note}`);
+    } else if (diagFresh(onnx)) {
       const recognized = onnx.state === 'recognized';
-      set('vision', recognized ? (onnx.lock_ok ? 'NHẬN DIỆN / CHỜ SNAPSHOT' : 'CHỈ XEM TRƯỚC') : onnx.state === 'error' ? 'LỖI NHẬN DIỆN' : 'ĐANG CHỜ',
-          detail(recognized && `${val(onnx.known_cells)}/90 ô`, onnx.note, vd?.publisher), onnx.state === 'error' ? 'bad' : 'warn');
+      set('vision',recognized?'NHẬN DIỆN (TELEMETRY)':onnx.state==='error'?'LỖI NHẬN DIỆN':'ĐANG CHỜ',
+          detail(recognized&&`${val(onnx.known_cells)}/90 ô`,onnx.note,vd?.publisher),onnx.state==='error'?'bad':'warn');
+    } else {
+      set('vision','CHƯA CÓ KẾT QUẢ MỚI','Chờ nhận diện ONNX độc lập','warn');
     }
+    if (vFresh) {
+      set('snapshot',vision.stable===true?'SNAPSHOT ỔN ĐỊNH':'CHƯA ỔN ĐỊNH',`${val(vision.knownCells)}/90 ô · #${val(vision.sequence)}`,
+          vision.stable===true?'good':'warn',`${vision.stable}|${vision.knownCells}`);
+    } else {
+      set('snapshot',vision?'DỮ LIỆU CŨ':'CHƯA CÓ SNAPSHOT','Game chưa nhận snapshot hợp lệ mới','warn');
+    }
+    $('visionStatus').textContent = vFresh ? `Snapshot nhận gần đây · ${val(vision.knownCells)}/90 ô rõ` : 'Chưa có snapshot mới (bàn bên dưới chỉ là dữ liệu đã nhận)';
     if (diagFresh(yolo)) {
       set('yolo', yolo.state === 'recognized' ? 'CÓ TÂM PIXEL' : yolo.state === 'error' ? 'LỖI' : 'ĐANG CHỜ',
           detail(yolo.state === 'recognized' && `${val(yolo.count)} quân`, yolo.note), yolo.state === 'error' ? 'bad' : yolo.state === 'recognized' ? 'good' : 'warn');
@@ -106,14 +114,15 @@ const monitor = (() => {
     set('game', online && board ? val(board.gameStatus) : 'CHƯA RÕ', online && board ? detail(board.executionMode, 'Revision '+val(board.revision), board.lastError) : 'Chờ trạng thái game', online && board?.gameStatus === 'ERROR' ? 'bad' : 'neutral', `${online}|${board?.gameStatus}|${board?.executionMode}|${board?.lastError}`);
   }
   function receive(data) {
-    if (data.type === 'WELCOME') { online = true; board = data.state; roles = {}; health = vision = null; healthAt = visionAt = 0; }
+    if (data.type === 'WELCOME') { online = true; board = data.state; roles = {}; health = vision = observation = null; healthAt = visionAt = 0; }
     if (data.type === 'BOARD_STATE') board = data;
-    if (data.type === 'CLIENT_STATUS') { roles[data.role] = data.online === true; if (!data.online && data.role === 'robot') { health = null; healthAt = 0; } if (!data.online && data.role === 'camera') { vision = null; visionAt = 0; } }
+    if (data.type === 'CLIENT_STATUS') { roles[data.role] = data.online === true; if (!data.online && data.role === 'robot') { health = null; healthAt = 0; } if (!data.online && data.role === 'camera') { vision = observation = null; visionAt = 0; } }
     if (data.type === 'SYSTEM_TELEMETRY' || data.type === 'ROBOT_READY') { health = data; healthAt = Date.now(); }
     if (data.type === 'VISION_PREVIEW') { vision = data; visionAt = Date.now(); }
+    if (data.type === 'VISION_OBSERVATION') observation = data;
     render();
   }
-  function disconnect() { online = false; roles = {}; health = vision = board = null; healthAt = visionAt = 0; render(); }
+  function disconnect() { online = false; roles = {}; health = vision = observation = board = null; healthAt = visionAt = 0; render(); }
   function init() {
     for (const [id,name] of Object.entries(names)) {
       const option = document.createElement('option'); option.value = id; option.textContent = name; $('monitorFilter').append(option);
@@ -368,6 +377,7 @@ function handleMessage(data) {
     case 'SIMULATION_SYNC_SKIPPED':
       addLog(data.message, 'warn'); toast(data.message); break;
     case 'VISION_REJECTED': addLog(`Vision snapshot rejected: ${data.reason}`, 'warn'); break;
+    case 'VISION_OBSERVATION':
     case 'SYSTEM_TELEMETRY': break; // monitor only
     case 'ROBOT_READY':
       if (state) { state.robotClientReady = data.ready === true && data.connected === true; state.robotHealth = data; renderBoard(); }

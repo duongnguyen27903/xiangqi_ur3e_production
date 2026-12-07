@@ -74,8 +74,21 @@ class SupervisedGameBridge:
         self._armed = False
 
     def start(self):
+        if self.thread is not None and self.thread.is_alive():
+            return
+        self.halt.clear()
         self.thread = threading.Thread(target=self._run, daemon=True, name='supervised-game-bridge')
         self.thread.start()
+
+    def close(self):
+        self.halt.set()
+        with self.lock:
+            self._revoke_locked()
+            ws = self.ws
+        if ws is not None:
+            ws.close()
+        if self.thread is not None and self.thread is not threading.current_thread():
+            self.thread.join(3)
 
     def send(self, data):
         with self.lock:
@@ -115,6 +128,9 @@ class SupervisedGameBridge:
 
 
     def _open(self, ws):
+        if self.halt.is_set():
+            ws.close()
+            return
         with self.lock:
             self.ws = ws; self.serial += 1; self.state = None
             self._revoke_locked()

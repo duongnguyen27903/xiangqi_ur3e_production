@@ -21,6 +21,9 @@ def main():
     from dotenv import load_dotenv
     from system.project_config import camera_config, camera_intrinsics, robot_config, home_q, susgrip_connection, DEFAULT_SUSGRIP_CONNECTION
     from camera.fixed_camera import CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json
+    from camera.service import VisionService
+    from camera.realsense_camera import RealSenseCamera
+    from vision.worker import LatestWorker
     from tools.calibration.camera import CalibrationCamera as FixedCamera
     from vision.recognition.chessboard_detector import ChessboardDetector
     from tools.calibration.registration import CalibrationRegistration as BaseRegistration
@@ -81,36 +84,75 @@ def main():
     detector = ChessboardDetector(pose_model_path=str(ROOT/'onnx/pose/4_v6-0301.onnx'), full_classifier_model_path=str(ROOT/'onnx/layout_recognition/nano_v3-0319.onnx'))
 
 
-    def calibration_frame(frame):
-        stamp = time.monotonic()
+    # Same native RGB source/profile as runtime; a separate session, never concurrent.
+    raw_camera = VisionService()
+    fixed.attach_source(raw_camera)
+    native_camera = RealSenseCamera(FIXED_CONFIG['realsense'],raw_camera.observe)
+    generation = None
+
+    def calibration_frame(item):
+        nonlocal generation
         if not task_lock.acquire(blocking=False):
-            return frame, 'Đang có tác vụ thiết bị; không cập nhật mẫu.'
+            return {'state':'busy','note':'Đang có tác vụ thiết bị; không cập nhật mẫu.'},None
         try:
             with vision_lock:
-                if frame is None:
-                    fixed.raw=None
+                if not raw_camera.valid(item):
+                    return {'state':'waiting','note':'Ảnh đã cũ'},None
+                if generation != item.generation:
+                    fixed.raw = None
                     fixed.invalidate()
-                    return None, 'Chưa có ảnh.'
+                    generation = item.generation
+                frame = item.frame
                 try:
                     if intrinsics is not None:
                         h,w=frame.shape[:2]
                         if intrinsics['image_wh'] != [w,h]: raise ValueError('Intrinsics resolution mismatch')
                         frame=cv2.undistort(frame,np.asarray(intrinsics['camera_matrix'],float),np.asarray(intrinsics['dist_coeffs'],float))
-                    fixed.remember_raw(frame)
                     corners,scores=detector.pred_keypoints(cv2.cvtColor(frame,cv2.COLOR_RGB2BGR))
-                    m=fixed.observe(frame,corners,scores,received_monotonic=stamp)
+                    with raw_camera.current(item) as current:
+                        if not current: raise ValueError('Mất phiên camera hoặc ảnh đã cũ')
+                        fixed.remember_raw(frame,received_monotonic=item.received_monotonic)
+                        m=fixed.observe(frame,corners,scores,received_monotonic=item.received_monotonic)
+                        fixed.source_item = item
                     overlay=frame.copy()
                     for cell,uv in zip(CELLS,grid_pixels(m)):
                         u,v=map(int,np.round(uv))
                         cv2.circle(overlay,(u,v),3,(40,230,90),-1)
                         cv2.putText(overlay,cell,(u+4,v-4),cv2.FONT_HERSHEY_SIMPLEX,.35,(40,230,90),1,cv2.LINE_AA)
                     highlight_a0(overlay,np.asarray(corners,float))
-                    return overlay,'ONNX: mẫu mới; xác nhận đúng bốn góc trước khi khóa.'
+                    note = 'ONNX: mẫu mới; xác nhận đúng bốn góc trước khi khóa.'
+                    return {'state':'recognized','note':note},overlay
                 except Exception as exc:
                     fixed.invalidate()
-                    return frame,str(exc)
+                    fixed.source_item = None
+                    return {'state':'error','note':str(exc)},None
         finally:
             task_lock.release()
+
+    def missing_calibration():
+        if not task_lock.acquire(blocking=False):
+            return
+        try:
+            with vision_lock:
+                fixed.raw = None
+                fixed.invalidate()
+                fixed.source_item = None
+        finally:
+            task_lock.release()
+
+    calibration_worker = LatestWorker('calibration-onnx',raw_camera,calibration_frame,on_missing=missing_calibration)
+
+    def calibration_display():
+        try:
+            raw = raw_camera.fresh().frame
+        except ValueError:
+            raw = None
+        return raw,calibration_worker.latest(),native_camera.status()+' | '+calibration_worker.status().get('note','')
+
+    @atexit.register
+    def close_camera():
+        native_camera.close()
+        calibration_worker.close()
 
     def feedback_after_move(pick_place, info, target):
         """Interpret the already-returned real response; no extra device request/write."""
@@ -674,7 +716,7 @@ def main():
     with gr.Blocks(title='Xiangqi UR3e | Calibration tools', fill_width=True, **BLOCK_STYLE) as demo:
         gr.Markdown('# Công cụ hiệu chuẩn độc lập\nKhông kết nối Game Server. Tắt runtime và các client điều khiển khác. Các thao tác chuyển động vẫn cần kiểm tra và xác nhận tại chỗ.')
         with gr.Row():
-            webcam=dashboard_image(label='Camera hiệu chuẩn',sources=['webcam'],type='numpy',streaming=True,height=250,elem_id='cal-camera')
+            webcam=dashboard_image(label='D435i RGB / hiệu chuẩn',type='numpy',interactive=False,height=250,elem_id='cal-camera')
             keypoints_output=dashboard_image(label='ONNX / 90 điểm',height=250,interactive=False)
         camera_note=gr.Textbox(label='Trạng thái ảnh',interactive=False)
         with gr.Tabs():
@@ -898,8 +940,11 @@ def main():
                     mplan.click(preview_plan,[msource,mdest,mh,mextra],[mstate,mview,mreport,mslider])
                     mslider.change(preview_frame,[mstate,mslider],mview)
                     mcover.click(preview_coverage,mh,[mtable,msummary,mfile])
-        webcam.stream(fn=calibration_frame,inputs=[webcam],outputs=[keypoints_output,camera_note],stream_every=0.5,concurrency_limit=1)
+        refresh = gr.Timer(.5,active=True)
+        refresh.tick(calibration_display,None,[webcam,keypoints_output,camera_note],queue=False,show_progress="hidden")
 
+    native_camera.start()
+    calibration_worker.start()
     demo.queue()
     demo.launch(server_name='127.0.0.1',server_port=int(os.getenv('CALIBRATION_PORT','7861')),**({'css':DASHBOARD_CSS} if CSS_AT_LAUNCH else {}))
 

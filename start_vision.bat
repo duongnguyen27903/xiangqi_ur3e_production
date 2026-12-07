@@ -5,5 +5,9 @@ if not exist ".venv\Scripts\python.exe" (
   pause
   exit /b 1
 )
-".venv\Scripts\python.exe" -m ui.workbench
+if /i "%~1"=="--headless" (
+  ".venv\Scripts\python.exe" -m system.runtime
+) else (
+  ".venv\Scripts\python.exe" -m system.runtime --ui
+)
 pause
