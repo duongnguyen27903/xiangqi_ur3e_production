@@ -11,7 +11,6 @@ const AI_DEPTH = { easy: 1, medium: 2, hard: 3 };
 const HARDWARE_PROTOCOL = 'game-server-cycle-v2';
 const MAX_CAMERA_AGE = Number(process.env.CAMERA_SNAPSHOT_MAX_AGE_MS || 12000);
 const TASK_TIMEOUT = 15 * 60 * 1000;
-const VERIFY_TIMEOUT = 45000;
 
 class GameManager {
   constructor({ broadcast, sendToRole, getRobotClient, getCameraClient }) {
@@ -38,7 +37,6 @@ class GameManager {
     this.latestVisionSequence = null;
     this.cameraBaselineEstablished = false;
     this.latestVisionHardware = false;
-    this.latestVisionYolo = false;
     this.latestVisionCapturedAt = 0;
     this.hardwareArmed = false;
     this.robotArmPending = false;
@@ -101,24 +99,23 @@ class GameManager {
       positionSource: this.state.positionSource || 'STANDARD',
       importedVisionSequence: this.state.importedVisionSequence ?? null,
       latestVisionKnownCells: this.latestVisionBoard ? Xiangqi.knownCellCount(this.latestVisionBoard) : 0,
-      latestVisionYolo: this.latestVisionYolo,
       latestVisionSequence: this.latestVisionSequence
     };
   }
 
   emitState() { this.broadcast(this.snapshot()); }
 
-  hardwareBoardMatches(board = this.state.board, requireYolo = false) {
-    return this.latestVisionHardware && (!requireYolo || this.latestVisionYolo) && Date.now() - this.latestVisionCapturedAt <= MAX_CAMERA_AGE &&
+  hardwareBoardMatches(board = this.state.board) {
+    return this.latestVisionHardware && Date.now() - this.latestVisionCapturedAt <= MAX_CAMERA_AGE &&
       Xiangqi.boardMatchesObservation(board, this.latestVisionBoard, 90);
   }
 
   tick() {
     const p = this.pendingRobotMove;
     if (this.executionMode !== 'hardware' || !p || this.state.gameStatus === 'ERROR') return;
-    if (Date.now() > (p.robotDone ? p.doneAt + VERIFY_TIMEOUT : p.startedAt + TASK_TIMEOUT)) {
+    if (Date.now() > p.startedAt + TASK_TIMEOUT) {
       this.sendToRole('robot', { type: 'STOP_ROBOT_MOTION', reason: 'TASK_TIMEOUT' });
-      this.failRobotMove(p.taskId, 'TASK_OR_CAMERA_VERIFY_TIMEOUT');
+      this.failRobotMove(p.taskId, 'TASK_TIMEOUT');
     }
   }
 
@@ -127,7 +124,7 @@ class GameManager {
   setExecutionMode(mode) {
     if (!['simulation', 'hardware'].includes(mode)) throw new Error('executionMode must be simulation or hardware');
     if (mode === this.executionMode) return;
-    if (this.pendingRobotMove || this.pendingSimulationSync || ['ROBOT_MOVING', 'VERIFYING', 'SYNCING_BOARD'].includes(this.state.gameStatus)) {
+    if (this.pendingRobotMove || this.pendingSimulationSync || ['ROBOT_MOVING', 'SYNCING_BOARD'].includes(this.state.gameStatus)) {
       throw new Error('Không thể đổi chế độ khi còn robot task hoặc đồng bộ bàn cờ chưa hoàn tất');
     }
     const previousMode = this.executionMode;
@@ -156,7 +153,7 @@ class GameManager {
 
   setCameraInputEnabled(enabled) {
     if (this.executionMode !== 'simulation') throw new Error('Camera input toggle chỉ áp dụng ở Simulation; Hardware luôn dùng camera.');
-    if (this.pendingRobotMove || ['ROBOT_MOVING', 'ROBOT_THINKING', 'VERIFYING'].includes(this.state.gameStatus)) {
+    if (this.pendingRobotMove || ['ROBOT_MOVING', 'ROBOT_THINKING'].includes(this.state.gameStatus)) {
       throw new Error('Không thể đổi nguồn nhập khi robot đang thực hiện lượt.');
     }
 
@@ -213,8 +210,8 @@ class GameManager {
     if (cameraAgeMs > cameraMaxAgeMs) {
       throw new Error(`Không thể ARM: snapshot camera đã cũ (${Math.round(cameraAgeMs / 1000)} giây). Chờ snapshot mới.`);
     }
-    if (!this.hardwareBoardMatches(this.state.board,true)) {
-      throw new Error('Không thể ARM: snapshot camera / YOLO chưa khớp bàn cờ trên dashboard. Hãy đồng bộ bàn vật lý trước.');
+    if (!this.hardwareBoardMatches(this.state.board)) {
+      throw new Error('Không thể ARM: snapshot camera chưa khớp bàn cờ trên dashboard. Hãy đồng bộ bàn vật lý trước.');
     }
 
     // Two-stage ARM: the local bridge reserves the device pair, then acknowledges
@@ -282,7 +279,7 @@ class GameManager {
       data.armed === true && this.state.gameStatus !== 'FINISHED' && !this.robotDisarmPending && this.getRobotClient() && this.robotClientReady && this.getCameraClient() &&
       (!data.robot_ip || !this.robotHealth?.robot_ip || data.robot_ip === this.robotHealth.robot_ip) &&
       cameraAgeMs <= cameraMaxAgeMs &&
-      this.hardwareBoardMatches(this.state.board,true) && this.robotCapabilities.pick_place
+      this.hardwareBoardMatches(this.state.board) && this.robotCapabilities.pick_place
     );
     if (!handshakeStillValid) {
       this.robotArmPending = false;
@@ -364,7 +361,7 @@ class GameManager {
   }
 
   disarmHardware() {
-    if (this.executionMode === 'hardware' && ['ROBOT_MOVING', 'VERIFYING'].includes(this.state.gameStatus)) {
+    if (this.executionMode === 'hardware' && ['ROBOT_MOVING'].includes(this.state.gameStatus)) {
       throw new Error('Robot đang trong task. Dùng nút Emergency Stop vật lý; DISARM không phải lệnh dừng chuyển động.');
     }
     if (this.executionMode !== 'hardware') return;
@@ -436,7 +433,7 @@ class GameManager {
   }
 
   reset(options = {}) {
-    if (['ROBOT_MOVING', 'VERIFYING'].includes(this.state.gameStatus)) {
+    if (['ROBOT_MOVING'].includes(this.state.gameStatus)) {
       throw new Error('Không thể reset khi robot đang hoạt động hoặc chờ xác minh.');
     }
     if (this.pendingRobotMove) throw new Error('Vẫn còn robot task chưa kết thúc.');
@@ -500,7 +497,7 @@ class GameManager {
     if (this.executionMode === 'hardware' && (this.hardwareArmed || this.robotArmPending || this.robotDisarmPending)) {
       throw new Error('Hãy DISARM UR3e và chờ xác nhận DISARMED trước khi nhập thế cờ mới từ camera.');
     }
-    if (this.pendingRobotMove || ['ROBOT_MOVING', 'VERIFYING'].includes(this.state.gameStatus)) {
+    if (this.pendingRobotMove || ['ROBOT_MOVING'].includes(this.state.gameStatus)) {
       throw new Error('Không thể bắt đầu thế cờ mới khi robot đang thực hiện hoặc xác minh task.');
     }
     if (!this.getCameraClient()) {
@@ -589,7 +586,6 @@ class GameManager {
     }
     if (this.executionMode === 'hardware' && (metadata.hardwareVerified !== true || !Number.isFinite(metadata.timestamp) || metadata.timestamp > Date.now()+1000 || metadata.timestamp <= this.latestVisionCapturedAt || Date.now()-metadata.timestamp > MAX_CAMERA_AGE || Xiangqi.knownCellCount(board) !== 90)) return;
     this.latestVisionHardware = metadata.hardwareVerified === true && Number.isFinite(metadata.timestamp) && Xiangqi.knownCellCount(board) === 90;
-    this.latestVisionYolo = this.latestVisionHardware && metadata.yoloVerified === true;
     this.latestVisionCapturedAt = metadata.timestamp || 0;
     this.latestVisionBoard = Xiangqi.cloneBoard(board);
     this.latestVisionReceivedAt = Date.now();
@@ -600,7 +596,6 @@ class GameManager {
       timestamp: metadata.timestamp ?? Date.now(),
       stable: metadata.stable === true,
       knownCells: Xiangqi.knownCellCount(board),
-      yoloVerified: this.latestVisionYolo,
       source: 'camera'
     });
 
@@ -677,16 +672,8 @@ class GameManager {
 
   handleHardwareVision(observedBoard) {
     if (this.state.gameStatus === 'ERROR' || this.state.gameStatus === 'FINISHED') return;
-    const pending = this.pendingRobotMove;
-    if (pending) {
-      if (pending.robotDone && this.latestVisionCapturedAt > pending.doneAt && this.hardwareBoardMatches(pending.expectedBoard,true)) {
-        pending.cameraVerified = true;
-        this.broadcast({ type: 'ROBOT_BOARD_VERIFIED', taskId: pending.taskId });
-        if (pending.robotDone) this.commitRobotMove();
-      }
-      // Intermediate board states (piece lifted, captured piece removed, hand/gripper occlusion) are ignored.
-      return;
-    }
+    // Physical execution is not integrated. Do not infer completion from vision.
+    if (this.pendingRobotMove) return;
 
     if (!this.cameraBaselineEstablished) {
       if (this.hardwareBoardMatches()) {
@@ -704,7 +691,7 @@ class GameManager {
       return;
     }
 
-    if (this.state.gameStatus === 'WAITING_FOR_CAMERA' && this.state.currentTurn === this.robotSide && this.hardwareArmed && this.hardwareBoardMatches(this.state.board,true)) { this.startRobotTurn(); return; }
+    if (this.state.gameStatus === 'WAITING_FOR_CAMERA' && this.state.currentTurn === this.robotSide && this.hardwareArmed && this.hardwareBoardMatches(this.state.board)) { this.startRobotTurn(); return; }
     if (this.state.gameStatus !== 'HUMAN_TURN' || this.state.currentTurn !== this.humanSide) return;
     // Do not gate ingestion of the human's physical move on RTDE READY/ARM.
     // Robot readiness only gates the robot's own reply. Otherwise a missing
@@ -779,7 +766,7 @@ class GameManager {
     if (this.executionMode === 'hardware' && !this.robotCapabilities.pick_place) {
       this.state.gameStatus = 'WAITING_FOR_PICK_PLACE_CAPABILITY';
       this.state.robotStatus = 'COMMISSIONING_REQUIRED';
-      this.state.lastError = 'Đã ghi nhận nước đi của người chơi. UR3e chưa đủ điều kiện chạy chu trình gắp đặt đã nghiệm thu.';
+      this.state.lastError = 'Đã ghi nhận nước đi của người chơi. Chưa tích hợp bộ thực thi và xác minh vật lý game mới.';
       this.broadcast({
         type: 'HUMAN_MOVE_ACCEPTED',
         side: this.humanSide,
@@ -791,7 +778,7 @@ class GameManager {
       this.broadcast({
         type: 'ROBOT_TASK_BLOCKED', reason: 'PICK_PLACE_DISABLED',
         humanSide: this.humanSide, robotSide: this.robotSide,
-        message: 'Nước đi người chơi đã được đồng bộ. Không gửi robot task vì chưa có capability gắp đặt đã nghiệm thu.'
+        message: 'Nước đi người chơi đã được đồng bộ. Không gửi robot task khi chưa tích hợp bộ thực thi game mới.'
       });
       this.emitState();
       return;
@@ -839,30 +826,16 @@ class GameManager {
 
   async startRobotTurn() {
     if (this.state.currentTurn !== this.robotSide || this.state.gameStatus === 'FINISHED' || this.pendingRobotMove) return;
-    if (this.executionMode === 'hardware' && (!this.hardwareArmed || !this.robotClientReady)) {
-      this.state.gameStatus = 'WAITING_FOR_HARDWARE_ARM';
-      this.state.robotStatus = 'DISARMED';
-      this.emitState();
-      return;
-    }
-    if (this.executionMode === 'hardware' && (!this.robotCapabilities.pick_place)) {
+    if (this.executionMode === 'hardware') {
+      if (this.state.gameStatus === 'ERROR') return;
       this.state.gameStatus = 'WAITING_FOR_PICK_PLACE_CAPABILITY';
       this.state.robotStatus = 'COMMISSIONING_REQUIRED';
-      this.state.lastError = 'Chưa có bộ cấp tuyến gắp đặt đã nghiệm thu và phiên phần cứng sẵn sàng.';
-      this.broadcast({
-        type: 'ROBOT_TASK_BLOCKED', reason: 'PICK_PLACE_DISABLED',
-        humanSide: this.humanSide, robotSide: this.robotSide,
-        message: this.state.lastError
-      });
+      this.state.lastError = 'Chưa tích hợp bộ thực thi và xác minh vật lý game mới.';
+      this.broadcast({type:'ROBOT_TASK_BLOCKED', reason:'GAME_EXECUTOR_NOT_INTEGRATED', message:this.state.lastError});
       this.emitState();
       return;
     }
 
-    if (this.executionMode === 'hardware' && !this.hardwareBoardMatches(this.state.board,true)) {
-      this.state.gameStatus = 'WAITING_FOR_CAMERA';
-      this.state.lastError = 'Cần snapshot đủ 90 ô và YOLO khớp bàn trước khi gửi task.';
-      this.emitState(); return;
-    }
     this.state.gameStatus = 'ROBOT_THINKING';
     this.state.robotStatus = this.executionMode === 'simulation' ? 'SIMULATOR_READY' : 'PLANNING';
     this.emitState();
@@ -874,14 +847,6 @@ class GameManager {
     }
 
     const { piece, captured } = this.validateRobotMoveSides(move);
-    if (this.executionMode === 'hardware' && captured) {
-      this.state.gameStatus = 'WAITING_FOR_PICK_PLACE_CAPABILITY';
-      this.state.robotStatus = 'COMMISSIONING_REQUIRED';
-      this.state.lastError = 'Chưa tích hợp thao tác ăn quân tự động; không gửi lệnh.';
-      this.broadcast({type:'ROBOT_TASK_BLOCKED', reason:'CAPTURE_NOT_IMPLEMENTED', message:this.state.lastError});
-      this.emitState();
-      return;
-    }
     const expectedBoard = Xiangqi.applyMove(this.state.board, move.from, move.to);
     const taskId = `robot_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const command = {
@@ -897,7 +862,7 @@ class GameManager {
       beforeBoard: Xiangqi.cloneBoard(this.state.board),
       operation: captured ? 'CAPTURE_AND_MOVE' : 'PICK_AND_PLACE'
     };
-    this.pendingRobotMove = { taskId, move, piece, captured, expectedBoard, robotDone: false, cameraVerified: false, startedAt: Date.now(), command };
+    this.pendingRobotMove = { taskId, move, piece, captured, expectedBoard, robotDone: false, startedAt: Date.now(), command };
     this.state.gameStatus = 'ROBOT_MOVING';
     this.state.robotStatus = 'EXECUTING';
     this.broadcast({ type: 'ROBOT_TASK_STARTED', taskId, from: move.from, to: move.to, piece, capturedPiece: captured, side: this.robotSide, humanSide: this.humanSide, robotSide: this.robotSide, operation: command.operation });
@@ -921,15 +886,6 @@ class GameManager {
       return;
     }
 
-    const robot = this.getRobotClient();
-    if (!robot || robot.readyState !== 1) {
-      this.failRobotMove(taskId, 'ROBOT_CLIENT_DISCONNECTED');
-      return;
-    }
-    this.state.robotStatus = 'COMMAND_SENT';
-    this.broadcast({ type: 'ROBOT_STATUS', taskId, phase: 'COMMAND_SENT', message: 'Game Server đã điều phối yêu cầu; chờ phản hồi thiết bị.' });
-    this.emitState();
-    robot.send(JSON.stringify(command));
   }
 
   handleRobotStatus(data) {
@@ -940,26 +896,15 @@ class GameManager {
   }
 
   handleRobotDone(data) {
-    if (!this.pendingRobotMove || data.taskId !== this.pendingRobotMove.taskId) return;
-    if (this.state.gameStatus === 'ERROR' || this.pendingRobotMove.robotDone) return;
-    if (data.status !== 'SUCCESS' || data.revision !== this.pendingRobotMove.command.revision || data.cycleCompleted !== true || data.homeReached !== true) {
-      this.failRobotMove(data.taskId, data.message || 'ROBOT_EXECUTION_FAILED');
-      return;
-    }
-    this.pendingRobotMove.robotDone = true;
-    this.pendingRobotMove.cameraVerified = false;
-    this.pendingRobotMove.doneAt = Date.now();
-    this.state.gameStatus = 'VERIFYING';
-    this.state.robotStatus = 'WAITING_CAMERA_VERIFICATION';
-    this.broadcast({ type: 'ROBOT_EXECUTION_DONE', taskId: data.taskId, status: 'SUCCESS', simulated: false });
-    this.emitState();
-    // Only a new full camera snapshot captured after this ACK can commit.
+    if (this.executionMode !== 'hardware' || !this.pendingRobotMove || data.taskId !== this.pendingRobotMove.taskId || this.state.gameStatus === 'ERROR') return;
+    // No physical result contract is installed; reject an unexpected completion.
+    this.failRobotMove(data.taskId, 'GAME_EXECUTOR_NOT_INTEGRATED');
   }
 
   commitRobotMove() {
     const pending = this.pendingRobotMove;
     if (!pending) return;
-    if (this.executionMode === 'hardware' && (this.state.gameStatus !== 'VERIFYING' || !(pending.robotDone && pending.cameraVerified))) return;
+    if (this.executionMode !== 'simulation' || !pending.robotDone) return;
 
     this.state.board = Xiangqi.cloneBoard(pending.expectedBoard);
     this.state.lastMove = { from: pending.move.from, to: pending.move.to, piece: pending.piece, captured: pending.captured, by: 'ROBOT' };
