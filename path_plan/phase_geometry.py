@@ -123,3 +123,74 @@ def diagnose_phase(leg, *, work_z_mm, pieces, held, pick, place, src, dst,
     if released:
         results['observed_release_lower_plane_hypothesis']=evaluate(MIN_TCP_Z_MM,observed_release_mm)
     return results
+
+def jaw_sweep_report(q, *, support_mm, pieces, piece_height, start_mm, end_mm, target=None):
+    """Conservative swept AABB for the existing *nominal linear-jaw* model.
+
+    The arm is stationary. The union of endpoint finger AABBs bounds the
+    full linear translation; no new jaw dimensions or tolerances are assumed.
+    Target contact is reported separately, never deleted from the evidence.
+    Not evidence of the real linkage, deflection, grasp, or safety clearance.
+    """
+    from path_plan.precision_model import box_gap, capsule_box_lower
+    a=PrecisionModel(float(support_mm)/1000,piece_height,pieces,start_mm)
+    b=PrecisionModel(float(support_mm)/1000,piece_height,pieces,end_mm)
+    first=dict(a.tool_boxes(q)); last=dict(b.tool_boxes(q))
+    gaps=[]
+    def add(gap,pair,intended=False):
+        if not math.isfinite(gap): raise ValueError('Nonfinite jaw sweep gap')
+        gaps.append({'pair':pair,'gap_mm':float(gap)*1000,'target_contact_candidate':intended})
+    caps=a.arm.capsules(q)[:-1]
+    for name in ('finger_left','finger_right'):
+        lo=np.minimum(first[name][0],last[name][0]); hi=np.maximum(first[name][1],last[name][1]); swept=(lo,hi)
+        add(lo[2]-a.floor,name+'/table')
+        for link,p0,p1,r in caps[:5]:
+            add(capsule_box_lower(p0,p1,r,swept),link+'/'+name)
+        for p in pieces:
+            x,y=p.xy; r=p.radius
+            obstacle=(np.array([x-r,y-r,a.floor]),np.array([x+r,y+r,a.floor+p.height]))
+            add(box_gap(swept,obstacle),name+'/piece_'+p.cell,p.cell==target)
+    other=[v for v in gaps if not v['target_contact_candidate']]
+    target_rows=[v for v in gaps if v['target_contact_candidate']]
+    return {'model':'nominal_linear_jaw_endpoint_union_aabb',
+            'start_mm':float(start_mm),'end_mm':float(end_mm),'support_mm':float(support_mm),
+            'minimum':min(gaps,key=lambda v:v['gap_mm']),
+            'non_target_minimum':min(other,key=lambda v:v['gap_mm']),
+            'possible_non_target_overlap':any(v['gap_mm']<=0 for v in other),
+            'target_contacts':target_rows,'pair_gaps':gaps,
+            'jaw_sweep_validated':False,'motion_authorized':False,'real_collision_validated':False}
+
+
+def diagnose_route(plan, rows, params, *, initial_opening_mm=None):
+    """One route, seven motion phases and stationary jaw sweeps, no device I/O.
+
+    All results belong to the exact supplied native route. The support planes
+    and the gripper envelope retain their existing diagnostic-only semantics.
+    """
+    from board.piece_spec import PIECE_DIAMETER_MM, PIECE_HEIGHT_MM
+    from path_plan.route_plan import LEG_NAMES
+    src,dst=plan['source'],plan['destination']
+    pieces=[Piece(cell,tuple(float(v)/1000 for v in item[1]),PIECE_DIAMETER_MM/2000,PIECE_HEIGHT_MM/1000)
+            for cell,item in rows.items()]
+    held=next(p for p in pieces if p.cell==src)
+    legs={leg['name']:leg for leg in plan['legs']}
+    if tuple(leg['name'] for leg in plan['legs'])!=LEG_NAMES:
+        raise ValueError('Expected complete ordered native route')
+    pick=legs['lower_pick']['target_m_rad']; place=legs['lower_place']['target_m_rad']
+    phases={leg['name']:diagnose_phase(leg,work_z_mm=plan['work_z_mm'],pieces=pieces,held=held,
+            pick=pick,place=place,src=src,dst=dst,open_mm=params['open_mm'],
+            observed_grasp_mm=params['hold_mm'],observed_release_mm=params['release_mm'],
+            grasp_q=legs['lower_pick']['target_q_rad']) for leg in plan['legs']}
+    # Destination placement is the existing model's nominal target, not a new measurement.
+    placed=[p for p in pieces if p.cell!=src]+[Piece(dst,tuple(place[:2]),held.radius,held.height)]
+    def sweep(q, obstacles, start, end, target=None):
+        return {'working_plane_comparison':jaw_sweep_report(q,support_mm=plan['work_z_mm'],pieces=obstacles,piece_height=held.height,start_mm=start,end_mm=end,target=target),
+                'lower_plane_hypothesis':jaw_sweep_report(q,support_mm=MIN_TCP_Z_MM,pieces=obstacles,piece_height=held.height,start_mm=start,end_mm=end,target=target)}
+    jaws={'open_empty': {'state':'initial_opening_not_observed'} if initial_opening_mm is None else
+                sweep(legs['approach_source']['start_q_rad'],pieces,initial_opening_mm,params['open_mm']),
+          # Include the entire commanded range, not just the expected contact width.
+          'close_pick':sweep(legs['lower_pick']['target_q_rad'],pieces,params['open_mm'],params['close_mm'],src),
+          'open_place':sweep(legs['lower_place']['target_q_rad'],placed,params['hold_mm'],params['open_mm'],dst)}
+    return {'schema':'single-native-route-geometry-v1','phases':phases,'jaw_sweeps':jaws,
+            'motion_authorized':False,'real_collision_validated':False}
+

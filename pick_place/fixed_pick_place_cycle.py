@@ -146,21 +146,10 @@ class FixedPickPlaceCycle:
                             expected_board=command['beforeBoard'],expected_after=command['expectedBoard'],
                             device_sample=data['device_sample'],progress=progress)
 
-    def _geometry_diagnostics(self, plan, rows, params):
-        """Reuse the existing phase model and operator-measured piece dimensions."""
-        from board.piece_spec import PIECE_DIAMETER_MM, PIECE_HEIGHT_MM
-        from path_plan.precision_model import Piece
-        from path_plan.phase_geometry import diagnose_phase
-        src,dst=plan['source'],plan['destination']
-        pieces=[Piece(cell,tuple(float(v)/1000 for v in item[1]),PIECE_DIAMETER_MM/2000,PIECE_HEIGHT_MM/1000)
-                for cell,item in rows.items()]
-        held=next(p for p in pieces if p.cell==src)
-        legs={leg['name']:leg for leg in plan['legs']}
-        pick=legs['lower_pick']['target_m_rad']; place=legs['lower_place']['target_m_rad']
-        return {leg['name']:diagnose_phase(leg,work_z_mm=plan['work_z_mm'],pieces=pieces,held=held,
-                pick=pick,place=place,src=src,dst=dst,open_mm=params['open_mm'],
-                observed_grasp_mm=params['hold_mm'],observed_release_mm=params['release_mm'],
-                grasp_q=legs['lower_pick']['target_q_rad']) for leg in plan['legs']}
+    def _geometry_diagnostics(self, plan, rows, params, *, initial_opening_mm=None):
+        """All estimated geometry belongs to the same native route."""
+        from path_plan.phase_geometry import diagnose_route
+        return diagnose_route(plan,rows,params,initial_opening_mm=initial_opening_mm)
 
     def prepare(self, src, dst, *, params, expected_board=None):
         """Full data/native/estimated-geometry preparation; no moveJ/L or gripper write.
@@ -300,7 +289,7 @@ class FixedPickPlaceCycle:
                 if plan['board_reference'] != scene_reference: raise RuntimeError('Định danh bàn thay đổi sau quan sát.')
                 
                 context={'route':plan,'scene':rows,'gripper':baseline,'grip_parameters':params}
-                context['geometry_diagnostics']=self._geometry_diagnostics(plan,rows,params)
+                context['geometry_diagnostics']=self._geometry_diagnostics(plan,rows,params,initial_opening_mm=info['status']['position_mm'])
                 bound=route_checksum(context)
                 # Existing T10.19 assessor contract. Diagnostic data never substitutes for it.
                 review=self.physical_assessor(deepcopy(context))
