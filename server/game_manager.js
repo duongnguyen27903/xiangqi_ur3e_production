@@ -507,7 +507,7 @@ class GameManager {
       throw new Error('Camera chưa kết nối. Hãy chạy app.py và chờ camera gửi snapshot ổn định.');
     }
     if (!this.latestVisionBoard || !this.latestVisionReceivedAt) {
-      throw new Error('Chưa nhận được snapshot camera. Hãy bật iVCam và chờ nhận diện bàn cờ.');
+      throw new Error('Chưa nhận được snapshot camera. Kiểm tra D435i đã kết nối và chờ nhận diện bàn cờ.');
     }
     const ageMs = Date.now() - this.latestVisionReceivedAt;
     const maxAgeMs = Number(process.env.CAMERA_SNAPSHOT_MAX_AGE_MS || 12000);

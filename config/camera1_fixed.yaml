@@ -3,7 +3,13 @@
 min_corner_score: 0.10
 max_corner_drift_px: 50
 stable_frames: 1
-# Keep one browser webcam source. No OpenCV VideoCapture or RealSense.
+# Single native RealSense D435i RGB stream for runtime Workbench.
+# Keep the measured image size; do not resize to disguise calibration mismatch.
+realsense:
+  width: 1920
+  height: 1080
+  fps: 8
+  serial: null  # set exact serial only if several D435i cameras are connected
 yolo:
   weights: models/xiangqi_piece_yolo.pt
   confidence: 0.1

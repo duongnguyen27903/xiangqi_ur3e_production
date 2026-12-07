@@ -39,6 +39,7 @@ from gripper.gripper_session import GripperSession
 from system.task_coordination import PhysicalTaskLock, _try_work
 from pick_place.fixed_pick_place_cycle import FixedPickPlaceCycle
 from camera.service import VisionService
+from camera.realsense_camera import RealSenseCamera
 from game_bridge.supervised_game import SupervisedGameBridge, FullBoardConsensus
 from system.system_status import SystemStatus
 from ur3e import ur3e_driver as arm_motion
@@ -315,10 +316,10 @@ def commit_game_frame(board, received_ms, received_monotonic, enabled):
         publish_due = strict and received_ms-full_consensus.last_sent >= 2000
         if not publish_due:
             if stable_result is not None and not strict:
-                publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":False,"knownCells":stable_result["known_cells"],"confidence":stable_result["confidence"],"board":stable_result["board"]})
+                publisher.publish({"type":"BOARD_SNAPSHOT","source":"realsense_d435i","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":False,"knownCells":stable_result["known_cells"],"confidence":stable_result["confidence"],"board":stable_result["board"]})
             return True
         full_consensus.last_sent = received_ms
-        publisher.publish({"type":"BOARD_SNAPSHOT","source":"ivcam","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":True,"yoloVerified":False,"knownCells":90,"board":board})
+        publisher.publish({"type":"BOARD_SNAPSHOT","source":"realsense_d435i","sequence":received_ms,"timestamp":received_ms,"stable":True,"hardwareVerified":True,"yoloVerified":False,"knownCells":90,"board":board})
         return True
 
 
@@ -526,10 +527,11 @@ def _read_piece_occupancy(src,dst):
 
 
 def dashboard_camera_status():
+    native = '**D435i:** ' + native_camera.status() + '  \n'
     if not vision_lock.acquire(blocking=False):
-        return vision_service.status()
+        return native + vision_service.status()
     try:
-        return camera_health(fixed)
+        return native + camera_health(fixed)
     finally:
         vision_lock.release()
 
@@ -837,6 +839,10 @@ def nav_handler(page_id):
         return dashboard_tab(page_id) if evt.selected else gr.skip()
     return select
 
+# Acquisition is owned by the Python runtime, not by browser sessions.
+native_camera = RealSenseCamera(FIXED_CONFIG['realsense'], detect_frame)
+atexit.register(native_camera.close)
+
 # Gradio 4/5 accept CSS on Blocks; Gradio 6 moved it to launch().
 CSS_AT_LAUNCH = "css" in inspect.signature(gr.Blocks.launch).parameters
 BLOCK_STYLE = {} if CSS_AT_LAUNCH else {"css": DASHBOARD_CSS}
@@ -869,8 +875,8 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                     live_scale=gr.Number(label="Speed scaling (%)",interactive=False)
                 live_status=gr.Textbox(label="Trạng thái RTDE",interactive=False)
                 live_outputs=[live_z,live_above,live_speed,live_scale,live_status,telemetry_summary]
-            with gr.Accordion("Camera nguồn · webcam",open=True,elem_id="raw-camera-panel"):
-                webcam=dashboard_image(label="Camera duy nhất (bật tại đây)",sources=["webcam"],type="numpy",streaming=True,height=180,elem_id="camera-input")
+            with gr.Accordion("Camera nguồn · RealSense D435i",open=True,elem_id="raw-camera-panel"):
+                camera_input=dashboard_image(label="D435i RGB · tự kết nối",type="numpy",interactive=False,height=180,elem_id="camera-input")
                 image_zoom("camera-input")
             keypoints_output=dashboard_image(label="Ảnh camera + ONNX / lưới 90 điểm / A0",height=280,interactive=False,elem_id="camera-overlay")
             image_zoom("camera-overlay")
@@ -1008,11 +1014,13 @@ with gr.Blocks(title="Xiangqi UR3e | Dashboard V7.27", fill_width=True, **BLOCK_
                         comp.change(lambda: (False,"Chưa lập tuyến.",{},"Chưa chạy.",{}),None,[fixed_ok,fixed_preview_status,fixed_preview_json,fixed_status,fixed_json],queue=False)
     for nav_tab, page_id in nav_tabs:
         nav_tab.select(nav_handler(page_id),None,pages,queue=False,show_progress="hidden",trigger_mode="always_last")
-    webcam.stream(fn=detect_frame,inputs=[webcam],outputs=[keypoints_output,rectified_output,labels_output,board_output,timing_output,socket_output],stream_every=0.5,concurrency_limit=1)
+    camera_refresh = gr.Timer(0.5, active=True)
+    camera_refresh.tick(native_camera.display, None, [camera_input,keypoints_output,rectified_output,labels_output,board_output,timing_output,socket_output], queue=False, show_progress="hidden")
 
 if __name__ == "__main__":
     gripper.connect_at_startup(gripper_settings, config_error=gripper_config_error)
     print('SUSGRIP startup:', gripper.session_status(), flush=True)
     game_bridge.start()
+    native_camera.start()
     demo.queue()
     demo.launch(server_name="127.0.0.1",server_port=int(os.getenv("GRADIO_PORT","7860")), **({"css": DASHBOARD_CSS} if CSS_AT_LAUNCH else {}))

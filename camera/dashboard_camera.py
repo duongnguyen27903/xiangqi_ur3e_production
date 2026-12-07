@@ -11,7 +11,7 @@ def camera_health(fixed, now=None):
         return '**Camera:** Chưa nhận ảnh.'
     age = max(0., now - raw[0])
     if age > 5:
-        return f'**Camera: ảnh cũ ({age:.1f} giây).** Kiểm tra nguồn iVCam; không dùng ảnh này để khóa góc.'
+        return f'**Camera: ảnh cũ ({age:.1f} giây).** Kiểm tra kết nối USB D435i; không dùng ảnh này để khóa góc.'
     h, w = raw[1].shape[:2]
     latest = fixed.latest
     if latest is None or now - latest[0] > 5:
