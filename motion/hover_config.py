@@ -1,7 +1,6 @@
 """A0 commissioning registration and hover envelope configuration. Not a production safety rating."""
 import json
 import math
-from calibration_data.identity import camera_profile_id
 from pathlib import Path
 import numpy as np
 from system.project_config import camera_config, camera_intrinsics
@@ -14,8 +13,7 @@ def registered(root):
     root = Path(root)
     cfg = camera_config(root)
     intr = camera_intrinsics(root, cfg)
-    profile = camera_profile_id(intr)
-    reg = BaseRegistration(root, FixedCamera(root/'calibration_v7/board_session.json'), profile)
+    reg = BaseRegistration(root, FixedCamera(root/'calibration_v7/board_session.json'), intr)
     data = reg.load()  # checks lock/dataset identity, NOT live-camera visibility
     cell = next(c for c in data['cells'] if c['cell']=='A0')
     return data, vec(cell['reference_tcp_pose_m_rad'])

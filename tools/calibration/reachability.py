@@ -34,10 +34,21 @@ class ReachabilitySurvey:
         self.obs_path=self.directory/'observations.json'
 
     def load(self):
-        if not self.report_path.exists(): raise ValueError('Chưa khảo sát. Nhấn nút khảo sát 540 pose.')
+        if not self.report_path.exists(): raise ValueError('Chưa có khảo sát.')
         d=json.loads(self.report_path.read_text(encoding='utf-8'))
-        if d['registration_id']!=self.reg.load()['registration_id']:
-            raise ValueError('Ánh xạ bàn cờ đã đổi; cần khảo sát lại.')
+        reg=self.reg.load()
+        cfg=self.driver.direct_config_status()
+        cells={r['cell']: np.asarray(r['reference_tcp_pose_m_rad'],float) for r in reg['cells']}
+        if d.get('robot_ip') != cfg['robot_ip'] or not np.allclose(d['expected_tcp_offset_m_rad'],cfg['expected_tcp_offset_m_rad'],atol=1e-6,rtol=0):
+            raise ValueError('Robot hoặc TCP không khớp khảo sát.')
+        rows=d['rows']
+        expected={(c,h) for c in CELLS for h in HEIGHTS}
+        if len(rows)!=len(expected) or {(r['cell'],r['z_add_mm']) for r in rows}!=expected:
+            raise ValueError('Lưới khảo sát không đầy đủ.')
+        for row in rows:
+            p=cells[row['cell']].copy();p[2]+=row['z_add_mm']/1000
+            if not np.allclose(p,row['pose_m_rad'],atol=1e-6,rtol=0):
+                raise ValueError('Tọa độ khảo sát không khớp bảng hiện tại.')
         return d
 
     def save(self, d):
@@ -52,7 +63,7 @@ class ReachabilitySurvey:
         temp.replace(self.csv_path)
 
     def run(self, progress=lambda n,total:None):
-        reg=self.reg.load(); identity=reg['registration_id']
+        reg=self.reg.load(); reference=self.reg.reference_geometry(reg)
         rows=[]
         cells={r['cell']:r for r in reg['cells']}
         for h in HEIGHTS:
@@ -60,7 +71,7 @@ class ReachabilitySurvey:
                 p=pose_math.vec(cells[cell]['reference_tcp_pose_m_rad']).copy();p[2]+=h/1000
                 rows.append(dict(cell=cell,z_add_mm=h,pose_m_rad=p.tolist(),radius_xy_mm=float(np.linalg.norm(p[:2])*1000),status='not_checked',collision_status='unknown',motion_authorized=False))
         cfg=self.driver.direct_config_status();ip=cfg['robot_ip'];expected=pose_math.vec(cfg['expected_tcp_offset_m_rad'])
-        d=dict(schema=1,registration_id=identity,started_utc=datetime.now(timezone.utc).isoformat(),robot_ip=ip,
+        d=dict(schema=1,started_utc=datetime.now(timezone.utc).isoformat(),robot_ip=ip,
                expected_tcp_offset_m_rad=expected.tolist(),heights_mm=list(HEIGHTS),rows=rows,complete=False,
                checked_count=0,motion_command_attempted=False,motion_authorized=False,stage='rtde_receive',
                note='Stationary native IK/limit query only. No self/environment collision model; no route or clearance validation.')
@@ -89,7 +100,7 @@ class ReachabilitySurvey:
                         if i%10==0 or i+1==len(rows):progress(i+1,len(rows))
                         if (i+1)%90==0:self.save(d)
                     motion.state(rr,True)
-                if self.reg.load()['registration_id']!=identity:raise RuntimeError('Registration changed during survey')
+                if self.reg.reference_geometry()!=reference:raise RuntimeError('Registration changed during survey')
             d.update(complete=True,stage='complete')
         except Exception as exc:
             d['error']=str(exc)
@@ -101,10 +112,10 @@ class ReachabilitySurvey:
         return d
 
     def observations(self):
-        identity=self.reg.load()['registration_id']
+        self.reg.load()
         d=json.loads(self.obs_path.read_text(encoding='utf-8')) if self.obs_path.exists() else {}
-        if d.get('registration_id')!=identity:return {'registration_id':identity,'items':{}}
-        return d
+        # Retain hazard notes; no old ID may suppress a reported obstacle.
+        return {'items': d.get('items', {})}
 
     def mark(self,cell,note):
         if cell not in CELLS:raise ValueError('Invalid cell')
@@ -119,7 +130,7 @@ class ReachabilitySurvey:
         for h in HEIGHTS:
             group=[r for r in d['rows'] if r['z_add_mm']==h]
             by_height[str(h)]={s:sum(r['status']==s for r in group) for s in STATUS}
-        return {k:d[k] for k in ('registration_id','stage','checked_count','complete','motion_command_attempted','note') if k in d}|{'total':len(d['rows']),'by_z_add_mm':by_height,'error':d.get('error'),'failed_at': [d.get('active_cell'),d.get('active_z_add_mm')] if d.get('error') else None,'dashboard':d.get('dashboard')}
+        return {k:d[k] for k in ('stage','checked_count','complete','motion_command_attempted','note') if k in d}|{'total':len(d['rows']),'by_z_add_mm':by_height,'error':d.get('error'),'failed_at': [d.get('active_cell'),d.get('active_z_add_mm')] if d.get('error') else None,'dashboard':d.get('dashboard')}
 
     def render(self,d,height,cell):
         height=int(height)

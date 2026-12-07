@@ -3,7 +3,6 @@ import csv
 import time
 from pathlib import Path
 import numpy as np
-from calibration_data.identity import new_camera_lock_id
 from camera.fixed_camera import FixedCamera, CELLS, FIT, CHECK, rc, matrix, transform, grid_pixels, geometry, assess, atomic_json
 
 class CalibrationCamera(FixedCamera):
@@ -23,7 +22,7 @@ class CalibrationCamera(FixedCamera):
         if self.data.get("corners") is not None:
             atomic_json(self.path.with_name("board_session_backup.json"), self.data)
         # A new lock invalidates the old physical registration.
-        self.data.update(corners=med.tolist(),image_wh=list(wh),corner_source=source,lock_id=new_camera_lock_id(),samples={},board_pixel_checks={},camera_profile_confirmed=True,tcp_datum_confirmed=False)
+        self.data.update(corners=med.tolist(),image_wh=list(wh),corner_source=source,samples={},board_pixel_checks={},camera_profile_confirmed=True,tcp_datum_confirmed=False)
         self.save()
 
     def record_pose(self,cell,pose,confirmed):

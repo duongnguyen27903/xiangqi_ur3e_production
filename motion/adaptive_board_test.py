@@ -28,8 +28,8 @@ class AdaptiveBoardTest(BoardTest):
         return planning_settings(self.reg.root)
     def preview(self,cell,clearance):
         d=super().preview(cell,clearance);d['note']='Requested hover only; actual selected height is in native plan. No motion.';return d
-    def identity(self):
-        return self.reg.load()['registration_id']
+    def reference_geometry(self):
+        return self.reg.reference_geometry()
     def planning_context(self,cell,expected,ip):
         return planning_context(self.reg,cell,expected,ip)
     def plan(self,cell,clearance,speed,home=False,destination=None,joint_speed=.15):
@@ -44,7 +44,7 @@ class AdaptiveBoardTest(BoardTest):
             clearance=float(clearance);home_q=self.home_q();cfg=self.hover.direct_config_status();ip=cfg['robot_ip'];expected=pose_math.vec(cfg['expected_tcp_offset_m_rad'])
             identity,cells,board,survey,nodes,source_path,model=self.planning_context(cell,expected,ip)
             preferred,margin=self.settings()
-            log.update(registration_id=identity,home_q_rad=home_q.tolist(),requested_z_add_mm=clearance,survey_source=source_path,preferred_transit_z_add_mm=preferred,proxy_review_margin_mm=margin)
+            log.update(board_reference=identity,home_q_rad=home_q.tolist(),requested_z_add_mm=clearance,survey_source=source_path,preferred_transit_z_add_mm=preferred,proxy_review_margin_mm=margin)
             log['stage']='rtde_receive'
             with self.hover.receive(ip) as rr:
                 try:
@@ -74,7 +74,7 @@ class AdaptiveBoardTest(BoardTest):
                     log['robot_status']=self.hover.robot_snapshot(rr)
                 except Exception:
                     log['robot_status']=self.hover.robot_snapshot(rr);raise
-            if self.identity()!=identity:raise RuntimeError('Registration changed')
+            if self.reference_geometry()!=identity:raise RuntimeError('Registration changed')
             token=uuid.uuid4().hex
             log.update(stage='review_required',plan_id=token,native_sample_screened=True,selected_z_add_mm=work,transit_z_add_mm=h,transit_z_m=(board['contact_z_mm']+h)/1000,height_adjusted=work!=clearance,height_attempts=attempts,planned_route=planner.report(),review_required=True)
             if not home:
@@ -109,7 +109,7 @@ class AdaptiveBoardTest(BoardTest):
         log.update(stage='review_recheck',dry_run=False,review_confirmed=True)
         try:
             def check_identity():
-                if self.identity()!=log['registration_id']:raise RuntimeError('Registration changed; re-plan')
+                if self.reference_geometry()!=log['board_reference']:raise RuntimeError('Registration changed; re-plan')
                 if not np.array_equal(self.home_q(),home_q) or self.settings()!=(preferred,margin):raise RuntimeError('Motion settings changed; re-plan')
             check_identity();cfg=self.hover.direct_config_status()
             if cfg['robot_ip']!=ip or not np.allclose(cfg['expected_tcp_offset_m_rad'],expected,atol=1e-6,rtol=0):raise RuntimeError('Robot configuration changed')

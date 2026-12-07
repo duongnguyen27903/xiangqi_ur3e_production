@@ -15,9 +15,8 @@ class Candidate:
     origin: str
     native: bool
 
-def load_candidates(data,expected_registration=None):
+def load_candidates(data):
     if not data.get('complete') or data.get('checked_count')!=540: raise ValueError('Survey must be complete (540)')
-    if expected_registration and data.get('registration_id')!=expected_registration: raise ValueError('Registration mismatch')
     if not np.allclose(vec(data['expected_tcp_offset_m_rad']),[0,0,.175,0,0,0],atol=1e-6,rtol=0): raise ValueError('TCP differs from nominal model')
     expected={(c,h) for c in CELLS for h in (20,30,50,75,100,150)}
     actual={(r['cell'],r['z_add_mm']) for r in data['rows']}
@@ -35,7 +34,7 @@ def load_candidates(data,expected_registration=None):
 
 class RouteRejected(ValueError): pass
 
-def survey_for(root, identity, expected, ip, cells):
+def survey_for(root, expected, ip, cells):
     live=root/'calibration_v7/reachability/reachability.json'
     bundled=root/'planner_data/reachability_reference.json'
     errors=[]
@@ -56,8 +55,8 @@ def survey_for(root, identity, expected, ip, cells):
     raise RouteRejected('No matching complete survey. Reuse matching JSON or survey again: '+ '; '.join(errors))
 
 def planning_context(registration, cell, expected, ip):
-    reg=registration.load();identity=reg['registration_id']
+    reg=registration.load();reference=registration.reference_geometry(reg)
     cells={r['cell']:r['reference_tcp_pose_m_rad'] for r in reg['cells']}
     board=registration.board_settings()
-    survey,nodes,source_path=survey_for(registration.root,identity,expected,ip,cells)
-    return identity,cells,board,survey,nodes,source_path,None
+    survey,nodes,source_path=survey_for(registration.root,expected,ip,cells)
+    return reference,cells,board,survey,nodes,source_path,None

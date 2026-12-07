@@ -20,7 +20,6 @@ def main():
     import numpy as np
     from dotenv import load_dotenv
     from system.project_config import camera_config, camera_intrinsics, robot_config, home_q, susgrip_connection, DEFAULT_SUSGRIP_CONNECTION
-    from calibration_data.identity import camera_profile_id
     from camera.fixed_camera import CELLS, FIT, CHECK, CORNERS, grid_pixels, atomic_json
     from tools.calibration.camera import CalibrationCamera as FixedCamera
     from vision.recognition.chessboard_detector import ChessboardDetector
@@ -45,9 +44,8 @@ def main():
     load_dotenv(ROOT / '.env')
     FIXED_CONFIG = camera_config(ROOT)
     intrinsics = camera_intrinsics(ROOT, FIXED_CONFIG)
-    profile_id = camera_profile_id(intrinsics)
     fixed = FixedCamera(ROOT / 'calibration_v7/board_session.json', FIXED_CONFIG['min_corner_score'], FIXED_CONFIG['max_corner_drift_px'], FIXED_CONFIG['stable_frames'])
-    registration = BaseRegistration(ROOT, fixed, profile_id)
+    registration = BaseRegistration(ROOT, fixed, intrinsics)
     robot_driver = UR3eDriver(ROOT)
     hover = RegistrationHover(registration, robot_driver)
     board_test = AdaptiveBoardTest(registration, robot_driver)
@@ -132,7 +130,7 @@ def main():
 
 
     def after_lock():
-        fixed.data["profile_id"]=profile_id; fixed.save()
+        fixed.data["intrinsics"]=intrinsics; fixed.save()
         registration.invalidate()
         corner_test.clear();board_test.clear()
         for folder,names in (("export",("board_coordinates.json","board_coordinates.csv")),("pendant_preview",("pendant_preview_90.json","pendant_preview_90.csv"))):
@@ -155,7 +153,7 @@ def main():
     def capture_pose(cell, confirmed):
         with task_lock, vision_lock:
             try:
-                registration.identity()  # RTDE sampling does not require live image visibility.
+                registration.saved_image()  # RTDE sampling does not require live image visibility.
                 if not confirmed: raise ValueError("Confirm tool datum and active TCP first")
                 from rtde_receive import RTDEReceiveInterface
                 cfg=robot_config(ROOT)
@@ -182,7 +180,7 @@ def main():
     def record_board_pixel(cell,u,v,confirmed):
         with task_lock, vision_lock:
             try:
-                registration.identity()
+                registration.saved_image()
                 fixed.record_board_pixel(cell,(u,v),confirmed)
                 return f"Đã ghi pixel giao điểm {cell}: ({u}, {v})",fixed.report()
             except Exception as e: return str(e),fixed.report()
@@ -213,7 +211,7 @@ def main():
     def show_locked_a0():
         with vision_lock:
             try:
-                registration.identity()
+                registration.saved_image()
                 return locked_camera_view(fixed)
             except Exception as exc:
                 return None, str(exc)
@@ -486,6 +484,7 @@ def main():
             p = OfflinePlanner(data, home=home_q(ROOT))
             report = p.plan(source, None if dest == "Chỉ thử một điểm" else dest, int(work_h), bool(extra))
             report['data_source'] = origin
+            report['survey_rows'] = data['rows']
             return report, draw_route(report,data,0), report, 0
         except Exception as e:
             report={'error':str(e),'motion_authorized':False,'motion_command_attempted':False}
@@ -496,7 +495,7 @@ def main():
     def preview_frame(report,percent):
         try:
             data,origin=offline_data()
-            if report.get('registration_id')!=data['registration_id'] or report.get('data_source')!=origin:
+            if report.get('survey_rows')!=data['rows'] or report.get('data_source')!=origin:
                 return '<p>Dữ liệu đã đổi. Lập lại tuyến.</p>'
             return draw_route(report,data,percent)
         except Exception:
@@ -601,15 +600,14 @@ def main():
         for role,label in [('pick','Gắp'),('place','Đặt')]:
             sample=samples.get(role)
             lines.append(f"**{label}:** ô {sample['cell']} · Z Base {sample['tcp_m_rad'][2]*1000:.3f} mm · độ mở thực {sample['position_mm']} mm" if sample else f"**{label}:** chưa lưu")
-        note = '\n\n**Mẫu lịch sử: chỉ xem trước/mô phỏng; chưa hợp lệ để chạy thật.**' if data.get('preview_compatibility') else ''
-        return '  \n'.join(lines)+('\n\nĐã đủ hai mẫu; chỉ dùng để lập tuyến thử.' if len(samples)==2 else '')+note
+        return '  \n'.join(lines)+('\n\nĐã đủ hai mẫu; chỉ dùng để lập tuyến thử.' if len(samples)==2 else '')
 
 
 
     def read_grasp():
         with vision_lock:
             status = pick_place.profile_status()
-            try: data=pick_place.load_preview()
+            try: data=pick_place.load()
             except Exception as e:data={'error':str(e)}
             return grasp_summary(data),{**data, 'profile_status':status}
 
@@ -625,20 +623,13 @@ def main():
 
 
 
-    def reuse_saved_grasp(confirmed):
-        with task_lock, vision_lock:
-            try:
-                data=pick_place.reuse_saved(confirmed=confirmed)
-                return '**Hồ sơ đã lưu hợp lệ với hiệu chuẩn hiện tại. Không dạy lại, không gửi lệnh.**\n\n'+grasp_summary(data),data,False
-            except Exception as e:
-                return '**Chưa dùng lại được hồ sơ:** '+str(e),{'error':str(e),'motion_authorized':False},False
 
 
 
     def read_teach_defaults():
         with vision_lock:
             try:
-                d=pick_place.load_preview().get('device',{})
+                d=pick_place.load().get('device',{})
                 return d.get('open_mm',GRASP_DEFAULTS['open_mm']),d.get('close_mm',GRASP_DEFAULTS['close_mm'])
             except Exception:return GRASP_DEFAULTS['open_mm'],GRASP_DEFAULTS['close_mm']
 
@@ -849,14 +840,11 @@ def main():
                     with gr.Row():
                         teach_save=gr.Button("Ghi TCP thực (chỉ đọc)",variant="primary")
                         teach_read=gr.Button("Xem mẫu đã lưu")
-                    reuse_ok=gr.Checkbox(label="Bàn, robot, TCP/ngón gắp, tay gắp, loại quân và mẫu giữ/thả đã xác minh vẫn không đổi",value=False)
-                    reuse_btn=gr.Button("Dùng lại hai mẫu đã lưu (không chuyển động)")
                     teach_summary=gr.Markdown("Chưa đọc mẫu.")
                     with gr.Accordion("Chi tiết mẫu hiệu chuẩn",open=False):
                         teach_json=gr.JSON()
                     teach_event=teach_save.click(teach_grasp,[teach_role,teach_cell,teach_open,teach_close,teach_ok],[teach_summary,teach_json,teach_ok])
                     teach_read.click(read_grasp,None,[teach_summary,teach_json]).then(read_teach_defaults,None,[teach_open,teach_close])
-                    reuse_btn.click(reuse_saved_grasp,[reuse_ok],[teach_summary,teach_json,reuse_ok]).then(read_teach_defaults,None,[teach_open,teach_close])
                     demo.load(read_grasp,None,[teach_summary,teach_json]).then(read_teach_defaults,None,[teach_open,teach_close])
                 with gr.Accordion("3. Đọc phản hồi giữ/thả (không điều khiển)",open=False):
                     gr.Markdown('Dùng khi tay gắp thật đã dừng và đang kết nối độc lập. Đọc liên tiếp trạng thái tay gắp và TCP/góc khớp UR3e khi đứng yên, lưu log live_evidence. Không gửi lệnh; kết quả chỉ là dấu hiệu, không xác nhận quân đang được giữ.')

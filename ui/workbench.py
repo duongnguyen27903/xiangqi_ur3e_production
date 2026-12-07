@@ -73,13 +73,10 @@ ROUTE_CONFLICT = 'ROUTE_CONFLICT: tuyến vật lý/hiệu chuẩn đang sử d�
 vision_service = VisionService()
 yolo = None
 intrinsics = camera_intrinsics(ROOT, FIXED_CONFIG)
-# Bind a saved lock to the image preprocessing configuration, including calibration contents.
-from calibration_data.identity import camera_profile_id
-profile_id = camera_profile_id(intrinsics)
-if fixed.data.get("corners") is not None and fixed.data.get("profile_id") != profile_id:
+# Compare actual saved preprocessing, not a session identifier.
+if fixed.data.get('corners') is not None and ('intrinsics' not in fixed.data or fixed.data['intrinsics'] != intrinsics):
     fixed.data.update(corners=None, image_wh=None, samples={}, board_pixel_checks={})
-    # Runtime rejects mismatched lock in memory; do not rewrite calibration.
-registration = BaseRegistration(ROOT, fixed, profile_id)
+registration = BaseRegistration(ROOT, fixed, intrinsics)
 robot_driver = UR3eDriver(ROOT)
 board_test = AdaptiveBoardTest(registration,robot_driver)
 live_telemetry=LiveTelemetry()

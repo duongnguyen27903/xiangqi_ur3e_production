@@ -33,7 +33,7 @@ def capture(pick_place, gripper, driver, phase):
     ref=reg['measured_contact_reference']
     local=contact_z_mm(ref,p2[:2]*1000)
     record={'recorded_utc':datetime.now(timezone.utc).isoformat(),
-            'source':'live_stationary_read_only','phase':phase,'registration_id':key['registration_id'],
+            'source':'live_stationary_read_only','phase':phase,
             'robot_ip':ip,'expected_tcp_offset_m_rad':key['expected_tcp_offset_m_rad'],
             'active_tcp_verified_by_this_read':False,'tcp_m_rad':p2.tolist(),'q_rad':q2.tolist(),
             'robot_status':status,'feedback':feedback,'evidence':result,

@@ -28,24 +28,6 @@ class Piece:
     height: float
 
 
-def scene_from_snapshot(snapshot, registration_id, diameter_mm, height_mm):
-    """Fresh YOLO snapshot supplied by caller, never a saved log. Unknowns stay explicit."""
-    if snapshot is None:
-        return [], {'status':'unknown','note':'No occupancy snapshot; never assume empty board.'}
-    if snapshot.get('error') or snapshot.get('mapping_blocked') or snapshot.get('registration_id')!=registration_id:
-        raise ValueError('Ảnh YOLO lỗi hoặc không khớp đăng ký bàn cờ.')
-    if snapshot.get('unassigned') or any(x.get('ambiguous') for x in snapshot.get('candidates',[])):
-        raise ValueError('YOLO còn quân chưa gán / trùng ô; kiểm tra lại ảnh trước khi lập mô hình.')
-    diameter=float(diameter_mm);height=float(height_mm)
-    if not math.isfinite(diameter) or not 0<diameter<=100 or not math.isfinite(height) or height<=0:
-        raise ValueError('Đường kính/chiều cao quân không hợp lệ.')
-    pieces=[]; seen=set()
-    for d in snapshot.get('candidates',[]):
-        cell=d['cell']; xy=np.asarray(d['reference_xyz_mm'][:2],float)/1000
-        if cell in seen or xy.shape!=(2,) or not np.isfinite(xy).all():raise ValueError('Invalid piece snapshot')
-        seen.add(cell);pieces.append(Piece(cell,tuple(xy),diameter/2000,height/1000))
-    return pieces, {'status':'snapshot_unverified','count':len(pieces),'mapping_mode':snapshot.get('mapping_mode'),
-                    'diameter_mm':diameter,'note':'YOLO may miss pieces; diameter and XY need physical verification.'}
 
 
 def box_bounds(T,center,size):

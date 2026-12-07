@@ -1,6 +1,5 @@
 {
   "schema": 1,
-  "registration_id": "7767acceef2a556e66c780cca129f16694c70250cfd2183a54be1f21173d28b3",
   "started_utc": "2026-12-03T10:42:08.063737+00:00",
   "robot_ip": "192.168.1.10",
   "expected_tcp_offset_m_rad": [

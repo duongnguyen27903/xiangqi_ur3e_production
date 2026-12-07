@@ -18,12 +18,14 @@ class BoardTest:
         self.last=None
 
     def target(self, cell, clearance):
-        data=self.reg.cell(cell)
+        if cell not in CELLS: raise ValueError('Invalid cell')
+        reg=self.reg.load()
+        data=next(x for x in reg['cells'] if x['cell']==cell)
         clearance=float(clearance)
         if not math.isfinite(clearance) or clearance<=self.reg.board_settings()['piece_height_mm']:
             raise ValueError('Z cộng thêm phải cao hơn mặt trên quân cờ; kiểm tra khoảng hở công cụ.')
         pose=pose_math.vec(data['reference_tcp_pose_m_rad']).copy();pose[2]+=clearance/1000
-        return pose,data['registration_id']
+        return pose,self.reg.reference_geometry(reg)
 
     def home_q(self):
         return home_q(self.reg.root)
@@ -37,7 +39,7 @@ class BoardTest:
 
     def preview(self,cell,clearance):
         target,identity=self.target(cell,clearance)
-        return {'cell':cell,'target_m_rad':target.tolist(),'registration_id':identity,'motion_sent':False}
+        return {'cell':cell,'target_m_rad':target.tolist(),'board_reference':identity,'motion_sent':False}
 
     def run(self, cell, clearance, speed, confirmed, home=False, destination=None):
         self.last=None
@@ -49,14 +51,14 @@ class BoardTest:
             log['stage']='target'; q_home=self.home_q(); log['home_q_rad']=q_home.tolist()
             transit=self.transit_z();log['transit_z_m']=transit
             if not home:
-                target,identity=self.target(cell,clearance); log.update(target_m_rad=target.tolist(),registration_id=identity)
+                target,identity=self.target(cell,clearance); log.update(target_m_rad=target.tolist(),board_reference=identity)
                 if destination is not None:
                     dest,dest_id=self.target(destination,clearance)
                     if dest_id!=identity: raise ValueError('Registration changed')
                     log.update(destination=destination,destination_m_rad=dest.tolist())
             cfg=self.hover.direct_config_status(); ip=cfg['robot_ip']; expected=pose_math.vec(cfg['expected_tcp_offset_m_rad'])
             def identity_check():
-                if not home and self.reg.cell(cell)['registration_id']!=identity: raise RuntimeError('Registration changed; abort cycle')
+                if not home and self.reg.reference_geometry()!=identity: raise RuntimeError('Registration changed; abort cycle')
             log['stage']='rtde_receive'
             with self.hover.receive(ip) as rr:
                 try:
@@ -93,5 +95,5 @@ class BoardTest:
     def progress(self):
         result=self.reg.load(); path=self.directory/'verified.json'
         d=json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
-        done=set(d.get('cells',{})) if d.get('registration_id')==result['registration_id'] else set()
+        done=set(d.get('cells',{})) if d.get('board_reference')==self.reg.reference_geometry(result) else set()
         return {'verified_count':len(done),'total':90,'verified_cells':[c for c in CELLS if c in done],'remaining':[c for c in CELLS if c not in done]}

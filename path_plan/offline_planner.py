@@ -86,8 +86,8 @@ def rrt_connect(model,a,b,iterations=350,seed=22):
 
 
 class Planner:
-    def __init__(self,data,expected_registration=None,model=None,home=HOME):
-        self.data=data; self.nodes=load_candidates(data,expected_registration); self.model=model or ProxyModel();self.home=vec(home)
+    def __init__(self,data,model=None,home=HOME):
+        self.data=data; self.nodes=load_candidates(data); self.model=model or ProxyModel();self.home=vec(home)
         self.pose_by_key={(r['cell'],r['z_add_mm']):vec(r['pose_m_rad']) for r in data['rows']}
     def candidates(self,cell,h,extra=False):
         k=(cell,h); out=list(self.nodes[k]); p=self.pose_by_key[k]
@@ -109,7 +109,7 @@ class Planner:
                 if candidates:native.append(h)
                 if any(self.model.valid(a.q) for a in candidates):proxy.append(h)
             rows.append({'cell':cell,'native_heights':native,'proxy_clear_heights':proxy,'proxy_clearance_known_real':False})
-        return {'registration_id':self.data['registration_id'],'native_cells':sum(bool(r['native_heights']) for r in rows),'proxy_cells':sum(bool(r['proxy_clear_heights']) for r in rows),'rows':rows,'motion_authorized':False,'notice':NOTICE}
+        return {'native_cells':sum(bool(r['native_heights']) for r in rows),'proxy_cells':sum(bool(r['proxy_clear_heights']) for r in rows),'rows':rows,'motion_authorized':False,'notice':NOTICE}
     def approaches(self,cell,work_h,extra=False):
         # Prefer +50 when possible, then other surveyed heights; never assume a fixed transit.
         lows=[a for a in self.candidates(cell,work_h,extra) if self.model.valid(a.q)]
@@ -144,7 +144,7 @@ class Planner:
     def plan(self,source,dest=None,work_h=20,extra=False):
         if source not in CELLS or (dest is not None and dest not in CELLS):raise ValueError('Invalid cell')
         if work_h not in (20,30,50):raise ValueError('Preview height must be 20, 30, or 50')
-        report={'source':source,'destination':dest,'work_z_add_mm':work_h,'motion_authorized':False,'motion_command_attempted':False,'notice':NOTICE,'registration_id':self.data['registration_id'],'status':'no_preview_found','legs':[], 'native_path_validated':False,'real_collision_validated':False,'gripper_actuated':False}
+        report={'source':source,'destination':dest,'work_z_add_mm':work_h,'motion_authorized':False,'motion_command_attempted':False,'notice':NOTICE,'status':'no_preview_found','legs':[], 'native_path_validated':False,'real_collision_validated':False,'gripper_actuated':False}
         src=self.approaches(source,work_h,extra); dst=self.approaches(dest,work_h,extra) if dest else []
         report['source_approaches']=len(src);report['destination_approaches']=len(dst)
         # bounded search, ranked by distance from Home; direct before RRT
@@ -188,7 +188,7 @@ class Planner:
             r=self.plan(cell,work_h=work_h)
             rows.append({k:r.get(k) for k in ('source','status','transit_z_add_mm','min_proxy_gap_mm','closest_proxy_pair')})
             progress(i+1,len(CELLS))
-        return {'registration_id':self.data['registration_id'],'work_z_add_mm':work_h,'preview_cells':sum(r['status']=='proxy_preview_found' for r in rows),'total_cells':90,'rows':rows,'motion_authorized':False,'native_path_validated':False,'real_collision_validated':False,'notice':NOTICE}
+        return {'work_z_add_mm':work_h,'preview_cells':sum(r['status']=='proxy_preview_found' for r in rows),'total_cells':90,'rows':rows,'motion_authorized':False,'native_path_validated':False,'real_collision_validated':False,'notice':NOTICE}
 
 
 def report_file(path):return json.loads(Path(path).read_text(encoding='utf-8'))

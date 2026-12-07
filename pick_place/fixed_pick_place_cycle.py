@@ -14,7 +14,8 @@ import math
 import time
 import numpy as np
 
-from calibration_data.identity import digest
+import hashlib
+import json
 from calibration_data.store import write_mapping
 from system.project_config import home_q, planning_settings, robot_config
 from ur3e import ur3e_driver as arm_state; from motion import motion_cycle as motion; from geometry import pose_math; from ur3e import motion_settings
@@ -41,10 +42,9 @@ def grip_parameters(open_mm, close_mm, hold_mm, release_mm):
     return dict(open_mm=op, close_mm=cl, hold_mm=hold, release_mm=release)
 
 
-def registration_digest(reg):
-    # Live camera visibility changes while the arm occludes the board.
-    # Bind calibration rather than transient camera status.
-    return digest({k:reg[k] for k in ('registration_id','calibration_ids','cells')})
+def route_checksum(value):
+    # Log checksum only, not a calibration identity or motion approval.
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
 
 
 def same_board(expected, observed):
@@ -82,7 +82,7 @@ class FixedPickPlaceCycle:
         cfg = self.arm.direct_config_status()
         return reg, cells, pick, place, home_q(root), cfg, self.registration.board_settings(), planning_settings(root)
 
-    def _scene(self, src, dst, registration_id, after=None):
+    def _scene(self, src, dst, after=None):
         # Retired hardcoded scene is not hardware evidence. No alternate estimate.
         raise RuntimeError('Chu trình Z 5,75 chưa tích hợp dữ liệu bàn thật và đánh giá tuyến mang quân; không phát lệnh thiết bị.')
 
@@ -93,7 +93,7 @@ class FixedPickPlaceCycle:
         if not math.isfinite(preferred) or not math.isfinite(margin) or margin<=0:
             raise ValueError('Thông số lập tuyến không hợp lệ.')
         try:
-            survey,nodes,_ = survey_for(self.registration.root,reg['registration_id'],tcp,ip,cells)
+            survey,nodes,_ = survey_for(self.registration.root,tcp,ip,cells)
         except RouteRejected:
             survey,nodes = {'seeds':[]},{}  # survey is a seed cache, not permission
         def seeds(cell,h):
@@ -130,9 +130,9 @@ class FixedPickPlaceCycle:
                                 raise RouteRejected('Mẫu TCP dưới giới hạn ứng dụng.')
                             after,aq,_=arm_state.state(rr,True)
                             if not pose_math.arrived(after,start) or np.max(abs(aq-q))>.005: raise RuntimeError('Robot đổi pose trong khi lập tuyến.')
-                            if self.registration.load()['registration_id']!=reg['registration_id']: raise RuntimeError('Ánh xạ thay đổi.')
+                            if self.registration.reference_geometry()!=self.registration.reference_geometry(reg): raise RuntimeError('Ánh xạ thay đổi.')
                             payload={'source':src,'destination':dst,'work_z_mm':FIXED_PICK_PLACE_Z_MM,'release_lift_mm':0.0,
-                                     'registration_id':reg['registration_id'],'registration_digest':registration_digest(reg),'robot_config_digest':digest(robot_config(self.registration.root)),
+                                     'board_reference':self.registration.reference_geometry(reg),'robot_config':robot_config(self.registration.root),
                                      'home_q_rad':home.tolist(),'tcp_offset_m_rad':tcp.tolist(),'robot_ip':ip,
                                      'linear_speed_m_s':motion_settings.SPEED,'joint_speed_rad_s':.15,'linear_accel_m_s2':.03,'joint_accel_rad_s2':.2,
                                      'planning_settings':list(settings),'transit_z_mm':z*1000,'legs':rows}
@@ -179,8 +179,8 @@ class FixedPickPlaceCycle:
                 if cancelled(): raise RuntimeError('Đã hủy yêu cầu.')
                 # Fail before opening RTDE or reading/writing SUSGRIP on this base.
                 # _scene is unavailable until real observation and physical assessment are integrated.
-                scene_registration = self.registration.load()['registration_id']
-                rows,stamp=self._scene(src,dst,scene_registration)
+                scene_reference = self.registration.reference_geometry()
+                rows,stamp=self._scene(src,dst)
                 
                 
                 params=grip_parameters(**params)
@@ -192,10 +192,10 @@ class FixedPickPlaceCycle:
                 if info['status']['object_code']!=0 or info['status']['object_state']!='NONE': raise RuntimeError('Tay gắp chưa rỗng.')
                 if not all(baseline['limits_mm'][0]<=params[k]<=baseline['limits_mm'][1] for k in params): raise ValueError('Độ mở ngoài giới hạn phiên.')
                 pl,plan=self._plan(src,dst)
-                if plan['registration_id'] != scene_registration: raise RuntimeError('Định danh bàn thay đổi sau quan sát.')
+                if plan['board_reference'] != scene_reference: raise RuntimeError('Định danh bàn thay đổi sau quan sát.')
                 
                 context={'route':plan,'scene':rows,'gripper':baseline,'grip_parameters':params}
-                bound=digest(context);
+                bound=route_checksum(context);
                 
                 log['route_digest']=bound;log['route']=plan;log['grip_parameters']=params
                 ip,tcp=plan['robot_ip'],pose_math.vec(plan['tcp_offset_m_rad']);home=pose_math.vec(plan['home_q_rad'])
@@ -230,7 +230,7 @@ class FixedPickPlaceCycle:
                     finally:
                         log['motion_command_attempted']|=bool(e['motion_command_attempted']);save()
                 guard('initial')
-                current,new_stamp=self._scene(src,dst,plan['registration_id'])
+                current,new_stamp=self._scene(src,dst)
                 if not same_board(rows,current) or new_stamp<stamp: raise RuntimeError('Bàn thay đổi sau đánh giá tuyến.')
                 camera=self.registration.camera_status()
                 if camera['reasons']: raise RuntimeError('; '.join(camera['reasons']))
@@ -246,7 +246,7 @@ class FixedPickPlaceCycle:
                 grip('open_place',params['open_mm'],False)
                 for leg in pl.legs[5:]: arm(leg,False)
                 if not log['home_reached']: raise RuntimeError('Chưa về Home.')
-                after=time.monotonic();guard('final');final,_=self._scene(dst,src,plan['registration_id'],after=after)
+                after=time.monotonic();guard('final');final,_=self._scene(dst,src,after=after)
                 if set(final)!=(set(rows)-{src})|{dst} or final[dst][0]!=rows[src][0] or any(final[c][0]!=rows[c][0] or np.linalg.norm(np.array(final[c][1])-np.array(rows[c][1]))>1.0 for c in rows if c!=src): raise RuntimeError('Bàn sau chu trình không khớp.')
                 log.update(status='complete',stage='complete',completed=True)
             except Exception as exc:

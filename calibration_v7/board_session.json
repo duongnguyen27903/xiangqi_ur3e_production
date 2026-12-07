@@ -28,7 +28,6 @@
   "board_pixel_checks": {},
   "camera_profile_confirmed": true,
   "tcp_datum_confirmed": false,
-  "profile_id": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
   "corner_source": "onnx",
-  "lock_id": "2ba80cdeb1494ea8bac9004e900ca62e"
+  "intrinsics": null
 }

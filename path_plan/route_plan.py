@@ -56,30 +56,3 @@ class RoutePlan:
         return self.legs
 
 
-@dataclass(frozen=True)
-class RouteCandidate:
-    """Immutable in-memory native planner candidate; NOT reviewed or authorized.
-
-    Tuple storage prevents mutation of native Leg arrays after handoff. No
-    JSON loader, no hardware dependency. Scene digest is identity, not freshness.
-    """
-    source: str
-    destination: str
-    registration_id: str
-    taught_digest: str
-    snapshot_digest: str
-    targets: tuple
-
-    @classmethod
-    def from_native(cls, legs, source, destination, registration_id, taught_digest, snapshot_digest):
-        native=RoutePlan.of(legs).execution_legs()
-        if tuple(l.name for l in native)!=LEG_NAMES or tuple(l.kind for l in native)!=('J','L','L','L','L','L','J'):
-            raise ValueError('Candidate requires seven native pick/place legs')
-        if not all(isinstance(x,str) and x for x in (source,destination,registration_id,taught_digest,snapshot_digest)) or source==destination:
-            raise ValueError('Invalid candidate binding')
-        return cls(source,destination,registration_id,taught_digest,snapshot_digest,
-                   tuple((l.name,l.kind,None if l.pose is None else tuple(map(float,l.pose)),tuple(map(float,l.q))) for l in native))
-
-    def native_legs(self):
-        legs=tuple(Leg(n,k,None if p is None else np.array(p,float),np.array(q,float)) for n,k,p,q in self.targets)
-        return RoutePlan.of(legs).execution_legs()

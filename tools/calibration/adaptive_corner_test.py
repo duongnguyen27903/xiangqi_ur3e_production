@@ -3,7 +3,6 @@ No assumed A0 mapping or reuse of mismatched fitted-grid IK results.
 """
 import math
 import numpy as np
-from calibration_data.identity import digest as fingerprint
 from motion.adaptive_board_test import AdaptiveBoardTest
 from camera.fixed_camera import atomic_json
 from ur3e import ur3e_driver as motion
@@ -16,12 +15,12 @@ class AdaptiveCornerTest(AdaptiveBoardTest):
         self.directory=hover.directory
 
     def image_lock(self):
-        try:return self.reg.identity()
+        try:return self.reg.saved_image()
         except ValueError:return None
 
-    def identity(self):
-        return fingerprint({'dataset':self.reg.dataset(),'image_lock':self.image_lock(),
-                            'board_settings':self.reg.board_settings()})
+    def reference_geometry(self):
+        return {'dataset':self.reg.dataset(),'image_lock':self.image_lock(),
+                'board_settings':self.reg.board_settings()}
 
     def physical_poses(self):
         data=self.reg.dataset()
@@ -39,7 +38,7 @@ class AdaptiveCornerTest(AdaptiveBoardTest):
         p[2]+=h/1000
         if p[2]*1000<=b['contact_z_mm']+b['piece_height_mm']:
             raise ValueError('Pose thấp hơn mặt trên quân danh định.')
-        return p,self.identity()
+        return p,self.reference_geometry()
 
     def planning_context(self,cell,expected,ip):
         poses=self.physical_poses();p=poses[cell];b=self.reg.board_settings()
@@ -56,7 +55,7 @@ class AdaptiveCornerTest(AdaptiveBoardTest):
         # Exclude any sampled low hover that would put the TCP at/below piece top.
         from path_plan.adaptive_motion import HEIGHTS
         nodes={(cell,h):[] for h in HEIGHTS if p[2]*1000+h<=b['contact_z_mm']+b['piece_height_mm']}
-        return self.identity(),poses,{'contact_z_mm':float(p[2]*1000),'piece_height_mm':max(b['piece_height_mm'],b['piece_height_mm']+b['contact_z_mm']-p[2]*1000)},survey,nodes,'live_native_raw_P',model
+        return self.reference_geometry(),poses,{'contact_z_mm':float(p[2]*1000),'piece_height_mm':max(b['piece_height_mm'],b['piece_height_mm']+b['contact_z_mm']-p[2]*1000)},survey,nodes,'live_native_raw_P',model
 
     def plan(self,cell,clearance,speed,home=False,destination=None,joint_speed=.15):
         # P confirmation is a single hover, not a game cycle or Home action.
@@ -81,7 +80,7 @@ class AdaptiveCornerTest(AdaptiveBoardTest):
         last=self.last
         if not last or last['cell']!=cell or last['requested_z_add_mm']!=float(requested):
             raise ValueError('Chưa chạy thành công tuyến P đang chọn.')
-        if last['registration_id']!=self.identity() or self.image_lock() is None:
+        if last['board_reference']!=self.reference_geometry() or self.image_lock() is None:
             raise ValueError('Khóa ONNX / pose P đã thay đổi hoặc chưa khóa.')
         ip=self.hover.direct_config_status()['robot_ip']
         with self.hover.receive(ip) as rr:

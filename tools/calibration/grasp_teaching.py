@@ -4,35 +4,9 @@ import numpy as np
 from camera.fixed_camera import CELLS
 from ur3e import ur3e_driver as motion; from geometry import pose_math
 from pick_place.grasp_profile import GraspProfile
-from calibration_data.identity import digest, profile_mismatches, verify_profile_scopes, profile_scopes, rebind_saved_profile
-from calibration_data.store import save_profile, read_mapping
+from calibration_data.store import save_profile
 
 class GraspTeaching(GraspProfile):
-    def reuse_saved(self, *, confirmed):
-        """Explicit rebind only; no teaching, motion, gripper write or preview promotion."""
-        if confirmed is not True:
-            raise ValueError('Xác nhận bố trí vật lý và hiệu lực hai mẫu đã lưu.')
-        reg, key = self.context()
-        data = self._stored_profile(key)
-        if set(data.get('samples', {})) != {'pick','place'}:
-            raise ValueError('Chưa có đủ hai mẫu gốc để dùng lại.')
-        if not profile_mismatches(data, key):
-            verify_profile_scopes(reg, key, data)
-            return data  # no write if already current
-        binding = read_mapping(self.reg.binding)
-        old = old_binding = None
-        if 'calibration_ids' not in data:
-            old, old_binding = self.reg.historical_pair(data['registration_id'], reg, binding)
-        rebound, evidence = rebind_saved_profile(data, reg, key, binding, old, old_binding, confirmed=confirmed)
-        rebound['registration_reuse'] = {**evidence, 'operator_confirmed_unchanged': True,
-                                         'rebound_utc': datetime.now(timezone.utc).isoformat()}
-        current_reg, current_key = self.context()
-        if (current_key != key or current_reg.get('calibration_ids') != reg.get('calibration_ids')
-                or digest(self._stored_profile(key)) != digest(data)):
-            raise RuntimeError('Hồ sơ hoặc hiệu chuẩn thay đổi trong lúc đối chiếu; không lưu.')
-        # Existing store archives exact original bytes; never edit taught pose values.
-        save_profile(self.path, rebound)
-        return self.load()
 
     def teach(self, role, cell, open_mm, close_mm, confirmed):
         if role not in ('pick','place') or cell not in CELLS or not confirmed:
@@ -69,15 +43,10 @@ class GraspTeaching(GraspProfile):
         # Changing settings invalidates the other sample. Both must be taught with same configuration.
         if data.get('device')!=device:
             data={**key,'samples':{}}
-        data.pop('registration_reuse', None)  # subsequent teaching supersedes migration provenance
         data['device']=device
         data['samples'][role]={'cell':cell,'tcp_m_rad':p.tolist(),'q_rad':q.tolist(),
             'offset_xyz_mm':offset.tolist(),'position_mm':actual,'object_state':s['object_state'],
             'operator_confirmed':True,'below_nominal_contact':bool(offset[2]<0),'recorded_utc':datetime.now(timezone.utc).isoformat()}
         data.update(motion_authorized=False,real_collision_validated=False)
-        # BaseRegistration owns the scoped board identity. Legacy test/adapters
-        # without scoped metadata keep their old format; no ID is fabricated.
-        if 'calibration_ids' in reg:
-            data['calibration_ids'] = profile_scopes(reg['calibration_ids'], key, data)
         save_profile(self.path,data)
         return data

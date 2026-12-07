@@ -1,16 +1,14 @@
 """T04 calibration persistence. No UI, hardware, planning or motion imports.
 
-IDs are data identities, never physical approval. Existing paths are retained.
-Historical registration pairs are only supplied to the HF01 preview verifier.
+Raw measured data, never physical approval. Existing paths are retained.
 """
 from pathlib import Path
-import hashlib
 import json
 import math
 import os
-import re
 import tempfile
-from calibration_data.identity import CELLS, registration_scopes
+from uuid import uuid4
+CELLS = frozenset(f'{r}{c}' for r in 'ABCDEFGHIJ' for c in range(9))
 
 
 def _unique(pairs):
@@ -70,22 +68,22 @@ def _vector(value, size):
     return isinstance(value, list) and len(value) == size and all(_number(v) for v in value)
 
 
-def _identifier(value):
-    return isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) is not None
 
 
 def validate_profile(data):
     """Validate original stored records, including partial teaching records.
 
-    Does not establish current registration/device compatibility; the identity
-    verifier and hardware admission still perform their existing checks.
+    Does not establish current registration/device compatibility; the caller
+    and hardware admission still perform their existing checks.
     """
-    if not isinstance(data, dict) or 'preview_compatibility' in data:
+    if not isinstance(data, dict):
         raise ValueError('File taught.json không phải hồ sơ hiệu chuẩn gốc hợp lệ.')
-    if (not _identifier(data.get('registration_id')) or
+    poses = data.get('reference_poses_m_rad')
+    if (not isinstance(poses, dict) or set(poses) != CELLS or
+            not all(_vector(p, 6) for p in poses.values()) or
             not isinstance(data.get('robot_ip'), str) or not data['robot_ip'] or
             not _vector(data.get('expected_tcp_offset_m_rad'), 6)):
-        raise ValueError('Invalid grasp registration/robot/TCP identity')
+        raise ValueError('Invalid measured board/robot/TCP data')
     samples = data.get('samples')
     if not isinstance(samples, dict) or not set(samples) <= {'pick', 'place'}:
         raise ValueError('Invalid grasp samples')
@@ -111,8 +109,6 @@ def validate_profile(data):
                 not _vector(sample.get('offset_xyz_mm'), 3) or not _number(sample.get('position_mm')) or
                 sample.get('operator_confirmed') is not True):
             raise ValueError('Invalid taught sample: ' + role)
-    if 'calibration_ids' in data and not isinstance(data['calibration_ids'], dict):
-        raise ValueError('Invalid scoped calibration identities')
     return data
 
 
@@ -145,61 +141,10 @@ def save_profile(path, data):
         validate_profile(decode_mapping(old))
         if old == raw:
             return
-        checksum = hashlib.sha256(old).hexdigest()
-        _archive_bytes(path.parent/'history'/('taught_'+checksum+'.json'), old)
+        archive_name = uuid4().hex
+        _archive_bytes(path.parent/'history'/('taught_'+archive_name+'.json'), old)
         if path.read_bytes() != old:
             raise RuntimeError('Taught profile changed during save')
     _atomic(path, raw)
 
 
-def _checked_pair(table, binding):
-    scopes = registration_scopes(table, binding)
-    if 'calibration_ids' in table and table['calibration_ids'] != scopes:
-        raise ValueError('Archived registration scopes do not match')
-    return table, binding
-
-
-def archive_registration_pair(table_path, binding_path):
-    """Preserve a consistent pair before replacement; not a motion authority.
-
-    Incomplete/stale pairs cannot be used as evidence. Existing backup files
-    are still handled by the caller, so incomplete first-time calibration is
-    not turned into a new startup requirement.
-    """
-    table_path, binding_path = Path(table_path), Path(binding_path)
-    try:
-        table, binding = _checked_pair(read_mapping(table_path), read_mapping(binding_path))
-    except (FileNotFoundError, ValueError, KeyError, TypeError, AttributeError):
-        return False
-    rid = table['registration_id']
-    if not _identifier(rid):
-        raise ValueError('Invalid registration archive identity')
-    path = binding_path.parent/'history'/('registration_'+rid+'.json')
-    # Same ID can be exported with different live camera warnings; retain the
-    # first verified pair, without rewriting it on later exports.
-    if path.exists():
-        old = read_mapping(path)
-        t, b = _checked_pair(old['table'], old['binding'])
-        if t['registration_id'] != rid or registration_scopes(t,b) != registration_scopes(table,binding):
-            raise ValueError('Conflicting registration archive')
-    else:
-        write_mapping(path, {'table':table,'binding':binding})
-    return True
-
-
-def historical_registration(table_path, binding_path, registration_id):
-    """Resolve original ID, not simply the most recent .backup pair."""
-    if not _identifier(registration_id):
-        raise ValueError('Invalid historical registration ID')
-    table_path, binding_path = Path(table_path), Path(binding_path)
-    archive = binding_path.parent/'history'/('registration_'+registration_id+'.json')
-    if archive.exists():
-        record = read_mapping(archive)
-        table, binding = _checked_pair(record['table'], record['binding'])
-    else:
-        table, binding = _checked_pair(
-            read_mapping(table_path.with_name(table_path.name+'.backup')),
-            read_mapping(binding_path.with_name(binding_path.name+'.backup')))
-    if table['registration_id'] != registration_id:
-        raise ValueError('Historical registration ID mismatch')
-    return table, binding

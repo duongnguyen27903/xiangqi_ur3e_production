@@ -5,7 +5,6 @@ import time
 from pathlib import Path
 import numpy as np
 from system.project_config import read_yaml_mapping, robot_config
-from calibration_data.identity import digest as fingerprint
 from tools.calibration.pendant_preview import candidate_table
 from camera.fixed_camera import atomic_json
 from ur3e.ur3e_driver import UR3eDriver
@@ -19,14 +18,14 @@ from geometry import pose_math
 
 
 def candidate(reg, p, clearance):
-    identity = reg.identity()  # persisted ONNX lock, not current visibility
+    identity = reg.saved_image()  # persisted ONNX lock, not current visibility
     dataset = reg.dataset()
     data = candidate_table(dataset, p, 'plane')
     # Test the exact measured physical P, not a fitted grid point.
     raw = pose_math.vec(dataset['poses'][p]).copy()
     raw[:3] /= 1000
     target = hover_config.target_for(raw, float(clearance))
-    return data, target, fingerprint({'lock': identity, 'dataset': dataset})
+    return data, target, {'lock': identity, 'dataset': dataset}
 
 
 
@@ -69,7 +68,7 @@ class RegistrationHover:
         bounds=hover_config.checked_bounds(cfg,data,float(clearance))
         expected=pose_math.vec(cfg['expected_tcp_offset_m_rad'])
         ip=str(robot['robot']['ip'])
-        key=fingerprint({'identity':identity,'config':cfg,'ip':ip,'mode':robot['control']['mode']})
+        key={'reference':identity,'config':cfg,'ip':ip,'mode':robot['control']['mode']}
         return target,bounds,expected,ip,key
 
     def receive(self, ip):
@@ -134,7 +133,7 @@ class RegistrationHover:
         self.phase='resolve_target'
         speed=float(speed)
         if speed not in DIRECT_SPEED_OPTIONS: raise ValueError('Chọn tốc độ có trong danh sách')
-        try: image_lock=self.reg.identity()
+        try: image_lock=self.reg.saved_image()
         except ValueError: image_lock=None
         dataset=self.reg.dataset()
         raw=pose_math.vec(dataset['poses'][p]).copy(); raw[:3]/=1000
@@ -142,7 +141,7 @@ class RegistrationHover:
         if not math.isfinite(clearance) or clearance<=0: raise ValueError('Cộng Z phải là số dương cho bài thử phía trên bàn')
         target=raw.copy(); target[2]+=clearance/1000
         cfg=self.direct_config_status(); ip=cfg['robot_ip']; expected=pose_math.vec(cfg['expected_tcp_offset_m_rad'])
-        key=fingerprint({'dataset':dataset,'ip':ip,'tcp':expected.tolist()})
+        key={'dataset':dataset,'ip':ip,'tcp':expected.tolist()}
         self.last_attempt.update(candidate=p,target_m_rad=target.tolist(),speed_m_s=speed,acceleration_m_s2=motion_settings.ACCEL)
         self.phase='rtde_receive'
         with self.receive(ip) as rr:
@@ -175,7 +174,7 @@ class RegistrationHover:
                 'route':['A0_HOVER'],'reached':True,'binding_saved':False,**self.last_attempt}
         self.phase='save_result'
         atomic_json(self.directory/'candidate_result.json',result)
-        self.last_reached={'p':p,'clearance':clearance,'image_lock':image_lock,'dataset_sha256':fingerprint(dataset)}
+        self.last_reached={'p':p,'clearance':clearance,'image_lock':image_lock,'dataset':dataset}
         self.phase='reached'
         return result
 
@@ -184,7 +183,7 @@ class RegistrationHover:
         last=self.last_reached
         if not last or last['p']!=p or last['clearance']!=float(clearance):
             raise ValueError('Chưa thử thành công P/Z đang chọn.')
-        if last['image_lock'] is None or last['image_lock']!=self.reg.identity() or last['dataset_sha256']!=fingerprint(self.reg.dataset()):
+        if last['image_lock'] is None or last['image_lock']!=self.reg.saved_image() or last['dataset']!=self.reg.dataset():
             raise ValueError('Cần khóa ONNX trước khi thử P; khóa hoặc bộ pose đã thay đổi.')
         data,files=self.reg.bind(p,True,allow_saved_lock=True)
         self.last_reached=None
@@ -207,7 +206,7 @@ class RegistrationHover:
                 if not pose_math.arrived(pos,np.array(ticket['start'])) or np.max(abs(q-np.array(ticket['q'])))>.05:
                     raise ValueError('Robot moved since plan; plan again')
                 route=self.route(ctl,pos,q,target,bounds,key)
-                if fingerprint([(n,x.tolist()) for n,x in route])!=fingerprint(ticket['route']):
+                if [(n,x.tolist()) for n,x in route]!=ticket['route']:
                     raise ValueError('Route changed; plan and inspect again')
                 def monitor():
                     check_identity()

@@ -1,17 +1,16 @@
 """Persistent, read-only registration of saved ONNX pixels to measured TCP references."""
-from calibration_data.identity import digest as fingerprint, registration_scopes
 import numpy as np
 from system.project_config import board_settings
-from calibration_data.store import read_mapping, historical_registration
+from calibration_data.store import read_mapping
 from pathlib import Path
 from camera.fixed_camera import CELLS, transform
 from board.project_datum import project_datum
 
 
 class BaseRegistration:
-    def __init__(self, root, fixed, profile_id):
+    def __init__(self, root, fixed, intrinsics):
         self.fixed = fixed
-        self.profile_id = profile_id
+        self.intrinsics = intrinsics
         self.root = Path(root)
         self.dataset_path = self.root / 'config/pendant_corners_20261203.json'
         self.directory = self.root / 'calibration_v7/base_registration'
@@ -19,14 +18,21 @@ class BaseRegistration:
         self.json_path = self.directory / 'board_reference_90.json'
         self.csv_path = self.directory / 'board_reference_90.csv'
 
-    def identity(self):
+    def saved_image(self):
         self.fixed.saved_lock()
         d = self.fixed.data
         if d.get('corner_source') != 'onnx':
-            raise ValueError('Cần khóa 4 góc bằng ONNX; không dùng khóa thủ công/cũ không rõ nguồn.')
-        if d.get('profile_id') != self.profile_id:
-            raise ValueError('Cấu hình ảnh thay đổi; cần khóa lại bằng ONNX.')
-        return {k:d.get(k) for k in ('corners','image_wh','corner_source','profile_id','lock_id')}
+            raise ValueError('Cần khóa 4 góc bằng ONNX.')
+        if 'intrinsics' not in d or d['intrinsics'] != self.intrinsics:
+            raise ValueError('Cấu hình ảnh thực tế thay đổi; cần hiệu chuẩn ảnh.')
+        return {k: d[k] for k in ('corners', 'image_wh', 'corner_source', 'intrinsics')}
+
+    def reference_geometry(self, result=None):
+        # Raw data for an in-flight route only; no session token, hash or permission.
+        if result is None:
+            result = self.load()
+        return {k: v for k, v in result.items()
+                if k not in ('live_camera_check', 'live_camera_warning')}
 
     def dataset(self):
         return read_mapping(self.dataset_path)
@@ -39,9 +45,6 @@ class BaseRegistration:
 
 
 
-    def historical_pair(self, target_id, reg, binding):
-        """Read the original stored pair, never reconstruct or write in runtime."""
-        return historical_registration(self.json_path, self.binding, target_id)
 
     def camera_status(self):
         """Separate registered camera diagnostics; never open a robot driver."""
@@ -58,18 +61,14 @@ class BaseRegistration:
 
     def load(self):
         """Read the explicitly exported 90-cell reference; never rebuild or write it."""
-        identity = self.identity()
+        image = self.saved_image()
         if not self.binding.is_file():
             raise ValueError('Thiếu binding hiệu chuẩn. Chạy công cụ hiệu chuẩn riêng.')
         binding = read_mapping(self.binding)
-        # A new camera lock session is not a new physical calibration.
-        # Compare the actual saved geometry and preprocessing, not the UUID.
-        saved = binding.get('image_lock')
-        fields = ('corners', 'image_wh', 'corner_source', 'profile_id')
-        if (not isinstance(saved, dict) or any(k not in saved or k not in identity for k in fields)
-                or any(saved[k] != identity[k] for k in fields)
-                or binding.get('dataset_sha256') != fingerprint(self.dataset())):
-            raise ValueError('Khóa ảnh hoặc dữ liệu pose đã đổi: cần xác nhận lại gốc Base.')
+        if binding.get('image_lock') != image or binding.get('dataset') != self.dataset():
+            raise ValueError('Dữ liệu hình học ảnh hoặc pose đo đã đổi.')
+        if binding.get('motion_authorized') is not False:
+            raise ValueError('Binding không phải dữ liệu tham chiếu.')
         if not self.json_path.is_file():
             raise ValueError('Thiếu bảng chuẩn 90 ô. Chạy tools.calibration.board_reference --export --runtime-stopped khi dừng runtime.')
         result = read_mapping(self.json_path)
@@ -81,19 +80,33 @@ class BaseRegistration:
             raise ValueError('Bảng chuẩn không đúng chế độ tham chiếu.')
         if result.get('project_datum') != project_datum():
             raise ValueError('Datum đã đổi: cần xuất lại bảng chuẩn.')
-        scopes = registration_scopes(result, binding)
-        if result.get('calibration_ids') != scopes:
-            raise ValueError('Định danh bảng chuẩn không khớp.')
+        if (result.get('image_lock') != image or
+                result.get('measured_poses_mm_rad') != self.dataset().get('poses') or
+                result.get('mapping', {}).get('A0') != binding.get('a0')):
+            raise ValueError('Bảng tọa độ không khớp dữ liệu đo gốc.')
+        rows = result['cells']
+        if len(rows) != 90 or {row['cell'] for row in rows} != set(CELLS):
+            raise ValueError('Bảng tọa độ phải có đủ 90 giao điểm duy nhất.')
         h = np.asarray(result['pixel_to_grid_h'], dtype=float)
         if h.shape != (3, 3) or not np.isfinite(h).all() or not np.allclose(h, self.fixed.saved_lock(), rtol=0, atol=1e-9):
             raise ValueError('Ma trận ảnh không khớp khóa đã lưu.')
+        grid = result['grid_to_base_mm']
+        basis = [np.asarray(grid[k], dtype=float) for k in ('origin', 'col_step', 'row_step')]
+        if any(v.shape != (3,) or not np.isfinite(v).all() for v in basis):
+            raise ValueError('Invalid actual board geometry')
         for row in result['cells']:
             pose = np.asarray(row['reference_tcp_pose_m_rad'], dtype=float)
             xyz = np.asarray(row['reference_xyz_mm'], dtype=float)
             uv = np.asarray(row['pixel_uv'], dtype=float)
             project_xyz = np.asarray(row['project_reference_xyz_mm'], dtype=float)
-            if (xyz.shape != (3,) or uv.shape != (2,) or project_xyz.shape != (3,) or
+            r, c = ord(row['cell'][0])-65, int(row['cell'][1])
+            expected_xyz = basis[0] + c*basis[1] + r*basis[2]
+            if (pose.shape != (6,) or not np.isfinite(pose).all() or
+                    xyz.shape != (3,) or uv.shape != (2,) or project_xyz.shape != (3,) or
                     not np.isfinite(xyz).all() or not np.isfinite(uv).all() or not np.isfinite(project_xyz).all() or
+                    not np.allclose(xyz, expected_xyz, rtol=0, atol=1e-7) or
+                    not np.allclose(pose[3:], result['orientation_reference_rad'], rtol=0, atol=1e-8) or
+                    not np.allclose(transform(h, [uv])[0], [c,r], rtol=0, atol=1e-5) or
                     not np.allclose(xyz, pose[:3]*1000, rtol=0, atol=1e-8) or
                     not np.allclose(project_xyz[:2], xyz[:2], rtol=0, atol=1e-8) or
                     row.get('motion_authorized') is not False):
@@ -112,14 +125,13 @@ class BaseRegistration:
         if cell not in CELLS: raise ValueError('Invalid cell')
         result=self.load()
         return {**next(x for x in result['cells'] if x['cell']==cell),
-                'registration_id':result['registration_id'], 'calibration_ids':result['calibration_ids'], 'live_camera_check':result['live_camera_check'],
+                'live_camera_check':result['live_camera_check'],
                 'coordinate_validation_pass':False,'motion_authorized':False}
 
     def move(self, src, dst):
         if src not in CELLS or dst not in CELLS or src==dst: raise ValueError('Invalid source/destination')
         result=self.load(); rows={x['cell']:x for x in result['cells']}
-        return {'from':rows[src],'to':rows[dst],'registration_id':result['registration_id'],
-                'calibration_ids':result['calibration_ids'],
+        return {'from':rows[src],'to':rows[dst],
                 'live_camera_check':result['live_camera_check'],'coordinate_validation_pass':False,'motion_authorized':False,
                 'note':'TCP reference only; not pick/place poses or a motion plan.'}
 
@@ -154,8 +166,7 @@ class BaseRegistration:
         counts={c:sum(x['cell']==c for x in candidates) for c in {x['cell'] for x in candidates}}
         for item in candidates: item['ambiguous']=counts[item['cell']]>1
         source=[x for x in candidates if x['cell']==src]
-        return {'registration_id':result['registration_id'],'mapping_mode':'board_plane_approximation',
-                'calibration_ids':result['calibration_ids'],
+        return {'mapping_mode':'board_plane_approximation',
                 'project_datum':result['project_datum'],'contact_z_mm':result['contact_z_mm'],'piece_height_mm':result['piece_height_mm'],
                 'candidates':candidates,'unassigned':unassigned,
                 'source':source[0] if len(source)==1 else None,
