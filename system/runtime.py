@@ -88,7 +88,7 @@ class Runtime:
         return {'camera': self.camera.status(), 'onnx':self.onnx_worker.status(), 'yolo':self.yolo_worker.status(), 'publisher':self.publisher.status_text()}
 
     def read_admission_status(self):
-        reasons = ['Chưa tích hợp bộ thực thi game thật.', *self.calibration_errors]
+        reasons = list(self.calibration_errors)
         flags = {}
         try:
             safety = robot_config(self.root)['safety']
@@ -116,6 +116,7 @@ class Runtime:
             except ValueError as exc:
                 camera['live_camera_check'] = False
                 camera['live_camera_warning'] = str(exc)
+                reasons.append(str(exc))
             finally:
                 self.vision_lock.release()
         reasons.extend(camera.get('reasons') or [])

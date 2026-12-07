@@ -1,0 +1,42 @@
+{
+  "server/game_manager.js": {
+    "before": "bde118aa3d5995759a4255b99874b418df34cd2ff9a426901741fab41a0511a2",
+    "after": "5fdc263b52aea815c500fde8f0f11217438335095c2c2d3bbb054e353e29dc44"
+  },
+  "server/server.js": {
+    "before": "a010e159455176fa64574d5758a87a35340f5369ca15e1a67c051b24cdb555d3",
+    "after": "9078c7d5d59da9710efb8bd0fe4f31ccd56c2331c631192a5f938fe82d9b3478"
+  },
+  "public/js/dashboard.js": {
+    "before": "c3c9d14b434bd6585709eef4e63831b76eb6c2b712ffaa0d8a3e248c39a60ff0",
+    "after": "9c67c84f2eb1e00159c1a8ebca31cbf477d42bc8c00264642b75cd2806c451d1"
+  },
+  "game_bridge/supervised_game.py": {
+    "before": "98deb89527327f49bab76efbcfbfb277cf0ef8694b7d40b8091f7f68f536e907",
+    "after": "01a8e15b5a155aced7857f519446466d3e59865563eabe9078285b91b91a6255"
+  },
+  "system/runtime.py": {
+    "before": "e21c25a9ce1317d25782aad903f3d18e178945896778e6655273c13049c61bf9",
+    "after": "4f7f84b018c5a9455ef487efc67bc4b9ea9de01d1a1acd255b1b4a9293783fc7"
+  },
+  "system/system_status.py": {
+    "before": "6ac43cf2be0c726a23b4c0a7a63a5a6872a7c00f7b21c63fc33458dc53ab5756",
+    "after": "4b81c049956a56bef15f2d41ac420902f4f4cce1925fc97d0def9b3d6cbc2cb9"
+  },
+  "PROJECT_STATE.md": {
+    "before": "10da5c38c3429d97c4584875134a2f55b5f72d5b0be21cce361aa4b46304e24e",
+    "after": "8d8dbbc16f0e2ac0b5f05af08608e817dfda8202106db1bd13898e91985db090"
+  },
+  "ROADMAP.md": {
+    "before": "f8531abf4f405949932566e9df6f2a12c95afdd3c072591c511353af98be533c",
+    "after": "76e2a2c7ac3e87c9527cdea43be29c572df04f5fde70f5d9aedfb5167d979d14"
+  },
+  "CHANGELOG.md": {
+    "before": "02a1d8f52e3829b1caa7b707c80881be0cb4698ee0b2dac3a3e2105a8b868820",
+    "after": "47de252ae24b18a3c2acce26f96fb3763ea6f013e963bca0a88b7223750ae0e1"
+  },
+  "docs/tracking/decisions.md": {
+    "before": "2b81c46cc733901747ed467e50107851e616adcddb816052e3bc6d02d81f531e",
+    "after": "7d55583c17ba35dca93f56272eb05fa026941ed6280751f3c16282394421d84b"
+  }
+}

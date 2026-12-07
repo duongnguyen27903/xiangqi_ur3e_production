@@ -9,8 +9,11 @@ import time
 from urllib.parse import urlparse
 
 import websocket
+from game_bridge.game_cycle import decode_move
 
-PROTOCOL = 'game-server-cycle-v2'
+PROTOCOL = 'game-server-cycle-v3'
+# This revision contains no hardware game dispatcher. Explicit capability, not device feedback.
+EXECUTOR_UNAVAILABLE = 'Chưa tích hợp bộ thực thi game thật.'
 
 
 class FullBoardConsensus:
@@ -118,13 +121,13 @@ class SupervisedGameBridge:
                        'busy':bool(report.get('busy') or self.task_lock.active), 'reasons':report.get('reasons',[])})
             if self.active or report.get('busy') or self.task_lock.active:
                 return
-            # This bridge has no integrated physical game executor.
-            report = dict(report)
-            report['ready'] = False
-            report['reasons'] = list(dict.fromkeys([*report.get('reasons', []), 'Chưa tích hợp bộ thực thi game thật.']))
-            report['capabilities'] = dict(report.get('capabilities', {}), pick_place=False)
-            self.send({'type':'ROBOT_READY', 'protocol':PROTOCOL, 'armed':self.armed,
-                       'backend':'game server / execution unavailable', **report})
+            # Do not overwrite the device/application report. No executor is bound on this revision.
+            executor_available = False
+            self.send({**report, 'type':'ROBOT_READY', 'protocol':PROTOCOL, 'armed':self.armed,
+                       'backend':'game server / execution unavailable', 'executor_available':executor_available,
+                       'task_ready':bool(executor_available and report.get('ready') is True),
+                       'reasons':list(dict.fromkeys([*(report.get('reasons') or []), EXECUTOR_UNAVAILABLE])),
+                       'capabilities':dict(report.get('capabilities', {}), pick_place=executor_available)})
 
 
     def _open(self, ws):
@@ -175,11 +178,16 @@ class SupervisedGameBridge:
                         if self.ws is not ws:
                             return
                         reasons = list(reasons)
-                        reasons.append('Chưa tích hợp bộ thực thi game thật.')
+                        reasons.append(EXECUTOR_UNAVAILABLE)
                         self.send({'type':'ROBOT_ARM_FAILED','message':'; '.join(dict.fromkeys(reasons))})
                 finally:
                     self.task_lock.release()
-            elif kind in ('DISARM_ROBOT_CONTROLLER','STOP_ROBOT_MOTION'):
+            elif kind == 'STOP_ROBOT_MOTION':
+                with self.lock:
+                    if self.ws is not ws: return
+                    self._revoke_locked()
+                    # No live executor on this base; no physical stop is claimed.
+            elif kind == 'DISARM_ROBOT_CONTROLLER':
                 with self.lock:
                     if self.ws is not ws: return
                     self._revoke_locked()
@@ -188,10 +196,21 @@ class SupervisedGameBridge:
             elif kind == 'ROBOT_EXECUTE_MOVE':
                 with self.lock:
                     if self.ws is not ws: return
-                    # No queued task, local button, automatic motion, or fake completion.
+                    # Check the logical handoff before reporting its actual admission result.
+                    reason, message = 'EXECUTOR_UNAVAILABLE', EXECUTOR_UNAVAILABLE
+                    try:
+                        state = self.state if isinstance(self.state, dict) else {}
+                        decode_move(data, state.get('board'), state.get('revision'))
+                        if data.get('beforeBoard') != state.get('board'):
+                            raise ValueError('Before-board mismatch')
+                    except (TypeError, ValueError) as exc:
+                        reason, message = 'INVALID_GAME_TASK', str(exc)
+                    else:
+                        if not self.armed:
+                            reason, message = 'SESSION_NOT_ARMED', 'Phiên game chưa được cấp quyền.'
                     self.send({'type':'ROBOT_EXECUTION_FAILED','taskId':data.get('taskId'),
                                'revision':data.get('revision'),'status':'FAILED',
-                               'message':'Chưa tích hợp bộ thực thi game thật; không phát lệnh thiết bị.'})
+                               'reason':reason,'message':message+' Không phát lệnh thiết bị.'})
         except Exception as exc:
             with self.lock:
                 if self.ws is ws:

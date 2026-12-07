@@ -66,10 +66,11 @@ class SystemStatus:
         busy = bool(arm.get('busy') or grip.get('busy') or admission.get('busy'))
         if busy:
             reasons.append('Đang có tác vụ hoặc dữ liệu trạng thái đang được cập nhật.')
-        ready = bool(not busy and not reasons and arm.get('ready') is True and grip.get('ready') is True)
+        device_ready = arm.get('ready') is True and grip.get('ready') is True
+        ready = bool(not busy and not reasons and device_ready)
         status = {'arm':arm,'gripper':grip,'admission':admission}
         if 'vision' in self._providers:
             status['vision'] = self._read('vision')
-        return {'ready':ready,'connected':arm.get('connected'),'robot_ip':arm.get('robot_ip'),'busy':busy,
+        return {'ready':ready,'device_ready':device_ready,'connected':arm.get('connected'),'robot_ip':arm.get('robot_ip'),'busy':busy,
                 'reasons':list(dict.fromkeys(reasons)), 'status':status,
-                'capabilities':{'rtde_motion_control':arm.get('ready') is True,'gripper_control':grip.get('ready') is True,'pick_place':ready}}
+                'capabilities':{'rtde_motion_control':arm.get('ready') is True,'gripper_control':grip.get('ready') is True}}

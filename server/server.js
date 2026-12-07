@@ -118,7 +118,7 @@ wss.on('connection', (ws, req) => {
           if (ws.role !== 'camera') throw new Error('Chỉ CAMERA_CLIENT được gửi BOARD_SNAPSHOT');
           if (data.stable !== true) return;
           const board = parseBoard(data);
-          game.handleVisionSnapshot(board, { sequence: data.sequence, timestamp: data.timestamp, stable: true, hardwareVerified: data.hardwareVerified === true, yoloVerified: data.yoloVerified === true });
+          game.handleVisionSnapshot(board, { sequence: data.sequence, timestamp: data.timestamp, stable: data.stable === true, hardwareVerified: data.hardwareVerified === true, yoloVerified: data.yoloVerified === true });
           break;
         }
         case 'DASHBOARD_MOVE_REQUEST': {
