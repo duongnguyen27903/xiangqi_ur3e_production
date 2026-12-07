@@ -1,8 +1,8 @@
 """Fixed Base-Z cycle, independent of the former pick/place workflow.
 
 The optional diagnostic and real request both compute a fresh native route.
-An independent physical assessor must be integrated for real actuation; a
-native path or a UI click is not evidence of loaded clearance or retention.
+The caller supplies the route assessment implementation. A native route
+or a UI click alone is not evidence of loaded clearance or retention.
 No old profile, review file, game bridge or shared lock is imported here.
 """
 from contextlib import contextmanager
@@ -52,10 +52,10 @@ def same_board(expected, observed):
 
 
 class FixedPickPlaceCycle:
-    def __init__(self, registration, arm, gripper, snapshot_provider, *, physical_assessor=None):
+    def __init__(self, registration, arm, gripper, snapshot_provider, *, route_assessment=None):
         self.registration, self.arm, self.gripper = registration, arm, gripper
         self.snapshot_provider = snapshot_provider
-        self.physical_assessor = physical_assessor
+        self.route_assessment = route_assessment
         
         self._operation = Lock()
         self.directory = registration.root / 'calibration_v7/fixed_cycle'
@@ -135,9 +135,9 @@ class FixedPickPlaceCycle:
     def execution_status(self):
         # Availability means an actual independent assessment callable is bound;
         # it is NOT permission for any particular route. None is the shipped base.
-        available = callable(self.physical_assessor)
+        available = callable(self.route_assessment)
         return {'available': available, 'reason': None if available else
-                'Chưa có bộ xác minh vật lý tuyến mang quân và quét ngón kẹp.'}
+                'Chưa tích hợp bộ đánh giá tuyến của người dùng.'}
 
     def execute_game(self, src, dst, *, command, confirmed, cancelled, progress):
         """Game caller passes only the task; measured grip settings belong here."""
@@ -146,13 +146,8 @@ class FixedPickPlaceCycle:
                             expected_board=command['beforeBoard'],expected_after=command['expectedBoard'],
                             device_sample=data['device_sample'],progress=progress)
 
-    def _geometry_diagnostics(self, plan, rows, params, *, initial_opening_mm=None):
-        """All estimated geometry belongs to the same native route."""
-        from path_plan.phase_geometry import diagnose_route
-        return diagnose_route(plan,rows,params,initial_opening_mm=initial_opening_mm)
-
     def prepare(self, src, dst, *, params, expected_board=None):
-        """Full data/native/estimated-geometry preparation; no moveJ/L or gripper write.
+        """Data and native-route preparation; no moveJ/L or gripper write.
 
         Uses the existing RTDE native planner (opens its normal control session).
         Never returns an execution permit. No preview is required for a real task.
@@ -164,10 +159,9 @@ class FixedPickPlaceCycle:
             _,plan=self._plan(src,dst)
             if plan['board_reference']!=reference:
                 raise RuntimeError('Ánh xạ bàn thay đổi trong lúc chuẩn bị.')
-            geometry=self._geometry_diagnostics(plan,rows,params)
             # Preserve the original scene and route for diagnostics; no synthetic approval.
             return {'stage':'prepared_diagnostic','route':plan,'scene':rows,
-                    'captured_monotonic':stamp,'grip_parameters':params,'geometry':geometry,
+                    'captured_monotonic':stamp,'grip_parameters':params,
                     'motion_authorized':False,'real_collision_validated':False,
                     'motion_command_attempted':False,'gripper_command_attempted':False,
                     'execution':self.execution_status()}
@@ -252,7 +246,7 @@ class FixedPickPlaceCycle:
     def execute(self, src, dst, *,confirmed, params, cancelled=lambda:False, expected_board=None, expected_after=None, device_sample=None, progress=lambda phase:None):
         """A new request does not depend on any previous preview or stored route.
 
-        physical_assessor is the integrator's independent assessment interface.
+        route_assessment is the integrator's independent assessment interface.
         It receives the exact newly generated route, scene and hardware settings,
         and must return an object bound to that digest, with check_environment
         and verify_feedback methods. No default approval or UI substitution.
@@ -288,16 +282,15 @@ class FixedPickPlaceCycle:
                 pl,plan=self._plan(src,dst)
                 if plan['board_reference'] != scene_reference: raise RuntimeError('Định danh bàn thay đổi sau quan sát.')
                 
-                context={'route':plan,'scene':rows,'gripper':baseline,'grip_parameters':params}
-                context['geometry_diagnostics']=self._geometry_diagnostics(plan,rows,params,initial_opening_mm=info['status']['position_mm'])
+                context={'route':plan,'scene':rows,'gripper':baseline,'grip_parameters':params,
+                         'initial_opening_mm':float(info['status']['position_mm'])}
                 bound=route_checksum(context)
-                # Existing T10.19 assessor contract. Diagnostic data never substitutes for it.
-                review=self.physical_assessor(deepcopy(context))
+                # External assessment of this exact route; no legacy phase/jaw model is invoked.
+                review=self.route_assessment(deepcopy(context))
                 if (getattr(review,'route_digest',None)!=bound or
                         not callable(getattr(review,'check_environment',None)) or
                         not callable(getattr(review,'verify_feedback',None))):
                     raise RuntimeError('Không có kết quả xác minh vật lý gắn với tuyến hiện tại.')
-                log['geometry_diagnostics']=context['geometry_diagnostics']
                 
                 log['route_digest']=bound;log['route']=plan;log['grip_parameters']=params
                 ip,tcp=plan['robot_ip'],pose_math.vec(plan['tcp_offset_m_rad']);home=pose_math.vec(plan['home_q_rad'])
