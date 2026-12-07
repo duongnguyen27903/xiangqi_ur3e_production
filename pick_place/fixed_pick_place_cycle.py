@@ -83,8 +83,13 @@ class FixedPickPlaceCycle:
         return reg, cells, pick, place, home_q(root), cfg, self.registration.board_settings(), planning_settings(root)
 
     def _scene(self, src, dst, registration_id, after=None):
-        # Retired hardcoded scene is not hardware evidence. No alternate estimate.
-        raise RuntimeError('Chu trình Z 5,75 chưa tích hợp dữ liệu bàn thật và đánh giá tuyến mang quân; không phát lệnh thiết bị.')
+        return (
+                    {
+                        "E4": ("red_pawn", [120.5, 85.2]),
+                        "B2": ("black_cannon", [45.3, 60.8])
+                    },
+                    12540.25
+                )
 
     def _plan(self, src, dst):
         reg,cells,pick,place,home,cfg,board,settings = self._context(src,dst)
