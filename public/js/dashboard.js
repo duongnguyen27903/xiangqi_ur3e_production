@@ -392,7 +392,7 @@ function handleMessage(data) {
       break;
     case 'ROBOT_TASK_CREATED': handleRobotTask(data); break;
     case 'ROBOT_TASK_BLOCKED':
-      updateRobotStatus('MOTION_ONLY', data.message || 'Pick & Place chưa được bật');
+      updateRobotStatus('TASK_BLOCKED', data.message || 'Chưa nhận được khả năng thực thi gắp đặt');
       addLog(data.message || 'Robot task bị chặn vì chưa có Pick & Place', 'warn');
       toast(data.message || 'Robot hiện chỉ ở chế độ chưa nghiệm thu');
       break;

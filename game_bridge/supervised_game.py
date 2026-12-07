@@ -13,7 +13,7 @@ from game_bridge.game_cycle import decode_move
 
 PROTOCOL = 'game-server-cycle-v3'
 # This revision contains no hardware game dispatcher. Explicit capability, not device feedback.
-EXECUTOR_UNAVAILABLE = 'Chưa tích hợp bộ thực thi game thật.'
+EXECUTOR_UNAVAILABLE = 'Game Bridge chưa có bộ thực thi gắp đặt nối với chu trình vật lý.'
 
 
 class FullBoardConsensus:
@@ -39,7 +39,7 @@ class FullBoardConsensus:
         return self.n >= self.count
 
 class SupervisedGameBridge:
-    def __init__(self, url, task_lock, *, status_provider, admission_provider):
+    def __init__(self, url, task_lock, *, status_provider):
         parsed = urlparse(url)
         if parsed.scheme != 'ws' or parsed.hostname not in ('127.0.0.1','localhost','::1'):
             raise ValueError('Game hardware bridge requires local WebSocket')
@@ -47,9 +47,6 @@ class SupervisedGameBridge:
         if not callable(status_provider):
             raise TypeError('System status provider required')
         self.status_provider = status_provider
-        if not callable(admission_provider):
-            raise TypeError('Application admission provider required')
-        self.admission_provider = admission_provider
         self.lock = threading.RLock()
         self.ws = None
         self.state = None
@@ -102,8 +99,10 @@ class SupervisedGameBridge:
             except Exception:
                 self._revoke_locked(); return False
 
-    def blockers(self):
-        return self.admission_provider()['reasons']
+    def execution_status(self):
+        # This bridge does not yet dispatch physical tasks. One truthful source
+        # for the missing integration; do not mistake device READY for capability.
+        return {'available': False, 'reason': EXECUTOR_UNAVAILABLE}
 
     def readiness(self):
         with self.lock:
@@ -119,14 +118,17 @@ class SupervisedGameBridge:
             # Read-only telemetry has no authority and must not be suppressed by BUSY.
             self.send({'type':'SYSTEM_TELEMETRY', 'status':report.get('status',{}),
                        'busy':bool(report.get('busy') or self.task_lock.active), 'reasons':report.get('reasons',[])})
-            if self.active or report.get('busy') or self.task_lock.active:
+            # Do not feed transient in-cycle readiness into game admission.
+            if self.active or self.task_lock.active:
                 return
             # Do not overwrite the device/application report. No executor is bound on this revision.
-            executor_available = False
+            execution = self.execution_status()
+            executor_available = execution['available']
             self.send({**report, 'type':'ROBOT_READY', 'protocol':PROTOCOL, 'armed':self.armed,
                        'backend':'game server / execution unavailable', 'executor_available':executor_available,
+                       'executor_reason':execution['reason'],
                        'task_ready':bool(executor_available and report.get('ready') is True),
-                       'reasons':list(dict.fromkeys([*(report.get('reasons') or []), EXECUTOR_UNAVAILABLE])),
+                       'reasons':list(dict.fromkeys([*(report.get('reasons') or []), execution['reason']])),
                        'capabilities':dict(report.get('capabilities', {}), pick_place=executor_available)})
 
 
@@ -162,26 +164,11 @@ class SupervisedGameBridge:
                     if self.ws is not ws: return
                     self.state = data
             elif kind == 'ARM_ROBOT_CONTROLLER':
-                # ARM is session-level authorization, never per-move approval.
-                # Never queue ARM behind a long operation on the WS thread.
-                if not self.task_lock.acquire(blocking=False):
-                    with self.lock:
-                        if self.ws is ws:
-                            self.send({'type':'ROBOT_ARM_FAILED','message':'Thiết bị đang bận; thử ARM lại khi tác vụ kết thúc.'})
-                    return
-                try:
-                    with self.lock:
-                        if self.ws is not ws:
-                            return
-                    reasons = self.blockers()
-                    with self.lock:
-                        if self.ws is not ws:
-                            return
-                        reasons = list(reasons)
-                        reasons.append(EXECUTOR_UNAVAILABLE)
-                        self.send({'type':'ROBOT_ARM_FAILED','message':'; '.join(dict.fromkeys(reasons))})
-                finally:
-                    self.task_lock.release()
+                # No game dispatcher: reject without polling devices, acquiring a
+                # physical task lock, or pretending to grant session authority.
+                with self.lock:
+                    if self.ws is not ws: return
+                    self.send({'type':'ROBOT_ARM_FAILED','message':self.execution_status()['reason']})
             elif kind == 'STOP_ROBOT_MOTION':
                 with self.lock:
                     if self.ws is not ws: return
@@ -197,7 +184,7 @@ class SupervisedGameBridge:
                 with self.lock:
                     if self.ws is not ws: return
                     # Check the logical handoff before reporting its actual admission result.
-                    reason, message = 'EXECUTOR_UNAVAILABLE', EXECUTOR_UNAVAILABLE
+                    reason, message = 'EXECUTOR_UNAVAILABLE', self.execution_status()['reason']
                     try:
                         state = self.state if isinstance(self.state, dict) else {}
                         decode_move(data, state.get('board'), state.get('revision'))
@@ -205,9 +192,6 @@ class SupervisedGameBridge:
                             raise ValueError('Before-board mismatch')
                     except (TypeError, ValueError) as exc:
                         reason, message = 'INVALID_GAME_TASK', str(exc)
-                    else:
-                        if not self.armed:
-                            reason, message = 'SESSION_NOT_ARMED', 'Phiên game chưa được cấp quyền.'
                     self.send({'type':'ROBOT_EXECUTION_FAILED','taskId':data.get('taskId'),
                                'revision':data.get('revision'),'status':'FAILED',
                                'reason':reason,'message':message+' Không phát lệnh thiết bị.'})

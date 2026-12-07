@@ -32,6 +32,10 @@ class SystemStatus:
         while not self._stop.is_set():
             try:
                 data = provider()
+                if key == 'admission' and data is None:
+                    # Skipped contention is not a new sample, and never refreshes age.
+                    self._stop.wait(self._interval)
+                    continue
                 if not isinstance(data, dict):
                     raise TypeError('status provider must return dict')
                 data = deepcopy(data)
@@ -53,7 +57,7 @@ class SystemStatus:
         if key in ('arm','gripper'):
             return {'connected':None,'ready':False,'note':note}
         if key=='admission':
-            return {'reasons':[note], 'busy':True}
+            return {'reasons':[note], 'busy':None}
         return {'state':'waiting','note':note}
 
     def collect(self):
@@ -65,7 +69,7 @@ class SystemStatus:
             reasons.append('SUSGRIP: '+str(grip.get('error') or grip.get('note') or 'Chưa sẵn sàng.'))
         busy = bool(arm.get('busy') or grip.get('busy') or admission.get('busy'))
         if busy:
-            reasons.append('Đang có tác vụ hoặc dữ liệu trạng thái đang được cập nhật.')
+            reasons.append('Đang có tác vụ hoặc thiết bị đang bận.')
         device_ready = arm.get('ready') is True and grip.get('ready') is True
         ready = bool(not busy and not reasons and device_ready)
         status = {'arm':arm,'gripper':grip,'admission':admission}

@@ -1,206 +1,118 @@
 from pathlib import Path
-import argparse, hashlib, json, os, re, shutil, subprocess, tempfile
+import argparse, hashlib, json, os, re, subprocess, tempfile
 
-BASE='7b5536eab09615ba6c716f9ce2c0b992232855e8'
+BASE='33ccc46b442162dd105ce14e3723230be9f07fd6'
 BLOBS={
- 'server/game_manager.js':'da8b7ce31619c2061e7460d921ebd7cc8d10307b',
- 'server/server.js':'d5ce5e509bd13a66ba1814be3a1144d9a191c622',
- 'public/js/dashboard.js':'0ff6357ae8636733cb0dd44b3fa5513e9888e67e',
- 'game_bridge/supervised_game.py':'c4f97f25933c994a8c08a6ca813c33022d4eb70b',
- 'system/runtime.py':'a16250a57232004b795e9293fad7b8ee48c6fed5',
- 'system/system_status.py':'abf5d886d15a2a589c01b129cf32ca2ec8da7fd2',
- 'PROJECT_STATE.md':'9827cb0d11d5451d952fd5de4fe100f5f0376479',
- 'ROADMAP.md':'3a17e0bc46261ae9c674a7181df6826fa0627166',
- 'CHANGELOG.md':'373b99ad9e7841b46302b7afcb3aebc039668da0',
- 'docs/tracking/decisions.md':'b3ff4f7de7d8ac4e4a728d5909dc8ee53e95fd04',
+ 'system/runtime.py':'e37d5cf42c26b9275be545265f5822d1a47e713e',
+ 'system/system_status.py':'bc4d67e7ecd73c32201498a0a975d454e62d589d',
+ 'game_bridge/supervised_game.py':'ce4b34a5ca4cb78484187cd260d1781da870c0a5',
+ 'server/game_manager.js':'4cfa235940e7b92186bd59006321ee9860969425',
+ 'public/js/dashboard.js':'960daaa0ac477c042eb6aedc05131c07d8bee69e',
+ 'PROJECT_STATE.md':'d7c65760bac55971d7f3f3460297a4eb53942099',
+ 'ROADMAP.md':'54739912a27a902043d95a88701da7d8ccae1de3',
+ 'CHANGELOG.md':'414d249af7368921e1b3992a24f0926d24bfacfb',
+ 'ARCHITECTURE.md':'6e7fd7ef6fbba06bdd1e0a77c768f5bdfa80040b',
+ 'SYSTEM_DESCRIPTION.md':'87a04f9eb93784e40268b6002374840ce1132b44',
+ 'docs/tracking/decisions.md':'feae45f6ec42934b490cdfc56284aa0404e0e7e5',
 }
-READ_ONLY={'game_bridge/game_cycle.py':'7ebdd2b1c3cfe736fed1178bb4afa81df9a43d3d'}
+READ_ONLY={
+ 'game_bridge/game_cycle.py':'7ebdd2b1c3cfe736fed1178bb4afa81df9a43d3d',
+ 'pick_place/fixed_pick_place_cycle.py':'b1dc8b0161b654fe7d3a3cfaa92e271c7b9339f4',
+ 'vision/worker.py':'461bbccc16db2a88ad629f84304bc1edbbb259ad',
+ 'system/task_coordination.py':'0d9b71d82996c7c69acb33375dbcc7e7eb516571',
+ 'board/base_registration.py':'54cd23bd3afae5e1c66ee9d7baf64f0456dce5ba',
+ 'server/server.js':'5afc68e478615048cace963f586edcf36ceb03b6',
+ 'ui/workbench.py':'9330bb47a63845dae0b10260dec7d0e92853dd6b',
+}
 
-def one(s,a,b,n=1):
-    if s.count(a)!=n: raise ValueError(f'Anchor count {s.count(a)} != {n}: {a[:130]!r}')
-    return s.replace(a,b)
+def one(s,a,b):
+    if s.count(a)!=1: raise ValueError(f'Expected unique anchor, got {s.count(a)}: {a[:130]!r}')
+    return s.replace(a,b,1)
 
-def method(s,name,fn):
-    pat=rf'(?ms)^  (?:async )?{name}\([^\n]*\) \{{\n.*?^  \}}(?=\n)'
-    m=list(re.finditer(pat,s))
-    if len(m)!=1: raise ValueError('Method anchor: '+name)
-    a=m[0]; return s[:a.start()]+fn(a.group())+s[a.end():]
-
-def manager(s):
-    s=one(s,"const HARDWARE_PROTOCOL = 'game-server-cycle-v2';","const HARDWARE_PROTOCOL = 'game-server-cycle-v3';")
-    # A session state is distinct from a conservative exclusion latch.
-    s=one(s,'  makeInitialState(board = Xiangqi.INITIAL_BOARD) {', '''  get hardwareArmed() { return this.armState === 'ARMED'; }
-  get hardwareReserved() { return this.armState !== 'DISARMED' || this.robotArmPending || this.robotDisarmPending; }
-
-  makeInitialState(board = Xiangqi.INITIAL_BOARD) {''')
-    # Preserve the one actual positive ARM ACK; every other former true assignment is uncertainty.
-    s=one(s,"    this.hardwareArmed = true;\n    if (this.robotHealth) this.robotHealth.armed = true;", "    this.armState = 'ARMED';\n    if (this.robotHealth) this.robotHealth.armed = true;")
-    s=s.replace('this.hardwareArmed = true;', "this.armState = 'UNKNOWN';")
-    s=one(s,"this.hardwareArmed = role === 'robot' ? true : this.hardwareArmed;", "this.armState = 'UNKNOWN';")
-    s=s.replace('this.hardwareArmed = false;',"this.armState = 'DISARMED';")
-    s=re.sub(r'^\s*this\.state\.hardwareArmed = [^\n]+;\n','\n',s,flags=re.M)
-    s=one(s,'      hardwareArmed: this.hardwareArmed,','      hardwareArmed: this.hardwareArmed,\n      armState: this.armState,\n      hardwareReserved: this.hardwareReserved,')
-    s=one(s,'      hardwareArmed: false,\n      lastError:', '      lastError:')
-    s=s.replace('(this.hardwareArmed || this.robotArmPending || this.robotDisarmPending)','this.hardwareReserved')
-    s=s.replace('(this.hardwareArmed || this.robotArmPending)', 'this.hardwareReserved')
-    s=s.replace('(this.hardwareArmed || this.robotDisarmPending || armWasPending)', '(this.hardwareReserved || armWasPending)')
-    s=s.replace('|| this.hardwareArmed || this.robotArmPending || this.robotDisarmPending ||','|| this.hardwareReserved ||')
-    s=one(s,'if (!this.hardwareArmed && !this.robotArmPending) {','if (!this.hardwareReserved) {')
-    s=one(s,'if (this.hardwareArmed) return;','if (this.hardwareArmed && !this.robotDisarmPending) return;\n    if (this.armState === \'UNKNOWN\') throw new Error(\'Trạng thái quyền robot chưa rõ; cần DISARM được xác nhận.\');')
-    s=one(s,'} else if (this.hardwareArmed && !this.robotDisarmPending) {','} else if (this.hardwareReserved && !this.robotDisarmPending) {')
-    s=one(s,"} else if (this.executionMode === 'hardware' && !this.hardwareArmed && !this.robotArmPending) {","} else if (this.executionMode === 'hardware' && !this.hardwareReserved) {")
-    s=one(s,'} else if (!this.hardwareArmed) {','} else if (!this.hardwareReserved) {')
-    # Camera disconnect while pending cannot prove release. Request DISARM explicitly.
-    s=one(s,"if (role === 'camera') this.robotDisarmPending = true;", "if (role === 'camera') {\n        this.robotDisarmPending = true;\n        this.sendToRole('robot', { type: 'DISARM_ROBOT_CONTROLLER' });\n      }")
-    s=one(s,"    if (this.robotHealth) {\n      this.robotHealth.ready = false;\n      this.robotHealth.armed = true;", "    if (this.robotHealth) {\n      this.robotHealth.ready = false;\n      this.robotHealth.armed = null;")
-    s=one(s,"  handleRobotArmFailed(data = {}) {\n    this.robotArmPending = false;", "  handleRobotArmFailed(data = {}) {\n    if (!this.robotArmPending || this.robotDisarmPending || this.armState === 'UNKNOWN') return;\n    this.robotArmPending = false;")
-    s=one(s,"  handleRobotDisarmed(data = {}) {\n    this.robotArmPending = false;", "  handleRobotDisarmed(data = {}) {\n    if (data.armed !== false || !this.robotDisarmPending) return;\n    this.robotArmPending = false;")
-    s=one(s,"    this.robotDisarmPending = true;\n    this.state.robotStatus = 'DISARMING';", "    this.robotDisarmPending = true;\n    this.armState = 'UNKNOWN';\n    this.state.robotStatus = 'DISARMING';")
-    # An attempted DISARM is not a positive grant. Mark all disarm-pending paths unknown.
-    s=re.sub(r"(?m)^( +)this\.robotDisarmPending = true;\n(?!\s*this\.armState = 'UNKNOWN';)",lambda m:m.group(0)+m.group(1)+"this.armState = 'UNKNOWN';\n",s)
-    s=one(s,"    if (this.executionMode === 'hardware' && !confirmed) throw new Error('Cần xác nhận đã kiểm tra thiết bị thực tế.');", "    if (this.executionMode === 'hardware' && !confirmed) throw new Error('Cần xác nhận đã kiểm tra thiết bị thực tế.');\n    if (this.executionMode === 'hardware' && this.hardwareReserved) throw new Error('Cần xác nhận DISARM trước khi khôi phục.');")
-    # Any disarm pending state blocks new tasks even while the previous grant was valid.
-    s=one(s,"if (this.state.currentTurn !== this.robotSide || this.state.gameStatus === 'FINISHED' || this.pendingRobotMove) return;", "if (this.state.currentTurn !== this.robotSide || ['FINISHED','ERROR'].includes(this.state.gameStatus) || this.pendingRobotMove) return;")
-    s=one(s,"(!this.hardwareArmed || !this.robotClientReady)","(!this.hardwareArmed || this.robotDisarmPending || this.robotArmPending || !this.robotClientReady)")
-    s=method(s,'startRobotTurn',lambda x:one(x,"      this.state.robotStatus = 'DISARMED';","      this.state.robotStatus = this.armState === 'UNKNOWN' ? 'ARM_UNKNOWN' : this.robotDisarmPending ? 'DISARMING' : this.armState;"))
-    # Preserve strict physical-board evidence, remove opaque literal parameter from task callers.
-    s=one(s,'''  hardwareBoardMatches(board = this.state.board, requireYolo = false) {
-    return this.latestVisionHardware && (!requireYolo || this.latestVisionYolo) && Date.now() - this.latestVisionCapturedAt <= MAX_CAMERA_AGE &&
-      Xiangqi.boardMatchesObservation(board, this.latestVisionBoard, 90);
-  }''','''  hardwareBoardMatches(board = this.state.board) {
-    return this.latestVisionHardware && Date.now() - this.latestVisionCapturedAt <= MAX_CAMERA_AGE &&
-      Xiangqi.boardMatchesObservation(board, this.latestVisionBoard, 90);
-  }
-
-  verifiedTaskBoardMatches(board = this.state.board) {
-    // Retain the existing independent position-evidence requirement until Vision supplies an equivalent contract.
-    return this.hardwareBoardMatches(board) && this.latestVisionYolo === true;
-  }''')
-    s=one(s,'this.hardwareBoardMatches(this.state.board,true)','this.verifiedTaskBoardMatches(this.state.board)',4)
-    s=one(s,'this.hardwareBoardMatches(pending.expectedBoard,true)','this.verifiedTaskBoardMatches(pending.expectedBoard)')
-    s=one(s,'this.latestVisionHardware = false; this.latestVisionBoard = null;', 'this.latestVisionHardware = false; this.latestVisionYolo = false; this.latestVisionBoard = null;')
-    # Distinct device and task admission. Missing/mismatched protocol cannot authorize a task.
-    s=one(s,'this.robotClientReady = data.ready === true && data.connected === true && data.protocol === HARDWARE_PROTOCOL;', 'this.robotClientReady = data.task_ready === true && data.executor_available === true && data.ready === true && data.connected === true && data.protocol === HARDWARE_PROTOCOL;')
-    s=one(s,'pick_place: data.protocol === HARDWARE_PROTOCOL && capabilities.pick_place === true && capabilities.gripper_control === true','pick_place: data.protocol === HARDWARE_PROTOCOL && data.executor_available === true && capabilities.pick_place === true && capabilities.gripper_control === true')
-    s=one(s,'      ready: this.robotClientReady,\n      connected: data.connected === true,','      ready: this.robotClientReady,\n      device_ready: data.device_ready === true,\n      application_ready: data.ready === true,\n      executor_available: data.executor_available === true,\n      connected: typeof data.connected === \'boolean\' ? data.connected : null,')
-    s=one(s,'      armed: data.armed === true,','      armed: typeof data.armed === \'boolean\' ? data.armed : null,')
-    s=s.replace("type: 'HARDWARE_ARMED', hardwareArmed: true,", "type: 'HARDWARE_ARMED', armState: this.armState, hardwareReserved: this.hardwareReserved, hardwareArmed: true,")
-    s=s.replace("type: 'HARDWARE_ARMED', hardwareArmed: false,", "type: 'HARDWARE_ARMED', armState: this.armState, hardwareReserved: this.hardwareReserved, hardwareArmed: false,")
-    s=s.replace("type: 'HARDWARE_ARMED', hardwareArmed: this.hardwareArmed,", "type: 'HARDWARE_ARMED', armState: this.armState, hardwareReserved: this.hardwareReserved, hardwareArmed: this.hardwareArmed,")
-    # Failure revokes admission locally even if sending the stop/disarm request fails.
-    def fault(x):
-        x=one(x,"      this.sendToRole('robot', { type: 'STOP_ROBOT_MOTION', reason: String(reason) });\n      this.sendToRole('robot', { type: 'DISARM_ROBOT_CONTROLLER' });", "      // Request cancellation; transport success does not prove a physical stop.")
-        x=one(x,"    this.state.lastError = String(reason || 'ROBOT_ERROR');", "    this.state.lastError = String(reason || 'ROBOT_ERROR');\n    if (this.executionMode === 'hardware') {\n      try { this.sendToRole('robot', { type: 'STOP_ROBOT_MOTION', reason: String(reason) }); } catch (_) {}\n      if (!this.getRobotClient()) this.robotDisarmPending = false;\n      else try { this.sendToRole('robot', { type: 'DISARM_ROBOT_CONTROLLER' }); } catch (_) { this.robotDisarmPending = false; }\n    }")
-        return x
-    s=method(s,'failRobotMove',fault)
-    s=one(s,"      this.sendToRole('robot', { type: 'STOP_ROBOT_MOTION', reason: 'TASK_TIMEOUT' });\n      this.failRobotMove(p.taskId, 'TASK_OR_CAMERA_VERIFY_TIMEOUT');", "      this.failRobotMove(p.taskId, 'TASK_OR_CAMERA_VERIFY_TIMEOUT');")
-    # Pending tasks remain protected by every existing busy gate.
-    s=s.replace("['ROBOT_MOVING',", "['ROBOT_TASK_PENDING', 'ROBOT_MOVING',")
-    s=one(s,"this.state.robotStatus = this.executionMode === 'simulation' ? 'SIMULATOR_READY' : 'PLANNING';", "this.state.robotStatus = this.executionMode === 'simulation' ? 'SIMULATOR_READY' : 'CHOOSING_MOVE';")
-    s=one(s,"type: 'ROBOT_TASK_STARTED', taskId,", "type: 'ROBOT_TASK_CREATED', taskId,")
-    s=one(s,"    this.state.gameStatus = 'ROBOT_MOVING';\n    this.state.robotStatus = 'EXECUTING';", "    this.state.gameStatus = this.executionMode === 'simulation' ? 'ROBOT_MOVING' : 'ROBOT_TASK_PENDING';\n    this.state.robotStatus = this.executionMode === 'simulation' ? 'EXECUTING' : 'TASK_CREATED';")
-    s=one(s,"    this.state.robotStatus = 'COMMAND_SENT';\n    this.broadcast({ type: 'ROBOT_STATUS', taskId, phase: 'COMMAND_SENT', message: 'Game Server đã điều phối yêu cầu; chờ phản hồi thiết bị.' });\n    this.emitState();\n    robot.send(JSON.stringify(command));", """    try {
-      robot.send(JSON.stringify(command), error => {
-        if (error && this.pendingRobotMove?.taskId === taskId && this.state.gameStatus !== 'ERROR') this.failRobotMove(taskId, 'ROBOT_SEND_FAILED');
-      });
-    } catch (error) {
-      this.failRobotMove(taskId, 'ROBOT_SEND_FAILED');
-      return;
-    }
-    if (this.state.gameStatus === 'ERROR') return;
-    this.state.robotStatus = 'COMMAND_SENT';
-    this.broadcast({ type: 'ROBOT_STATUS', taskId, phase: 'COMMAND_SENT', message: 'Đã gửi yêu cầu; chưa xác nhận thiết bị chuyển động.' });
-    this.emitState();""")
-    s=one(s,"    this.state.robotStatus = data.status || data.phase || 'EXECUTING';", """    if (this.executionMode === 'hardware') {
-      if (data.revision !== this.pendingRobotMove.command.revision || this.pendingRobotMove.robotDone) return;
-      // A phase is reported, not inferred from presence of a task.
-      const phase = data.phase;
-      if (typeof phase !== 'string' || !phase) return;
-      if (phase === 'MOTION_STARTED') this.state.gameStatus = 'ROBOT_MOVING';
-      this.state.robotStatus = phase;
-    } else this.state.robotStatus = data.status || data.phase || 'UNKNOWN';""")
-    if re.search(r'this\.hardwareArmed\s*=(?!=)',s): raise ValueError('Residual hardwareArmed assignment')
-    return s
-
-def bridge(s):
-    s=one(s,"PROTOCOL = 'game-server-cycle-v2'","PROTOCOL = 'game-server-cycle-v3'\n# This revision contains no hardware game dispatcher. Explicit capability, not device feedback.\nEXECUTOR_UNAVAILABLE = 'Chưa tích hợp bộ thực thi game thật.'")
-    s=one(s,"            # This bridge has no integrated physical game executor.\n            report = dict(report)\n            report['ready'] = False\n            report['reasons'] = list(dict.fromkeys([*report.get('reasons', []), 'Chưa tích hợp bộ thực thi game thật.']))\n            report['capabilities'] = dict(report.get('capabilities', {}), pick_place=False)\n            self.send({'type':'ROBOT_READY', 'protocol':PROTOCOL, 'armed':self.armed,\n                       'backend':'game server / execution unavailable', **report})", """            # Do not overwrite the device/application report. No executor is bound on this revision.
-            executor_available = False
-            self.send({**report, 'type':'ROBOT_READY', 'protocol':PROTOCOL, 'armed':self.armed,
-                       'backend':'game server / execution unavailable', 'executor_available':executor_available,
-                       'task_ready':bool(executor_available and report.get('ready') is True),
-                       'reasons':list(dict.fromkeys([*(report.get('reasons') or []), EXECUTOR_UNAVAILABLE])),
-                       'capabilities':dict(report.get('capabilities', {}), pick_place=executor_available)})""")
-    s=one(s,"reasons.append('Chưa tích hợp bộ thực thi game thật.')",'reasons.append(EXECUTOR_UNAVAILABLE)')
-    s=one(s,'import websocket','import websocket\nfrom game_bridge.game_cycle import decode_move')
-    s=one(s,"""                    # No queued task, local button, automatic motion, or fake completion.
-                    self.send({'type':'ROBOT_EXECUTION_FAILED','taskId':data.get('taskId'),
-                               'revision':data.get('revision'),'status':'FAILED',
-                               'message':'Chưa tích hợp bộ thực thi game thật; không phát lệnh thiết bị.'})""", """                    # Check the logical handoff before reporting its actual admission result.
-                    reason, message = 'EXECUTOR_UNAVAILABLE', EXECUTOR_UNAVAILABLE
-                    try:
-                        state = self.state if isinstance(self.state, dict) else {}
-                        decode_move(data, state.get('board'), state.get('revision'))
-                        if data.get('beforeBoard') != state.get('board'):
-                            raise ValueError('Before-board mismatch')
-                    except (TypeError, ValueError) as exc:
-                        reason, message = 'INVALID_GAME_TASK', str(exc)
-                    else:
-                        if not self.armed:
-                            reason, message = 'SESSION_NOT_ARMED', 'Phiên game chưa được cấp quyền.'
-                    self.send({'type':'ROBOT_EXECUTION_FAILED','taskId':data.get('taskId'),
-                               'revision':data.get('revision'),'status':'FAILED',
-                               'reason':reason,'message':message+' Không phát lệnh thiết bị.'})""")
-    # STOP is cancellation intent, not a DISARM acknowledgement. Preserve separate command handling.
-    s=one(s,"            elif kind in ('DISARM_ROBOT_CONTROLLER','STOP_ROBOT_MOTION'):","            elif kind == 'STOP_ROBOT_MOTION':\n                with self.lock:\n                    if self.ws is not ws: return\n                    self._revoke_locked()\n                    # No live executor on this base; no physical stop is claimed.\n            elif kind == 'DISARM_ROBOT_CONTROLLER':")
-    return s
+def span(s,a,b,replacement):
+    if s.count(a)!=1 or s.count(b)!=1: raise ValueError('Ambiguous section: '+a)
+    start=s.index(a); end=s.index(b,start)
+    return s[:start]+replacement+s[end:]
 
 def runtime(s):
-    s=one(s,"reasons = ['Chưa tích hợp bộ thực thi game thật.', *self.calibration_errors]",'reasons = list(self.calibration_errors)')
-    s=one(s,"                camera['live_camera_warning'] = str(exc)","                camera['live_camera_warning'] = str(exc)\n                reasons.append(str(exc))")
+    s=one(s,'status_provider=self.system_status.collect, admission_provider=self.read_admission_status','status_provider=self.system_status.collect')
+    s=span(s,'        session = self.gripper.session_status()\n','\n    def start(self):', '''        # This is a read-only application sample, not an execution authority.
+        # A frame is acquired by D435i; ONNX/YOLO own inference independently.
+        # Skip a contended sample rather than declaring the whole system busy.
+        # The polling cache retains its original timestamp and expires normally.
+        if not self.vision_lock.acquire(blocking=False):
+            return None
+        try:
+            camera = self.registration.camera_status(live_check=False)
+            camera['reasons'] = list(dict.fromkeys([*(camera.get('reasons') or []), *self.calibration_errors]))
+            try:
+                self.raw.fresh()
+                self.fixed.locked()
+                if self.onnx_worker.status().get('lock_ok') is not True:
+                    raise ValueError('Chưa có kiểm tra khóa ONNX mới trên phiên camera hiện tại.')
+                camera['live_camera_check'] = True
+            except ValueError as exc:
+                camera['live_camera_check'] = False
+                camera['live_camera_warning'] = str(exc)
+                reasons.append(str(exc))
+        finally:
+            self.vision_lock.release()
+        reasons.extend(camera.get('reasons') or [])
+        # Gripper connection/session health already comes from its own provider.
+        return {'reasons':list(dict.fromkeys(reasons)), 'busy':self.task_lock.active,
+                'safety_flags':flags, 'calibration':{'reasons':[],'scope':'board registration reported under camera'},
+                'camera':camera}
+''')
     return s
 
 def status(s):
-    s=one(s,"        ready = bool(not busy and not reasons and arm.get('ready') is True and grip.get('ready') is True)","        device_ready = arm.get('ready') is True and grip.get('ready') is True\n        ready = bool(not busy and not reasons and device_ready)")
-    s=one(s,"return {'ready':ready,'connected':arm.get('connected')", "return {'ready':ready,'device_ready':device_ready,'connected':arm.get('connected')")
-    s=one(s,"'gripper_control':grip.get('ready') is True,'pick_place':ready", "'gripper_control':grip.get('ready') is True")
+    s=one(s,"                if not isinstance(data, dict):", "                if key == 'admission' and data is None:\n                    # Skipped contention is not a new sample, and never refreshes age.\n                    self._stop.wait(self._interval)\n                    continue\n                if not isinstance(data, dict):")
+    s=one(s,"return {'reasons':[note], 'busy':True}","return {'reasons':[note], 'busy':None}")
+    s=one(s,"Đang có tác vụ hoặc dữ liệu trạng thái đang được cập nhật.","Đang có tác vụ hoặc thiết bị đang bận.")
     return s
 
-def server(s):
-    return one(s,"stable: true, hardwareVerified: data.hardwareVerified === true", "stable: data.stable === true, hardwareVerified: data.hardwareVerified === true")
+def bridge(s):
+    s=one(s,'status_provider, admission_provider):','status_provider):')
+    s=one(s,"        if not callable(admission_provider):\n            raise TypeError('Application admission provider required')\n        self.admission_provider = admission_provider\n",'')
+    s=one(s,"EXECUTOR_UNAVAILABLE = 'Chưa tích hợp bộ thực thi game thật.'", "EXECUTOR_UNAVAILABLE = 'Game Bridge chưa có bộ thực thi gắp đặt nối với chu trình vật lý.'")
+    s=one(s,"    def blockers(self):\n        return self.admission_provider()['reasons']",'''    def execution_status(self):
+        # This bridge does not yet dispatch physical tasks. One truthful source
+        # for the missing integration; do not mistake device READY for capability.
+        return {'available': False, 'reason': EXECUTOR_UNAVAILABLE}''')
+    s=one(s,"            if self.active or report.get('busy') or self.task_lock.active:\n                return", "            # Do not feed transient in-cycle readiness into game admission.\n            if self.active or self.task_lock.active:\n                return")
+    s=one(s,"            executor_available = False", "            execution = self.execution_status()\n            executor_available = execution['available']")
+    s=one(s,"'backend':'game server / execution unavailable', 'executor_available':executor_available,", "'backend':'game server / execution unavailable', 'executor_available':executor_available,\n                       'executor_reason':execution['reason'],")
+    s=one(s,"[*(report.get('reasons') or []), EXECUTOR_UNAVAILABLE]", "[*(report.get('reasons') or []), execution['reason']]")
+    s=span(s,"            elif kind == 'ARM_ROBOT_CONTROLLER':\n","            elif kind == 'STOP_ROBOT_MOTION':",'''            elif kind == 'ARM_ROBOT_CONTROLLER':
+                # No game dispatcher: reject without polling devices, acquiring a
+                # physical task lock, or pretending to grant session authority.
+                with self.lock:
+                    if self.ws is not ws: return
+                    self.send({'type':'ROBOT_ARM_FAILED','message':self.execution_status()['reason']})
+''')
+    s=one(s,"reason, message = 'EXECUTOR_UNAVAILABLE', EXECUTOR_UNAVAILABLE", "reason, message = 'EXECUTOR_UNAVAILABLE', self.execution_status()['reason']")
+    s=one(s,"                    else:\n                        if not self.armed:\n                            reason, message = 'SESSION_NOT_ARMED', 'Phiên game chưa được cấp quyền.'\n",'')
+    return s
+
+def manager(s):
+    s=one(s,"capabilities.pick_place === true && capabilities.gripper_control === true", "capabilities.pick_place === true")
+    s=one(s,"      executor_available: data.executor_available === true,", "      executor_available: data.executor_available === true,\n      executor_reason: typeof data.executor_reason === 'string' ? data.executor_reason : null,")
+    s=one(s,"'Đã ghi nhận nước đi của người chơi. UR3e chưa đủ điều kiện chạy chu trình gắp đặt đã nghiệm thu.'", "'Đã ghi nhận nước đi của người chơi. ' + (this.robotHealth?.executor_reason || 'Chưa nhận được khả năng thực thi gắp đặt từ Game Bridge.')")
+    s=one(s,"message: 'Nước đi người chơi đã được đồng bộ. Không gửi robot task vì chưa có capability gắp đặt đã nghiệm thu.'", "message: this.state.lastError")
+    s=one(s,"'Chưa có bộ cấp tuyến gắp đặt đã nghiệm thu và phiên phần cứng sẵn sàng.'", "this.robotHealth?.executor_reason || 'Chưa nhận được khả năng thực thi gắp đặt từ Game Bridge.'")
+    return s
 
 def dash(s):
-    s=s.replace("['ROBOT_MOVING',", "['ROBOT_TASK_PENDING','ROBOT_MOVING',")
-    s=one(s,"    : state.gameStatus === 'VERIFYING' ? 'Đang xác minh'", "    : state.gameStatus === 'ROBOT_TASK_PENDING' ? 'Chờ phản hồi nhiệm vụ robot'\n    : state.gameStatus === 'VERIFYING' ? 'Đang xác minh'")
-    s=one(s,"state.robotDisarmPending ? 'ĐANG DISARM…' : state.hardwareArmed ? 'DISARM ROBOT'", "state.robotDisarmPending ? 'ĐANG DISARM…' : state.armState === 'UNKNOWN' ? 'XÁC NHẬN DISARM' : state.hardwareArmed ? 'DISARM ROBOT'")
-    s=one(s,"state.gameStatus === 'ROBOT_MOVING' || state.gameStatus === 'VERIFYING' || (!state.hardwareArmed && !state.robotClientReady)","['ROBOT_TASK_PENDING','ROBOT_MOVING','VERIFYING'].includes(state.gameStatus) || (!state.hardwareReserved && !state.robotClientReady)")
-    s=one(s,"els.arm.title = state.hardwareArmed ?", "els.arm.title = state.hardwareReserved ?")
-    s=one(s,"|| state.hardwareArmed || state.robotDisarmPending);", "|| state.hardwareReserved || state.robotDisarmPending);")
-    s=one(s,"els.arm.classList.toggle('btn-danger', !state.hardwareArmed);", "els.arm.classList.toggle('btn-danger', !state.hardwareReserved);")
-    s=one(s,"els.arm.classList.toggle('btn-secondary', state.hardwareArmed);", "els.arm.classList.toggle('btn-secondary', state.hardwareReserved);")
-    s=one(s,"if (state?.hardwareArmed) send({ type: 'DISARM_HARDWARE' });", "if (state?.hardwareReserved) send({ type: 'DISARM_HARDWARE' });")
-    s=one(s,"updateRobotStatus('EXECUTING', `Robot di chuyển quân", "updateRobotStatus('TASK_CREATED', `Tạo nhiệm vụ chuyển quân")
-    s=one(s,"updateRobotStatus(data.phase || 'EXECUTING', data.message || 'Robot đang di chuyển');", "updateRobotStatus(data.phase || 'UNKNOWN', data.message || 'Đang chờ phản hồi');")
-    s=one(s,'data.phase || "EXECUTING"','data.phase || "UNKNOWN"')
-    s=one(s,"case 'ROBOT_TASK_STARTED':", "case 'ROBOT_TASK_CREATED':")
-    start=s.index("    case 'HARDWARE_ARMED':\n"); end=s.index("    case 'COMMAND_REJECTED':",start)
-    s=s[:start]+'''    case 'HARDWARE_ARMED': {
-      const armState = data.armState || 'UNKNOWN';
-      if (state) { state.armState = armState; state.hardwareArmed = armState === 'ARMED'; state.hardwareReserved = data.hardwareReserved !== false; renderBoard(); }
-      const message = armState === 'ARMED' ? 'Quyền phiên game đã được xác nhận' : armState === 'DISARMED' ? 'Quyền phiên game đã hủy' : 'Trạng thái quyền phiên chưa rõ; cần xác nhận DISARM';
-      toast(message); addLog(message, armState === 'UNKNOWN' ? 'warn' : 'info');
-      break;
-    }
-'''+s[end:]
+    s=one(s,"updateRobotStatus('MOTION_ONLY', data.message || 'Pick & Place chưa được bật');", "updateRobotStatus('TASK_BLOCKED', data.message || 'Chưa nhận được khả năng thực thi gắp đặt');")
     return s
 
-NOTE='''\n\n## Stage 1 — Game Server / Bridge protocol (candidate)\n- Base main `7b5536eab09615ba6c716f9ce2c0b992232855e8`; last whole-ticket accepted T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`.\n- Separate confirmed ARM from UNKNOWN and exclusion; task pending is not physical motion. Protocol v3 requires explicit task readiness and executor availability. Device/application status is not overwritten by the bridge. Stop intent is separate from session DISARM ACK. Bridge validates the logical task through the existing game_cycle.decode_move before reporting rejection. No new device commands or motion authorization.\n- Existing fresh registered board and independent position evidence requirement retained; named server predicate replaces boolean argument. Vision publisher still lacks verified position evidence; next stage must provide it. Hardware game executor is not integrated and explicitly unavailable. No physical motion, capture, calibration, route, speed or device driver change.\n- Local updater validates exact Git base/blobs and syntax before writes, backup/rollback. 9/9 isolated Python/Node fragment and fixture checks passed; not full source execution. No full Windows, server/browser, or robot integration verified here. Candidate only; Excel tracker STALE; no auto commit/push.\n'''
-TRANS={'server/game_manager.js':manager,'server/server.js':server,'public/js/dashboard.js':dash,'game_bridge/supervised_game.py':bridge,'system/runtime.py':runtime,'system/system_status.py':status}
+NOTE='''\n\n## Stage 2 — Independent telemetry / game-cycle boundary (candidate)\n- Base main `33ccc46b442162dd105ce14e3723230be9f07fd6`; last whole-ticket accepted T02 `27206b46c60dab9e6e8c384290ec768c32951b1a`. C03/C09/C10/C11/C12; D10/D11; R01/T12 remain open. D435i supplies frames; ONNX/YOLO process them. SystemStatus polls independently and never owns physical commands. Runtime skips a contended application sample (None); SystemStatus preserves the original cached timestamp, expires normally, and distinguishes missing/stale data from device BUSY. Actual failed registration/live lock/config checks remain. Gripper health comes from its own provider rather than duplicate Runtime session inspection.\n- Game Bridge reports capability from one explicit missing-dispatch status, rejects ARM before any redundant device/admission read, validates task identity/board, reports missing dispatcher honestly. ROBOT_READY is withheld during a physical task, not ordinary inference; read-only telemetry continues. Game Server separates capability from gripper current readiness and surfaces executor reason. Dashboard does not claim motion-only ability on rejected task. No new runtime module or approval flag.\n- Intended sequence: confirmed human ONNX move, one robot task with fresh physical evidence and validated route, device feedback through full pick/place/Home, then fresh board verification. Intermediate board frames do not commit moves. Existing snapshot verification and stop/fault handling preserved. FixedPickPlaceCycle._scene is still unavailable, physical route assessment and actual game dispatcher are not implemented; no motion capability enabled. No change to camera inference, YOLO evidence, drivers, motion, calibration, capture, safety flags or physical parameters.\n- Local root ZIP only update.bat and _update/apply.py, exact base/blob check, backup and rollback, syntax checks at apply. GitHub connector inspected source; terminal clone DNS unavailable. 15/15 focused offline checks: full pinned SystemStatus source, Runtime/Bridge fixtures, and updater worktree check; 24 unique edit anchors verified on GitHub. No full integration/Windows/robot testing or acceptance. Excel tracker STALE. No commit/push.\n'''
+TRANS={'system/runtime.py':runtime,'system/system_status.py':status,'game_bridge/supervised_game.py':bridge,'server/game_manager.js':manager,'public/js/dashboard.js':dash}
 
 def blob(b): return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
 def git(root,*args): return subprocess.check_output(['git','-C',str(root),*args])
 def atomic(path,b):
-    fd,tmp=tempfile.mkstemp(dir=path.parent,prefix='.stage1-')
+    fd,tmp=tempfile.mkstemp(dir=path.parent,prefix='.stage2-')
     try:
         with os.fdopen(fd,'wb') as f: f.write(b)
         os.replace(tmp,path)
@@ -243,7 +155,7 @@ def prepare(root):
     return before,after
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,default=Path.cwd());p.add_argument('--check',action='store_true');p.add_argument('--apply',action='store_true');p.add_argument('--rollback',action='store_true');a=p.parse_args();root=a.root.resolve();backup=root/'.stage1_backup_7b5536e'
+    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,default=Path.cwd());p.add_argument('--check',action='store_true');p.add_argument('--apply',action='store_true');p.add_argument('--rollback',action='store_true');a=p.parse_args();root=a.root.resolve();backup=root.parent/(root.name+'__stage2_backup_33ccc46')
     if sum([a.check,a.apply,a.rollback])!=1: p.error('Choose exactly one of --check --apply --rollback')
     if a.rollback:
         manifest=json.loads((backup/'manifest.json').read_text()); originals={}
@@ -270,4 +182,8 @@ def main():
         for path in reversed(written): atomic(root/path,before[path])
         raise
     print('Applied candidate; no commit or push. Backup:',backup)
-if __name__=='__main__':main()
+if __name__=='__main__':
+    try: main()
+    except Exception as exc:
+        print('BLOCKED:', exc)
+        raise SystemExit(1)

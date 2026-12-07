@@ -77,7 +77,7 @@ class Runtime:
         self.publisher = WebSocketPublisher(url, self.raw, self.task_lock)
         self.publication = BoardPublication(self.raw, self.onnx_worker, self.publisher, self.task_lock, stable_frames)
         self.system_status = SystemStatus(self.robot_driver.connection_status, self.gripper.connection_status, self.read_admission_status, vision_status=self.vision_health)
-        self.game_bridge = SupervisedGameBridge(url, self.task_lock, status_provider=self.system_status.collect, admission_provider=self.read_admission_status)
+        self.game_bridge = SupervisedGameBridge(url, self.task_lock, status_provider=self.system_status.collect)
         self._started = False
         self._closed = False
         self._startup_thread = None
@@ -97,16 +97,15 @@ class Runtime:
                 reasons.append('Cấu hình motion/TCP-payload/collision chưa xác minh.')
         except Exception as exc:
             reasons.append('Cấu hình robot: '+str(exc))
-        session = self.gripper.session_status()
-        if session.get('blocker'):
-            reasons.append(session['blocker'])
-        camera = self.registration.camera_status(live_check=False)
-        camera['reasons'] = list(dict.fromkeys([*(camera.get('reasons') or []),*self.calibration_errors]))
-        busy = not self.vision_lock.acquire(blocking=False)
-        if busy:
-            camera['live_camera_warning'] = 'ONNX đang bận; chưa kiểm tra ảnh trực tiếp.'
-            reasons.append('Camera/hiệu chuẩn đang cập nhật; chưa có kết luận mới.')
-        else:
+        # This is a read-only application sample, not an execution authority.
+        # A frame is acquired by D435i; ONNX/YOLO own inference independently.
+        # Skip a contended sample rather than declaring the whole system busy.
+        # The polling cache retains its original timestamp and expires normally.
+        if not self.vision_lock.acquire(blocking=False):
+            return None
+        try:
+            camera = self.registration.camera_status(live_check=False)
+            camera['reasons'] = list(dict.fromkeys([*(camera.get('reasons') or []), *self.calibration_errors]))
             try:
                 self.raw.fresh()
                 self.fixed.locked()
@@ -117,12 +116,13 @@ class Runtime:
                 camera['live_camera_check'] = False
                 camera['live_camera_warning'] = str(exc)
                 reasons.append(str(exc))
-            finally:
-                self.vision_lock.release()
+        finally:
+            self.vision_lock.release()
         reasons.extend(camera.get('reasons') or [])
-        return {'reasons':list(dict.fromkeys(reasons)), 'busy':bool(busy or self.task_lock.active),
+        # Gripper connection/session health already comes from its own provider.
+        return {'reasons':list(dict.fromkeys(reasons)), 'busy':self.task_lock.active,
                 'safety_flags':flags, 'calibration':{'reasons':[],'scope':'board registration reported under camera'},
-                'camera':camera,'gripper_session':session}
+                'camera':camera}
 
     def start(self):
         if self._closed:

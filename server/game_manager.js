@@ -243,13 +243,14 @@ class GameManager {
     this.robotCapabilities = {
       rtde_motion_control: capabilities.rtde_motion_control === true,
       gripper_control: data.protocol === HARDWARE_PROTOCOL && capabilities.gripper_control === true,
-      pick_place: data.protocol === HARDWARE_PROTOCOL && data.executor_available === true && capabilities.pick_place === true && capabilities.gripper_control === true
+      pick_place: data.protocol === HARDWARE_PROTOCOL && data.executor_available === true && capabilities.pick_place === true
     };
     this.robotHealth = {
       ready: this.robotClientReady,
       device_ready: data.device_ready === true,
       application_ready: data.ready === true,
       executor_available: data.executor_available === true,
+      executor_reason: typeof data.executor_reason === 'string' ? data.executor_reason : null,
       connected: typeof data.connected === 'boolean' ? data.connected : null,
       robot_ip: data.robot_ip || null,
       backend: data.backend || 'ur_rtde',
@@ -800,7 +801,7 @@ class GameManager {
     if (this.executionMode === 'hardware' && !this.robotCapabilities.pick_place) {
       this.state.gameStatus = 'WAITING_FOR_PICK_PLACE_CAPABILITY';
       this.state.robotStatus = 'COMMISSIONING_REQUIRED';
-      this.state.lastError = 'Đã ghi nhận nước đi của người chơi. UR3e chưa đủ điều kiện chạy chu trình gắp đặt đã nghiệm thu.';
+      this.state.lastError = 'Đã ghi nhận nước đi của người chơi. ' + (this.robotHealth?.executor_reason || 'Chưa nhận được khả năng thực thi gắp đặt từ Game Bridge.');
       this.broadcast({
         type: 'HUMAN_MOVE_ACCEPTED',
         side: this.humanSide,
@@ -812,7 +813,7 @@ class GameManager {
       this.broadcast({
         type: 'ROBOT_TASK_BLOCKED', reason: 'PICK_PLACE_DISABLED',
         humanSide: this.humanSide, robotSide: this.robotSide,
-        message: 'Nước đi người chơi đã được đồng bộ. Không gửi robot task vì chưa có capability gắp đặt đã nghiệm thu.'
+        message: this.state.lastError
       });
       this.emitState();
       return;
@@ -869,7 +870,7 @@ class GameManager {
     if (this.executionMode === 'hardware' && (!this.robotCapabilities.pick_place)) {
       this.state.gameStatus = 'WAITING_FOR_PICK_PLACE_CAPABILITY';
       this.state.robotStatus = 'COMMISSIONING_REQUIRED';
-      this.state.lastError = 'Chưa có bộ cấp tuyến gắp đặt đã nghiệm thu và phiên phần cứng sẵn sàng.';
+      this.state.lastError = this.robotHealth?.executor_reason || 'Chưa nhận được khả năng thực thi gắp đặt từ Game Bridge.';
       this.broadcast({
         type: 'ROBOT_TASK_BLOCKED', reason: 'PICK_PLACE_DISABLED',
         humanSide: this.humanSide, robotSide: this.robotSide,
