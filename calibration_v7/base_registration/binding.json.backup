@@ -1,22 +1,22 @@
 {
-  "a0": "P3",
+  "a0": "P2",
   "image_lock": {
     "corners": [
       [
-        1363.125,
-        174.375
+        378.75,
+        779.0625
       ],
       [
-        1480.3125,
-        877.5
+        505.3125,
+        71.25
       ],
       [
-        566.25,
-        179.0625
+        1339.6875,
+        769.6875
       ],
       [
-        500.625,
-        896.25
+        1292.8125,
+        80.625
       ]
     ],
     "image_wh": [
@@ -26,7 +26,6 @@
     "corner_source": "onnx",
     "intrinsics": null
   },
-  "motion_authorized": false,
   "dataset": {
     "source": "Teach Pendant photographs supplied 2026-12-04; P labels retained by physical XY quadrant",
     "feature": "Base",
@@ -105,5 +104,6 @@
     },
     "joint_note": "Photographed joint angles, not motion commands or certified collision-free poses. Original wrist turns preserved.",
     "tcp_note": "Active TCP name TCP, Base feature shown in photos. Offset 175 mm is prior configuration, not remeasured by these photos."
-  }
+  },
+  "motion_authorized": false
 }
