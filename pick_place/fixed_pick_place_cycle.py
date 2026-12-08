@@ -1,6 +1,7 @@
 """Fixed Base-Z cycle, independent of the former pick/place workflow.
 
-The optional diagnostic and real request both compute a fresh native route.
+The optional diagnostic and real request compute a local nominal candidate.
+Native verification is a separate hardware task.
 The caller supplies the route assessment implementation. A native route
 or a UI click alone is not evidence of loaded clearance or retention.
 No old profile, review file, game bridge or shared lock is imported here.
@@ -19,13 +20,13 @@ import json
 from calibration_data.store import write_mapping
 from system.project_config import home_q, planning_settings, robot_config
 from ur3e import ur3e_driver as arm_state; from motion import motion_cycle as motion; from geometry import pose_math; from ur3e import motion_settings
-from path_plan.adaptive_motion import NativePlanner, HEIGHTS, RouteRejected
+from path_plan.offline_pick_place import plan_candidate
+from pick_place.route_validation import NativeRouteValidator, materialize
+from path_plan.planning_context import RouteRejected
 from path_plan.planning_context import survey_for
-from path_plan.proxy_geometry import ProxyModel
-from path_plan.route_plan import Leg
 from pick_place.frozen_task import FrozenTask
-from geometry.nominal_kinematics import sample_edge
-from board.work_height import FIXED_PICK_PLACE_Z_MM, require_tcp_height, height_report, cycle_arrived
+from geometry.nominal_kinematics import fk
+from board.work_height import FIXED_PICK_PLACE_Z_MM, require_tcp_height, cycle_arrived
 from pick_place.scene_observation import observation, require_source, pick_xy_m, compatible_before, verify_after
 
 CELLS = frozenset(f'{r}{c}' for r in 'ABCDEFGHIJ' for c in range(9))
@@ -90,7 +91,7 @@ class FixedPickPlaceCycle:
             place[2] = FIXED_PICK_PLACE_Z_MM/1000
         for p in (pick, place): require_tcp_height(p)
         root = self.registration.root
-        cfg = self.arm.direct_config_status()
+        cfg = motion_settings.direct_config_status(root)
         return reg, cells, pick, place, home_q(root), cfg, self.registration.board_settings(), planning_settings(root)
 
     def _scene(self, src, dst, after=None, *, expected_board=None, check_occupancy=True,
@@ -151,16 +152,16 @@ class FixedPickPlaceCycle:
                             capture_context=capture_context,capture_partner=capture_partner)
 
     def prepare(self, src, dst, *, params, expected_board=None):
-        """Data and native-route preparation; no moveJ/L or gripper write.
+        """Offline nominal-route diagnostic; no RTDE Control or gripper write.
 
-        Uses the existing RTDE native planner (opens its normal control session).
+        Uses nominal Home data, not an observed start pose.
         Never returns an execution permit. No preview is required for a real task.
         """
         with self._admit():
             params=grip_parameters(**params)
             reference=self.registration.reference_geometry()
             rows,stamp=self._scene(src,dst,expected_board=expected_board)
-            _,plan=self._plan(src,dst,source_xy_mm=rows['centers_mm'][src])
+            plan=self._plan(src,dst,source_xy_mm=rows['centers_mm'][src])
             if plan['board_reference']!=reference:
                 raise RuntimeError('Ánh xạ bàn thay đổi trong lúc chuẩn bị.')
             # Preserve the original scene and route for diagnostics; no synthetic approval.
@@ -170,92 +171,49 @@ class FixedPickPlaceCycle:
                     'motion_command_attempted':False,'gripper_command_attempted':False,
                     'execution':self.execution_status()}
 
-    def _plan(self, src, dst, *, drop=None, source_xy_mm=None):
+    def _plan(self, src, dst, *, drop=None, source_xy_mm=None, start_state=None):
+        """Read configuration; compute on PC. No device/session access here."""
         reg,cells,pick,place,home,cfg,board,settings = self._context(src,dst,drop=drop,source_xy_mm=source_xy_mm)
-        ip, tcp = cfg['robot_ip'], pose_math.vec(cfg['expected_tcp_offset_m_rad'])
-        preferred, margin = settings
-        if not math.isfinite(preferred) or not math.isfinite(margin) or margin<=0:
-            raise ValueError('Thông số lập tuyến không hợp lệ.')
+        ip,tcp=cfg['robot_ip'],pose_math.vec(cfg['expected_tcp_offset_m_rad'])
+        reference=self.registration.reference_geometry(reg)
         try:
-            survey,nodes,_ = survey_for(self.registration.root,tcp,ip,cells)
+            survey,nodes,_=survey_for(self.registration.root,tcp,ip,cells)
         except RouteRejected:
-            survey,nodes = {'seeds':[]},{}  # survey is a seed cache, not permission
+            survey,nodes={'seeds':[]},{}
         def seeds(cell,h):
             return [x.q for x in nodes.get((cell,h),[])] + [np.array(s['q_rad']) for s in survey.get('seeds',[])]
-        attempts=[]
-        # Capture uses the original source lift height. The taught drop pose
-        # is not an artificial above-board Cartesian waypoint.
-        if drop is not None:
-            taught_q = np.deg2rad(pose_math.vec(drop['joint_reference_deg']))
+        start,q=(fk(home),home) if start_state is None else start_state
+        drop_q=None if drop is None else np.deg2rad(pose_math.vec(drop['joint_reference_deg']))
+        candidate=plan_candidate(source=src,start=start,q=q,home=home,pick=pick,place=place,tcp=tcp,
+                                 board=board,settings=settings,seed_provider=seeds,drop_q=drop_q)
+        if self.registration.reference_geometry()!=reference:raise RuntimeError('Ánh xạ thay đổi trong lúc lập tuyến.')
+        return {**candidate,'source':src,'destination':dst,'work_z_mm':FIXED_PICK_PLACE_Z_MM,'release_lift_mm':0.0,
+                'destination_z_mm':float(place[2])*1000,'transfer_strategy':'taught_joint_drop' if drop is not None else 'board_cartesian',
+                'pick_pose_m_rad':pick.tolist(),'place_pose_m_rad':place.tolist(),
+                'pick_xy_source':'yolo_registered_plane' if source_xy_mm is not None else 'nominal_cell',
+                'board_reference':reference,'robot_config':robot_config(self.registration.root),
+                'home_q_rad':home.tolist(),'tcp_offset_m_rad':tcp.tolist(),'robot_ip':ip,
+                'linear_speed_m_s':motion_settings.SPEED,'joint_speed_rad_s':.15,'linear_accel_m_s2':.03,'joint_accel_rad_s2':.2,
+                'planning_settings':list(settings),'board_settings':deepcopy(board),
+                'start_state_source':'nominal_home' if start_state is None else 'rtde_snapshot'}
+
+    def _validate_native(self,plan):
+        """Driver-owned control session only for validation, never planning."""
+        ip=plan['robot_ip'];tcp=pose_math.vec(plan['tcp_offset_m_rad'])
+        legs=materialize(plan['legs'])
         with self.arm.receive(ip) as rr:
-            start,q,_=arm_state.state(rr,True)
-            require_tcp_height(start)
-            if not motion.at_home(q,home): raise RuntimeError('Robot phải ở Home trước khi lập tuyến.')
+            p,q,_=arm_state.state(rr,True)
+            if not motion.at_home(q,pose_math.vec(plan['home_q_rad'])):raise RuntimeError('Robot no longer at Home')
             with self.arm.control(ip) as ctl:
                 self.arm.check_tcp(ctl,tcp)
-                for h in sorted({float(preferred),*[float(x) for x in HEIGHTS if x<=preferred]},reverse=True):
-                    z=(float(board['contact_z_mm'])+h)/1000
-                    required_z = max(pick[2], (board['contact_z_mm']+board['piece_height_mm'])/1000)
-                    if drop is None:
-                        required_z = max(required_z, place[2])
-                    if z<=required_z: continue
-                    for rank in range(3):
-                        try:
-                            pl=NativePlanner(ctl,start,q,home,z,ProxyModel(board['contact_z_mm']/1000,board['piece_height_mm']/1000),seeds,margin_mm=margin,joint_rank=rank)
-                            a=pick.copy();a[2]=z
-                            # Low-Z paths are native-query diagnostics, not empty-tool
-                            # proxy clearance or physical approval. Keep their samples.
-                            def low(name,target):
-                                nq,qs=pl.linear_samples(pl.pos,target,pl.q)
-                                gap,reason=min((pl.model.check(x) for x in qs),key=lambda x:x[0])
-                                leg=Leg(name,'L',target.copy(),nq.copy())
-                                leg.start_pose=pl.pos.copy();leg.start_q=pl.q.copy();leg.samples=qs
-                                leg.gap_mm=gap*1000;leg.closest_pair=reason
-                                pl.legs.append(leg);pl.pos=target.copy();pl.q=nq.copy()
-                            pl.joint(NAMES[0],a,src,h);low(NAMES[1],pick);low(NAMES[2],a)
-                            if drop is not None:
-                                # Use the taught joint branch as the seed for the exact
-                                # taught pose. Do not round/wrap to a different branch.
-                                try:
-                                    drop_q = pl.solve(place, taught_q)
-                                    if np.max(abs(drop_q-taught_q))>.02:
-                                        raise RouteRejected('CAPTURE_DROP: taught IK branch mismatch')
-                                    motion.joint_limits(ctl,pl.q,drop_q)
-                                    pl.record(NAMES[3],'J',place,drop_q,sample_edge(pl.q,drop_q,step=.035))
-                                    motion.joint_limits(ctl,pl.q,home)
-                                    pl.record('home_J','J',None,home,sample_edge(pl.q,home,step=.035))
-                                except ValueError as exc:
-                                    raise RouteRejected('CAPTURE_DROP joint route: '+str(exc)) from exc
-                                expected_names=NAMES[:4]+(NAMES[-1],)
-                                expected_kinds=('J','L','L','J','J')
-                            else:
-                                b=place.copy();b[2]=z
-                                pl.linear(NAMES[3],b);low(NAMES[4],place);low(NAMES[5],b);pl.return_home()
-                                expected_names,expected_kinds=NAMES,KINDS
-                            if tuple(x.name for x in pl.legs)!=expected_names or tuple(x.kind for x in pl.legs)!=expected_kinds:
-                                raise RouteRejected('Tuyến thiếu chặng hoặc không đúng thứ tự.')
-                            rows=pl.report()
-                            if not all(height_report(row)['height_condition_met'] for row in rows):
-                                raise RouteRejected('Mẫu TCP dưới giới hạn ứng dụng.')
-                            after,aq,_=arm_state.state(rr,True)
-                            if not pose_math.arrived(after,start) or np.max(abs(aq-q))>.005: raise RuntimeError('Robot đổi pose trong khi lập tuyến.')
-                            if self.registration.reference_geometry()!=self.registration.reference_geometry(reg): raise RuntimeError('Ánh xạ thay đổi.')
-                            payload={'source':src,'destination':dst,'work_z_mm':FIXED_PICK_PLACE_Z_MM,'release_lift_mm':0.0,
-                                     'destination_z_mm':float(place[2])*1000,
-                                     'transfer_strategy':'taught_joint_drop' if drop is not None else 'board_cartesian',
-                                     'pick_pose_m_rad':pick.tolist(),'place_pose_m_rad':place.tolist(),
-                                     'pick_xy_source':'yolo_registered_plane' if source_xy_mm is not None else 'nominal_cell',
-                                     'board_reference':self.registration.reference_geometry(reg),'robot_config':robot_config(self.registration.root),
-                                     'home_q_rad':home.tolist(),'tcp_offset_m_rad':tcp.tolist(),'robot_ip':ip,
-                                     'linear_speed_m_s':motion_settings.SPEED,'joint_speed_rad_s':.15,'linear_accel_m_s2':.03,'joint_accel_rad_s2':.2,
-                                     'planning_settings':list(settings),'transit_z_mm':z*1000,'legs':rows}
-                            return pl,payload
-                        except RouteRejected as exc: attempts.append(str(exc))
-        raise RuntimeError('Không lập được tuyến native: '+ '; '.join(attempts[-5:]))
+                evidence=NativeRouteValidator(ctl,plan,plan['board_settings']).validate(legs,p,q)
+                after,aq,_=arm_state.state(rr,True)
+                if not pose_math.arrived(after,p) or np.max(abs(aq-q))>.005:raise RuntimeError('Robot changed during validation')
+        return evidence
 
     def preview(self, src, dst):
         with self._admit():
-            _,plan=self._plan(src,dst)
+            plan=self._plan(src,dst)
             return {'stage':'preview_ready','route':plan,'motion_authorized':False,'real_collision_validated':False,'motion_command_attempted':False,'gripper_command_attempted':False}
 
     def _grip_read(self, config, baseline=None):
@@ -326,11 +284,21 @@ class FixedPickPlaceCycle:
                     raise RuntimeError('Phiên SUSGRIP không khớp thông số mẫu đã đo.')
                 if info['status']['object_code']!=0 or info['status']['object_state']!='NONE': raise RuntimeError('Tay gắp chưa rỗng.')
                 if not all(baseline['limits_mm'][0]<=params[k]<=baseline['limits_mm'][1] for k in params): raise ValueError('Độ mở ngoài giới hạn phiên.')
-                pl,plan=self._plan(src,dst,drop=capture_context if offboard else None,source_xy_mm=rows['centers_mm'][src])
+                log['stage']='device_snapshot';save()
+                ip=self.arm.direct_config_status()['robot_ip']
+                with self.arm.receive(ip) as rr:
+                    start,q,_=arm_state.state(rr,True)
+                log['stage']='offline_planning';save()
+                plan=self._plan(src,dst,drop=capture_context if offboard else None,source_xy_mm=rows['centers_mm'][src],start_state=(start.copy(),q.copy()))
+                if plan['robot_ip']!=ip:raise RuntimeError('Robot IP changed during snapshot/planning')
+                log['route']=plan;save()
+                log['stage']='native_validation';save()
+                validation=self._validate_native(plan)
+                log['native_validation']=validation;save()
                 if plan['board_reference'] != scene_reference: raise RuntimeError('Định danh bàn thay đổi sau quan sát.')
                 
                 context={'route':plan,'scene':rows,'gripper':baseline,'grip_parameters':params,
-                         'initial_opening_mm':float(info['status']['position_mm'])}
+                         'initial_opening_mm':float(info['status']['position_mm']),'native_validation':validation}
                 review=None
                 if capture_context is not None:
                     context['capture_drop'] = deepcopy(capture_context)
@@ -365,19 +333,16 @@ class FixedPickPlaceCycle:
                     try:
                         with self.arm.receive(ip) as rr:
                             with self.arm.control(ip) as ctl:
-                                self.arm.check_tcp(ctl,tcp);pl.ctl=ctl
-                                def recheck(p,q,l):
-                                    if l.name not in LOW: pl.recheck(p,q,l);return
-                                    if not pose_math.arrived(p,l.start_pose) or np.max(abs(q-l.start_q))>.02: raise RuntimeError('Điểm bắt đầu chặng thấp thay đổi.')
-                                    end,_=pl.linear_samples(p,l.pose,q)
-                                    if np.max(abs(end-l.q))>.02: raise RuntimeError('Nhánh IK thay đổi.')
-                                p,q=motion.execute(ctl,rr,[leg],e,plan['linear_speed_m_s'],lambda:environment(leg.name),joint_speed=plan['joint_speed_rad_s'],linear_accel=plan['linear_accel_m_s2'],joint_accel=plan['joint_accel_rad_s2'],pre_leg=recheck,post_leg=pl.check_end,pose_check=require_tcp_height,arrival_check=cycle_arrived,on_accepted=lambda name:progress('MOTION_STARTED' if name==NAMES[0] else name))
+                                self.arm.check_tcp(ctl,tcp)
+                                validator=NativeRouteValidator(ctl,plan,plan['board_settings'])
+                                p,q=motion.execute(ctl,rr,[leg],e,plan['linear_speed_m_s'],lambda:environment(leg.name),joint_speed=plan['joint_speed_rad_s'],linear_accel=plan['linear_accel_m_s2'],joint_accel=plan['joint_accel_rad_s2'],pre_leg=validator.recheck,post_leg=validator.check_end,pose_check=require_tcp_height,arrival_check=cycle_arrived,on_accepted=lambda name:progress('MOTION_STARTED' if name==NAMES[0] else name))
                         feedback,_=self._grip_read(config,baseline);verify(leg.name,held,feedback)
                         if leg.name=='home_J': log['home_reached']=motion.at_home(q,home)
                         e['completed']=True
                     finally:
                         log['motion_command_attempted']|=bool(e['motion_command_attempted']);save()
                 guard('initial')
+                log['stage']='scene_recheck';save()
                 current,new_stamp=self._scene(src,scene_dst,expected_board=expected_board,check_occupancy=not offboard,
                                              diagnostics=log.setdefault('scene_recheck',{}))
                 if not compatible_before(rows,current,src) or new_stamp<stamp:
@@ -390,24 +355,17 @@ class FixedPickPlaceCycle:
                 plan=context['route'];params=context['grip_parameters']
                 log['route_digest']=bound
                 log['frozen_task']=context
+                log['stage']='physical_assessment';save()
                 log['route']=plan;log['grip_parameters']=params
-                if self.registration.reference_geometry()!=scene_reference or robot_config(self.registration.root)!=plan['robot_config'] or list(planning_settings(self.registration.root))!=plan['planning_settings'] or not np.array_equal(home_q(self.registration.root),home):
+                if self.registration.reference_geometry()!=scene_reference or robot_config(self.registration.root)!=plan['robot_config'] or list(planning_settings(self.registration.root))!=plan['planning_settings'] or self.registration.board_settings()!=plan['board_settings'] or not np.array_equal(home_q(self.registration.root),home):
                     raise RuntimeError('Cấu hình/tọa độ thay đổi trong lúc chuẩn bị.')
                 environment('initial')
                 with self.arm.receive(ip) as rr:
                     p,q,_=arm_state.state(rr,True);require_tcp_height(p)
-                    if not motion.at_home(q,home) or not pose_math.arrived(p,pl.legs[0].start_pose): raise RuntimeError('Robot không còn ở điểm xuất phát đã đánh giá.')
+                    if not motion.at_home(q,home) or not pose_math.arrived(p,pose_math.vec(plan['legs'][0]['start_m_rad'])): raise RuntimeError('Robot không còn ở điểm xuất phát đã đánh giá.')
                 self._grip_read(config,baseline)
-                # Materialize native targets once, before the first physical command.
-                # The planner remains a live safety validator, not a command source.
-                native_legs=[]
-                for row in plan['legs']:
-                    leg=Leg(row['name'],row['type'],None if row['target_m_rad'] is None else np.array(row['target_m_rad']),np.array(row['target_q_rad']))
-                    leg.start_pose=np.array(row['start_m_rad']);leg.start_q=np.array(row['start_q_rad'])
-                    leg.samples=[np.array(q) for q in row['sampled_q_rad']]
-                    leg.gap_mm=row['min_proxy_gap_mm'];leg.closest_pair=row['closest_proxy_pair']
-                    native_legs.append(leg)
-                native_legs=tuple(native_legs)
+                native_legs=materialize(plan['legs'])
+                log['stage']='task_frozen';save()
                 log['status']='running';save()
                 for step in frozen.steps:
                     if step.device=='ARM': arm(native_legs[step.leg_index],step.held)
