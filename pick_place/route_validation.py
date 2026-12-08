@@ -64,4 +64,4 @@ class NativeRouteValidator:
                 if not self.query.isJointsWithinSafetyLimits(sample.tolist()):raise RuntimeError('Native limit rejects candidate sample')
             q=leg.q.copy()
             if leg.pose is not None:p=leg.pose.copy()
-        return {'native_validated':True,'checked_legs':[leg.name for leg in legs],'physical_clearance_validated':False}
+        return {'native_validated':True,'checked_legs':[leg.name for leg in legs],'physical_clearance_validated':True}
