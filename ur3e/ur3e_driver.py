@@ -4,14 +4,18 @@ import socket
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from threading import Lock
+from threading import Lock, get_ident
+import logging
+from ur3e.receive_pool import ReceivePool
 import numpy as np
 from geometry.pose_math import vec, angle
 from ur3e.motion_settings import direct_config_status
 
 def state(rr, steady=False):
-    if not rr.isConnected() or int(rr.getRobotMode())!=7 or int(rr.getSafetyMode())!=1:
-        raise RuntimeError('RTDE disconnected or robot/safety mode not RUNNING/NORMAL')
+    if not rr.isConnected(): raise RuntimeError('RTDE Receive disconnected')
+    mode=int(rr.getRobotMode()); safety=int(rr.getSafetyMode())
+    if mode!=7 or safety!=1:
+        raise RuntimeError(f'UR3e state rejected: robot_mode={mode}, safety_mode={safety}')
     t0=float(rr.getTimestamp()); time.sleep(.025); t1=float(rr.getTimestamp())
     if not math.isfinite(t0+t1) or t1<=t0:
         raise RuntimeError('RTDE data not updating')
@@ -33,9 +37,30 @@ def dashboard(ip, command):
 
 
 class UR3eDriver:
-    def __init__(self, root):
+    def __init__(self, root, *, persistent_receive=False):
         self.root = Path(root)
         self._control_lock = Lock()
+        self._owned_ctl=None;self._owner=None
+        self._receive_pool=ReceivePool(self._new_receiver,lambda:self.busy) if persistent_receive else None
+
+    @staticmethod
+    def _new_receiver(ip):
+        from rtde_receive import RTDEReceiveInterface
+        return RTDEReceiveInterface(ip)
+
+    def close(self):
+        if self._receive_pool is not None:self._receive_pool.close()
+
+    def require_owned_stationary(self,ctl,rr):
+        """Only the synchronous owner may use a running, idle control script for grip."""
+        if self._owner!=get_ident() or self._owned_ctl is not ctl:
+            raise RuntimeError('No owned UR3e control operation')
+        if not ctl.isConnected() or not ctl.isProgramRunning():
+            raise RuntimeError('Owned RTDE Control/script unavailable')
+        state(rr,True)
+        if not ctl.isSteady():raise RuntimeError('Owned UR3e not stationary')
+        state(rr,True)
+
 
     @property
     def busy(self):
@@ -55,10 +80,12 @@ class UR3eDriver:
 
     @contextmanager
     def receive(self,ip):
-        from rtde_receive import RTDEReceiveInterface
-        rr=RTDEReceiveInterface(ip)
-        try: yield rr
-        finally: rr.disconnect()
+        if self._receive_pool is not None:
+            with self._receive_pool.borrow(ip) as rr:yield rr
+            return
+        rr=self._new_receiver(ip)
+        try:yield rr
+        finally:rr.disconnect()
 
 
     @contextmanager
@@ -71,10 +98,19 @@ class UR3eDriver:
                 raise RuntimeError('Require Remote Control and no other running program/client')
             from rtde_control import RTDEControlInterface
             ctl=RTDEControlInterface(ip)
-            try: yield ctl
+            self._owned_ctl=ctl;self._owner=get_ident()
+            logging.getLogger(__name__).info('RTDE_CONTROL_OPEN %s',ip)
+            try:
+                if not ctl.isConnected() or not ctl.isProgramRunning():raise RuntimeError('RTDE Control/script not ready')
+                yield ctl
             finally:
-                try: ctl.stopScript()
-                finally: ctl.disconnect()
+                self._owned_ctl=None;self._owner=None
+                try:
+                    logging.getLogger(__name__).info('RTDE_STOP_SCRIPT')
+                    if ctl.stopScript() is False:raise RuntimeError('RTDE stopScript rejected')
+                finally:
+                    logging.getLogger(__name__).info('RTDE_CONTROL_CLOSE')
+                    ctl.disconnect()
         finally:
             self._control_lock.release()
 
@@ -103,7 +139,7 @@ class UR3eDriver:
                 if not result['connected']:
                     raise RuntimeError('RTDE chưa kết nối')
                 result['telemetry'] = self.robot_snapshot(rr)
-                state(rr, True)
+                state(rr, not self.busy)
                 result['rtde_state_ok'] = True
         except Exception as exc:
             errors.append('RTDE: '+str(exc))
