@@ -1,0 +1,8 @@
+RTDE diagnostic supplement, main 790ddd358ec218adc516871057ea3f76f12f357b.
+1. Back up the existing root update.bat. Extract this ZIP into the project root (merge _update, replace update.bat). Do not overwrite any other existing files.
+2. Run update.bat --check (optional) then double-click update.bat to install diagnostics/rtde_session_probe only. Installer needs .venv and Git. It rejects tracked edits except the unstaged update.bat replacement and different HEAD, does not reset/checkout. If blocked, review local modifications; do not discard measured configuration.
+3. Stop the production runtime and all other UR3e clients before running diagnostics/rtde_session_probe/run.bat. Follow its READY prompt. See README.md inside installed folder. Start with mode 1.
+4. Restore your original update.bat from your backup after installation if desired. To remove the diagnostic, move the diagnostic folder out after stopping the probe (preserve logs); no production changes to roll back.
+No production file transformations; no commit/push. No hardware or Windows verification. No stable release claim.
+
+Rebase: replace the old extracted _update/rtde_probe payload and installer with this archive; then run update.bat again. If an old diagnostic folder already exists, preserve its logs and move it aside before installing.
