@@ -6,7 +6,7 @@ The caller supplies the route assessment implementation. A native route
 or a UI click alone is not evidence of loaded clearance or retention.
 No old profile, review file, game bridge or shared lock is imported here.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from copy import deepcopy
 from datetime import datetime, timezone
 from threading import Lock
@@ -118,7 +118,7 @@ class FixedPickPlaceCycle:
 
     def execution_status(self):
         available = True
-        return {'available': available, 'reason': None }
+        return {'available':available,'reason':None }
 
     def capture_endpoint(self):
         data = json.loads((self.registration.root/'config/capture_drop.json').read_text(encoding='utf-8'))
@@ -197,18 +197,18 @@ class FixedPickPlaceCycle:
                 'planning_settings':list(settings),'board_settings':deepcopy(board),
                 'start_state_source':'nominal_home' if start_state is None else 'rtde_snapshot'}
 
-    def _validate_native(self,plan):
-        """Driver-owned control session only for validation, never planning."""
-        ip=plan['robot_ip'];tcp=pose_math.vec(plan['tcp_offset_m_rad'])
+    def _validate_native(self,plan,rr,ctl):
+        """Borrow task-owned channels; never open/close a connection here."""
+        tcp=pose_math.vec(plan['tcp_offset_m_rad'])
         legs=materialize(plan['legs'])
-        with self.arm.receive(ip) as rr:
-            p,q,_=arm_state.state(rr,True)
-            if not motion.at_home(q,pose_math.vec(plan['home_q_rad'])):raise RuntimeError('Robot no longer at Home')
-            with self.arm.control(ip) as ctl:
-                self.arm.check_tcp(ctl,tcp)
-                evidence=NativeRouteValidator(ctl,plan,plan['board_settings']).validate(legs,p,q)
-                after,aq,_=arm_state.state(rr,True)
-                if not pose_math.arrived(after,p) or np.max(abs(aq-q))>.005:raise RuntimeError('Robot changed during validation')
+        self.arm.require_owned_stationary(ctl,rr)
+        p,q,_=arm_state.state(rr,True)
+        if not motion.at_home(q,pose_math.vec(plan['home_q_rad'])):raise RuntimeError('Robot no longer at Home')
+        self.arm.check_tcp(ctl,tcp)
+        evidence=NativeRouteValidator(ctl,plan,plan['board_settings']).validate(legs,p,q)
+        self.arm.require_owned_stationary(ctl,rr)
+        after,aq,_=arm_state.state(rr,True)
+        if not pose_math.arrived(after,p) or np.max(abs(aq-q))>.005:raise RuntimeError('Robot changed during validation')
         return evidence
 
     def preview(self, src, dst):
@@ -247,139 +247,143 @@ class FixedPickPlaceCycle:
             path=self.directory/(log['cycle_id']+'.json')
             def save(): write_mapping(path,log)
             try:
-                if cancelled(): raise RuntimeError('Đã hủy yêu cầu.')
-                # Acquire the real scene first; without the existing physical assessment provider,
-                # stop before opening RTDE or writing to either device.
-                offboard = dst == 'CAPTURE_DROP'
-                if offboard and capture_context is None:
-                    raise RuntimeError('Thiếu ngữ cảnh ăn quân.')
-                if capture_context is not None:
-                    status = self.capture_status()
-                    if not status['available']:
-                        raise RuntimeError(status['reason'])
-                    if capture_context != self.capture_endpoint():
-                        raise RuntimeError('Điểm thả đã thay đổi.')
-                    if expected_board is None or expected_after is None:
-                        raise RuntimeError('Thiếu trạng thái bàn của nhiệm vụ ăn quân.')
-                scene_reference = self.registration.reference_geometry()
-                scene_dst = capture_partner if offboard else dst
-                rows,stamp=self._scene(src,scene_dst,expected_board=expected_board,check_occupancy=not offboard,
-                                       diagnostics=log.setdefault('scene_before',{}))
-                log['source_xy_mm']=list(rows['centers_mm'][src])
-                log['observed_scene']=rows
-                log['captured_monotonic']=stamp
-                if not self.execution_status()['available']:
-                    raise RuntimeError(self.execution_status()['reason'])
-                if confirmed is not True:
-                    raise RuntimeError('Phiên làm việc chưa xác nhận quyền sử dụng thiết bị.')
+                with ExitStack() as sessions:
+                    if cancelled(): raise RuntimeError('Đã hủy yêu cầu.')
+                    # Acquire the real scene first; without the existing physical assessment provider,
+                    # stop before opening RTDE or writing to either device.
+                    offboard = dst == 'CAPTURE_DROP'
+                    if offboard and capture_context is None:
+                        raise RuntimeError('Thiếu ngữ cảnh ăn quân.')
+                    if capture_context is not None:
+                        status = self.capture_status()
+                        if not status['available']:
+                            raise RuntimeError(status['reason'])
+                        if capture_context != self.capture_endpoint():
+                            raise RuntimeError('Điểm thả đã thay đổi.')
+                        if expected_board is None or expected_after is None:
+                            raise RuntimeError('Thiếu trạng thái bàn của nhiệm vụ ăn quân.')
+                    scene_reference = self.registration.reference_geometry()
+                    scene_dst = capture_partner if offboard else dst
+                    rows,stamp=self._scene(src,scene_dst,expected_board=expected_board,check_occupancy=not offboard,
+                                           diagnostics=log.setdefault('scene_before',{}))
+                    log['source_xy_mm']=list(rows['centers_mm'][src])
+                    log['observed_scene']=rows
+                    log['captured_monotonic']=stamp
+                    if not self.execution_status()['available']:
+                        raise RuntimeError(self.execution_status()['reason'])
+                    if confirmed is not True:
+                        raise RuntimeError('Phiên làm việc chưa xác nhận quyền sử dụng thiết bị.')
                 
                 
-                params=grip_parameters(**params)
-                flags=robot_config(self.registration.root)['safety']
-                if any(flags.get(k) is not True for k in ('enable_motion','tcp_payload_verified','collision_review_verified')): raise RuntimeError('Cấu hình motion/TCP/payload/collision chưa xác minh.')
-                config=self.gripper.config
-                if not config or config[0]!='hardware': raise RuntimeError('Cần SUSGRIP thật.')
-                info,baseline=self._grip_read(config)
-                if device_sample is not None and any(baseline[k]!=v for k,v in device_sample.items()):
-                    raise RuntimeError('Phiên SUSGRIP không khớp thông số mẫu đã đo.')
-                if info['status']['object_code']!=0 or info['status']['object_state']!='NONE': raise RuntimeError('Tay gắp chưa rỗng.')
-                if not all(baseline['limits_mm'][0]<=params[k]<=baseline['limits_mm'][1] for k in params): raise ValueError('Độ mở ngoài giới hạn phiên.')
-                log['stage']='device_snapshot';save()
-                ip=self.arm.direct_config_status()['robot_ip']
-                with self.arm.receive(ip) as rr:
+                    params=grip_parameters(**params)
+                    flags=robot_config(self.registration.root)['safety']
+                    if any(flags.get(k) is not True for k in ('enable_motion','tcp_payload_verified','collision_review_verified')): raise RuntimeError('Cấu hình motion/TCP/payload/collision chưa xác minh.')
+                    config=self.gripper.config
+                    if not config or config[0]!='hardware': raise RuntimeError('Cần SUSGRIP thật.')
+                    info,baseline=self._grip_read(config)
+                    if device_sample is not None and any(baseline[k]!=v for k,v in device_sample.items()):
+                        raise RuntimeError('Phiên SUSGRIP không khớp thông số mẫu đã đo.')
+                    if info['status']['object_code']!=0 or info['status']['object_state']!='NONE': raise RuntimeError('Tay gắp chưa rỗng.')
+                    if not all(baseline['limits_mm'][0]<=params[k]<=baseline['limits_mm'][1] for k in params): raise ValueError('Độ mở ngoài giới hạn phiên.')
+                    log['stage']='device_snapshot';save()
+                    ip=self.arm.direct_config_status()['robot_ip']
+                    rr=sessions.enter_context(self.arm.receive(ip))
                     start,q,_=arm_state.state(rr,True)
-                log['stage']='offline_planning';save()
-                plan=self._plan(src,dst,drop=capture_context if offboard else None,source_xy_mm=rows['centers_mm'][src],start_state=(start.copy(),q.copy()))
-                if plan['robot_ip']!=ip:raise RuntimeError('Robot IP changed during snapshot/planning')
-                log['route']=plan;save()
-                log['stage']='native_validation';save()
-                validation=self._validate_native(plan)
-                log['native_validation']=validation;save()
-                if plan['board_reference'] != scene_reference: raise RuntimeError('Định danh bàn thay đổi sau quan sát.')
+                    log['stage']='offline_planning';save()
+                    plan=self._plan(src,dst,drop=capture_context if offboard else None,source_xy_mm=rows['centers_mm'][src],start_state=(start.copy(),q.copy()))
+                    if plan['robot_ip']!=ip:raise RuntimeError('Robot IP changed during snapshot/planning')
+                    log['route']=plan;save()
+                    log['stage']='native_validation';save()
+                    ctl=sessions.enter_context(self.arm.control(ip))
+                    log['rtde_control_opened_utc']=datetime.now(timezone.utc).isoformat();save()
+                    validation=self._validate_native(plan,rr,ctl)
+                    log['native_validation']=validation;save()
+                    if plan['board_reference'] != scene_reference: raise RuntimeError('Định danh bàn thay đổi sau quan sát.')
                 
-                context={'route':plan,'scene':rows,'gripper':baseline,'grip_parameters':params,
-                         'initial_opening_mm':float(info['status']['position_mm']),'native_validation':validation}
-                review=None
-                if capture_context is not None:
-                    context['capture_drop'] = deepcopy(capture_context)
-                    context['capture_phase'] = 'REMOVE_CAPTURED' if offboard else 'MOVE_ATTACKER'
-                # Route and complete observed/unknown occupancy are assessed together.
-                # The later fresh observation is added before obtaining a review.
-                bound=None
+                    context={'route':plan,'scene':rows,'gripper':baseline,'grip_parameters':params,
+                             'initial_opening_mm':float(info['status']['position_mm']),'native_validation':validation}
+                    review=None
+                    if capture_context is not None:
+                        context['capture_drop'] = deepcopy(capture_context)
+                        context['capture_phase'] = 'REMOVE_CAPTURED' if offboard else 'MOVE_ATTACKER'
+                    # Route and complete observed/unknown occupancy are assessed together.
+                    # The later fresh observation is added before obtaining a review.
+                    bound=None
                 
                 
                 
-                log['route']=plan;log['grip_parameters']=params
-                ip,tcp=plan['robot_ip'],pose_math.vec(plan['tcp_offset_m_rad']);home=pose_math.vec(plan['home_q_rad'])
-                def guard(phase):
-                    if cancelled(): raise RuntimeError('Đã hủy: '+phase)
+                    log['route']=plan;log['grip_parameters']=params
+                    ip,tcp=plan['robot_ip'],pose_math.vec(plan['tcp_offset_m_rad']);home=pose_math.vec(plan['home_q_rad'])
+                    def guard(phase):
+                        if cancelled(): raise RuntimeError('Đã hủy: '+phase)
                     
                     
-                def environment(phase):
-                    guard(phase)
+                    def environment(phase):
+                        guard(phase)
                     
-                def verify(phase,held,feedback):
-                    self._feedback(feedback,params,held)
+                    def verify(phase,held,feedback):
+                        self._feedback(feedback,params,held)
                     
                     
-                def grip(name,target,held):
-                    environment(name);self._grip_read(config,baseline)
-                    e={'action':name,'device':'GRIPPER','completed':False};log['events'].append(e);log['stage']=name;log['gripper_command_attempted']=True;save()
-                    self.gripper.move(target,task_preflight=self.arm.require_stationary,confirmed=confirmed,cancelled=cancelled,expected_config=config)
-                    feedback,_=self._grip_read(config,baseline);e['feedback']=feedback;verify(name,held,feedback);e['completed']=True;save()
-                def arm(leg,held):
-                    environment(leg.name);feedback,_=self._grip_read(config,baseline);verify(leg.name,held,feedback)
-                    e={'action':leg.name,'device':'ARM','motion_command_attempted':False,'completed':False};log['events'].append(e);log['stage']=leg.name;save()
-                    try:
-                        with self.arm.receive(ip) as rr:
-                            with self.arm.control(ip) as ctl:
-                                self.arm.check_tcp(ctl,tcp)
-                                validator=NativeRouteValidator(ctl,plan,plan['board_settings'])
-                                p,q=motion.execute(ctl,rr,[leg],e,plan['linear_speed_m_s'],lambda:environment(leg.name),joint_speed=plan['joint_speed_rad_s'],linear_accel=plan['linear_accel_m_s2'],joint_accel=plan['joint_accel_rad_s2'],pre_leg=validator.recheck,post_leg=validator.check_end,pose_check=require_tcp_height,arrival_check=cycle_arrived,on_accepted=lambda name:progress('MOTION_STARTED' if name==NAMES[0] else name))
-                        feedback,_=self._grip_read(config,baseline);verify(leg.name,held,feedback)
-                        if leg.name=='home_J': log['home_reached']=motion.at_home(q,home)
-                        e['completed']=True
-                    finally:
-                        log['motion_command_attempted']|=bool(e['motion_command_attempted']);save()
-                guard('initial')
-                log['stage']='scene_recheck';save()
-                current,new_stamp=self._scene(src,scene_dst,expected_board=expected_board,check_occupancy=not offboard,
-                                             diagnostics=log.setdefault('scene_recheck',{}))
-                if not compatible_before(rows,current,src) or new_stamp<stamp:
-                    raise RuntimeError('Trạng thái bàn hoặc tâm quân nguồn thay đổi trong khi lập tuyến.')
-                context['scene_recheck']=current
-                context['scene_schema']='onnx_occupied_yolo_centers_v1'
-                frozen=FrozenTask.build(context)
-                context=frozen.context()
-                bound=frozen.route_digest
-                plan=context['route'];params=context['grip_parameters']
-                log['route_digest']=bound
-                log['frozen_task']=context
-                log['stage']='physical_assessment';save()
-                log['route']=plan;log['grip_parameters']=params
-                if self.registration.reference_geometry()!=scene_reference or robot_config(self.registration.root)!=plan['robot_config'] or list(planning_settings(self.registration.root))!=plan['planning_settings'] or self.registration.board_settings()!=plan['board_settings'] or not np.array_equal(home_q(self.registration.root),home):
-                    raise RuntimeError('Cấu hình/tọa độ thay đổi trong lúc chuẩn bị.')
-                environment('initial')
-                with self.arm.receive(ip) as rr:
+                    def grip(name,target,held):
+                        environment(name);self._grip_read(config,baseline)
+                        e={'action':name,'device':'GRIPPER','completed':False};log['events'].append(e);log['stage']=name;log['gripper_command_attempted']=True;save()
+                        self.gripper.move(target,task_preflight=lambda:self.arm.require_owned_stationary(ctl,rr),confirmed=confirmed,cancelled=cancelled,expected_config=config)
+                        feedback,_=self._grip_read(config,baseline);e['feedback']=feedback;verify(name,held,feedback);e['completed']=True;save()
+                    def arm(leg,held):
+                        environment(leg.name);feedback,_=self._grip_read(config,baseline);verify(leg.name,held,feedback)
+                        e={'action':leg.name,'device':'ARM','motion_command_attempted':False,'completed':False};log['events'].append(e);log['stage']=leg.name;save()
+                        try:
+                            self.arm.check_tcp(ctl,tcp)
+                            validator=NativeRouteValidator(ctl,plan,plan['board_settings'])
+                            p,q=motion.execute(ctl,rr,[leg],e,plan['linear_speed_m_s'],lambda:environment(leg.name),joint_speed=plan['joint_speed_rad_s'],linear_accel=plan['linear_accel_m_s2'],joint_accel=plan['joint_accel_rad_s2'],pre_leg=validator.recheck,post_leg=validator.check_end,pose_check=require_tcp_height,arrival_check=cycle_arrived,on_accepted=lambda name:progress('MOTION_STARTED' if name==NAMES[0] else name))
+                            feedback,_=self._grip_read(config,baseline);verify(leg.name,held,feedback)
+                            if leg.name=='home_J': log['home_reached']=motion.at_home(q,home)
+                            e['completed']=True
+                        finally:
+                            log['motion_command_attempted']|=bool(e['motion_command_attempted']);save()
+                    guard('initial')
+                    log['stage']='scene_recheck';save()
+                    current,new_stamp=self._scene(src,scene_dst,expected_board=expected_board,check_occupancy=not offboard,
+                                                 diagnostics=log.setdefault('scene_recheck',{}))
+                    if not compatible_before(rows,current,src) or new_stamp<stamp:
+                        raise RuntimeError('Trạng thái bàn hoặc tâm quân nguồn thay đổi trong khi lập tuyến.')
+                    context['scene_recheck']=current
+                    context['scene_schema']='onnx_occupied_yolo_centers_v1'
+                    frozen=FrozenTask.build(context)
+                    context=frozen.context()
+                    bound=frozen.route_digest
+                    plan=context['route'];params=context['grip_parameters']
+                    log['route_digest']=bound
+                    log['frozen_task']=context
+                    log['stage']='physical_assessment';save()
+                    log['route']=plan;log['grip_parameters']=params
+                    if self.registration.reference_geometry()!=scene_reference or robot_config(self.registration.root)!=plan['robot_config'] or list(planning_settings(self.registration.root))!=plan['planning_settings'] or self.registration.board_settings()!=plan['board_settings'] or not np.array_equal(home_q(self.registration.root),home):
+                        raise RuntimeError('Cấu hình/tọa độ thay đổi trong lúc chuẩn bị.')
+                    environment('initial')
+                    self.arm.require_owned_stationary(ctl,rr)
                     p,q,_=arm_state.state(rr,True);require_tcp_height(p)
                     if not motion.at_home(q,home) or not pose_math.arrived(p,pose_math.vec(plan['legs'][0]['start_m_rad'])): raise RuntimeError('Robot không còn ở điểm xuất phát đã đánh giá.')
-                self._grip_read(config,baseline)
-                native_legs=materialize(plan['legs'])
-                log['stage']='task_frozen';save()
-                log['status']='running';save()
-                for step in frozen.steps:
-                    if step.device=='ARM': arm(native_legs[step.leg_index],step.held)
-                    else: grip(step.action,step.target_mm,step.held)
-                if not log['home_reached']: raise RuntimeError('Chưa về Home.')
-                after=time.monotonic();guard('final')
-                if offboard:
-                    final,_=self._scene(src,scene_dst,after=after,expected_board=expected_after,check_occupancy=False,
-                                        require_pick=False,diagnostics=log.setdefault('scene_after',{}))
-                else:
-                    final,_=self._scene(dst,src,after=after,expected_board=expected_after,
-                                        diagnostics=log.setdefault('scene_after',{}))
-                verify_after(rows,final,src,dst,offboard=offboard)
-                log.update(status='complete',stage='complete',completed=True)
+                    self._grip_read(config,baseline)
+                    native_legs=materialize(plan['legs'])
+                    log['stage']='task_frozen';save()
+                    log['status']='running';save()
+                    for step in frozen.steps:
+                        if step.device=='ARM': arm(native_legs[step.leg_index],step.held)
+                        else: grip(step.action,step.target_mm,step.held)
+                    if not log['home_reached']: raise RuntimeError('Chưa về Home.')
+                    log['stage']='close_task_control';save()
+                    sessions.close()
+                    log['rtde_control_closed_utc']=datetime.now(timezone.utc).isoformat();save()
+                    after=time.monotonic();guard('final')
+                    if offboard:
+                        final,_=self._scene(src,scene_dst,after=after,expected_board=expected_after,check_occupancy=False,
+                                            require_pick=False,diagnostics=log.setdefault('scene_after',{}))
+                    else:
+                        final,_=self._scene(dst,src,after=after,expected_board=expected_after,
+                                            diagnostics=log.setdefault('scene_after',{}))
+                    verify_after(rows,final,src,dst,offboard=offboard)
+                    log.update(status='complete',stage='complete',completed=True)
             except Exception as exc:
                 log['error']=str(exc)
                 if log['status']=='running':log['status']='stopped'

@@ -59,9 +59,9 @@ class Runtime:
         if self.calibration_errors or (self.fixed.data.get('corners') is not None and ('intrinsics' not in self.fixed.data or self.fixed.data['intrinsics'] != self.intrinsics)):
             self.fixed.data.update(corners=None, image_wh=None, samples={}, board_pixel_checks={})
         self.registration = BaseRegistration(self.root, self.fixed, self.intrinsics)
-        self.robot_driver = UR3eDriver(self.root)
+        self.robot_driver = UR3eDriver(self.root,persistent_receive=True)
         self.board_test = AdaptiveBoardTest(self.registration, self.robot_driver)
-        self.live_telemetry = LiveTelemetry()
+        self.live_telemetry = LiveTelemetry(driver=self.robot_driver)
         self.gripper = GripperSession()
         self.gripper_settings = dict(DEFAULT_SUSGRIP_CONNECTION)
         self.gripper_config_error = None
@@ -146,7 +146,8 @@ class Runtime:
                 print('Runtime close:', type(exc).__name__, str(exc), flush=True)
         # Retain original coordinated shutdown; this is not a physical stop command.
         with self.task_lock:
-            self.gripper.close()
+            try:self.gripper.close()
+            finally:self.robot_driver.close()
 
 
 def main(argv=None):
