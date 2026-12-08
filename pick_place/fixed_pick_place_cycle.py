@@ -23,6 +23,7 @@ from path_plan.adaptive_motion import NativePlanner, HEIGHTS, RouteRejected
 from path_plan.planning_context import survey_for
 from path_plan.proxy_geometry import ProxyModel
 from path_plan.route_plan import Leg
+from pick_place.frozen_task import FrozenTask
 from geometry.nominal_kinematics import sample_edge
 from board.work_height import FIXED_PICK_PLACE_Z_MM, require_tcp_height, height_report, cycle_arrived
 from pick_place.scene_observation import observation, require_source, pick_xy_m, compatible_before, verify_after
@@ -370,7 +371,7 @@ class FixedPickPlaceCycle:
                                     if not pose_math.arrived(p,l.start_pose) or np.max(abs(q-l.start_q))>.02: raise RuntimeError('Điểm bắt đầu chặng thấp thay đổi.')
                                     end,_=pl.linear_samples(p,l.pose,q)
                                     if np.max(abs(end-l.q))>.02: raise RuntimeError('Nhánh IK thay đổi.')
-                                p,q=motion.execute(ctl,rr,[leg],e,motion_settings.SPEED,lambda:environment(leg.name),joint_speed=.15,linear_accel=.03,joint_accel=.2,pre_leg=recheck,post_leg=pl.check_end,pose_check=require_tcp_height,arrival_check=cycle_arrived,on_accepted=lambda name:progress('MOTION_STARTED' if name==NAMES[0] else name))
+                                p,q=motion.execute(ctl,rr,[leg],e,plan['linear_speed_m_s'],lambda:environment(leg.name),joint_speed=plan['joint_speed_rad_s'],linear_accel=plan['linear_accel_m_s2'],joint_accel=plan['joint_accel_rad_s2'],pre_leg=recheck,post_leg=pl.check_end,pose_check=require_tcp_height,arrival_check=cycle_arrived,on_accepted=lambda name:progress('MOTION_STARTED' if name==NAMES[0] else name))
                         feedback,_=self._grip_read(config,baseline);verify(leg.name,held,feedback)
                         if leg.name=='home_J': log['home_reached']=motion.at_home(q,home)
                         e['completed']=True
@@ -383,8 +384,13 @@ class FixedPickPlaceCycle:
                     raise RuntimeError('Trạng thái bàn hoặc tâm quân nguồn thay đổi trong khi lập tuyến.')
                 context['scene_recheck']=current
                 context['scene_schema']='onnx_occupied_yolo_centers_v1'
-                bound=route_checksum(context)
+                frozen=FrozenTask.build(context)
+                context=frozen.context()
+                bound=frozen.route_digest
+                plan=context['route'];params=context['grip_parameters']
                 log['route_digest']=bound
+                log['frozen_task']=context
+                log['route']=plan;log['grip_parameters']=params
                 if self.registration.reference_geometry()!=scene_reference or robot_config(self.registration.root)!=plan['robot_config'] or list(planning_settings(self.registration.root))!=plan['planning_settings'] or not np.array_equal(home_q(self.registration.root),home):
                     raise RuntimeError('Cấu hình/tọa độ thay đổi trong lúc chuẩn bị.')
                 environment('initial')
@@ -392,14 +398,20 @@ class FixedPickPlaceCycle:
                     p,q,_=arm_state.state(rr,True);require_tcp_height(p)
                     if not motion.at_home(q,home) or not pose_math.arrived(p,pl.legs[0].start_pose): raise RuntimeError('Robot không còn ở điểm xuất phát đã đánh giá.')
                 self._grip_read(config,baseline)
+                # Materialize native targets once, before the first physical command.
+                # The planner remains a live safety validator, not a command source.
+                native_legs=[]
+                for row in plan['legs']:
+                    leg=Leg(row['name'],row['type'],None if row['target_m_rad'] is None else np.array(row['target_m_rad']),np.array(row['target_q_rad']))
+                    leg.start_pose=np.array(row['start_m_rad']);leg.start_q=np.array(row['start_q_rad'])
+                    leg.samples=[np.array(q) for q in row['sampled_q_rad']]
+                    leg.gap_mm=row['min_proxy_gap_mm'];leg.closest_pair=row['closest_proxy_pair']
+                    native_legs.append(leg)
+                native_legs=tuple(native_legs)
                 log['status']='running';save()
-                grip('open_empty',params['open_mm'],False)
-                for leg in pl.legs[:2]: arm(leg,False)
-                grip('close_pick',params['close_mm'],True)
-                release_at = 4 if offboard else 5
-                for leg in pl.legs[2:release_at]: arm(leg,True)
-                grip('open_place',params['open_mm'],False)
-                for leg in pl.legs[release_at:]: arm(leg,False)
+                for step in frozen.steps:
+                    if step.device=='ARM': arm(native_legs[step.leg_index],step.held)
+                    else: grip(step.action,step.target_mm,step.held)
                 if not log['home_reached']: raise RuntimeError('Chưa về Home.')
                 after=time.monotonic();guard('final')
                 if offboard:
