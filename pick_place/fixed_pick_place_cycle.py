@@ -24,6 +24,7 @@ from path_plan.planning_context import survey_for
 from path_plan.proxy_geometry import ProxyModel
 from path_plan.route_plan import Leg
 from board.work_height import FIXED_PICK_PLACE_Z_MM, require_tcp_height, height_report, cycle_arrived
+from pick_place.scene_observation import observation, require_source, pick_xy_m, compatible_before, verify_after
 
 CELLS = frozenset(f'{r}{c}' for r in 'ABCDEFGHIJ' for c in range(9))
 NAMES = ('approach_source','lower_pick','lift_with_piece','transfer_with_piece','lower_place','lift_empty','home_J')
@@ -69,7 +70,7 @@ class FixedPickPlaceCycle:
         finally:
             self._operation.release()
 
-    def _context(self, src, dst, *, drop=None):
+    def _context(self, src, dst, *, drop=None, source_xy_mm=None):
         if src not in CELLS or src == dst or (dst not in CELLS and not (dst == 'CAPTURE_DROP' and drop is not None)):
             raise ValueError('Chọn hai ô khác nhau trên bàn cờ.')
         reg = self.registration.load()
@@ -77,6 +78,8 @@ class FixedPickPlaceCycle:
         if set(cells) != CELLS:
             raise ValueError('Thiếu tọa độ bàn cờ.')
         pick = cells[src].copy()
+        if source_xy_mm is not None:
+            pick[:2] = pick_xy_m(source_xy_mm)
         pick[2] = FIXED_PICK_PLACE_Z_MM/1000
         if dst == 'CAPTURE_DROP':
             place = pose_math.vec(drop['tcp_pose_m_rad']).copy()
@@ -88,54 +91,27 @@ class FixedPickPlaceCycle:
         cfg = self.arm.direct_config_status()
         return reg, cells, pick, place, home_q(root), cfg, self.registration.board_settings(), planning_settings(root)
 
-    def _scene(self, src, dst, after=None, *, expected_board=None, check_occupancy=True):
-        """One physical observation: ONNX identities, YOLO positions, same RGB frame.
-
-        No motion authority. Never use the logical board as measured occupancy.
-        """
+    def _scene(self, src, dst, after=None, *, expected_board=None, check_occupancy=True,
+               require_pick=True, diagnostics=None):
+        """Read independent observations, never fabricate missing YOLO positions."""
         if src not in CELLS or dst not in CELLS or src == dst:
             raise ValueError('Nguồn và đích phải là hai ô khác nhau.')
+        if diagnostics is None:
+            diagnostics = {}
+        diagnostics.update(source=src, destination=dst)
         result = self.snapshot_provider(src, dst, after=after)
         if not isinstance(result, dict):
             raise ValueError('Thiếu kết quả quan sát bàn thật.')
         if result.get('error') or result.get('mapping_blocked'):
-            raise ValueError(str(result.get('error') or result.get('mapping_blocked')))
+            diagnostics['provider_error'] = str(result.get('error') or result.get('mapping_blocked'))
+            raise ValueError(diagnostics['provider_error'])
         stamp = float(result['captured_monotonic'])
         if not math.isfinite(stamp) or not 0 <= time.monotonic()-stamp <= 5.0 or (after is not None and stamp <= after):
             raise ValueError('Ảnh bàn cờ đã cũ hoặc không thuộc thời điểm yêu cầu.')
-        board = result['board']
-        valid_codes = {f'{side}_{piece}' for side in 'rb' for piece in 'kanbrcp'}
-        if not isinstance(board,list) or len(board)!=10 or any(not isinstance(row,list) or len(row)!=9 for row in board):
-            raise ValueError('ONNX chưa trả đủ 90 ô.')
-        logical = {}
-        for r,row in enumerate(board):
-            for c,piece in enumerate(row):
-                if piece is not None:
-                    if not isinstance(piece,str) or piece not in valid_codes:
-                        raise ValueError('ONNX còn ô chưa xác định.')
-                    logical[f'{chr(65+r)}{c}']=piece
-        if expected_board is not None and board != expected_board:
-            raise ValueError('Bàn quan sát không khớp trạng thái nhiệm vụ game.')
-        if result.get('unassigned'):
-            raise ValueError('Có quân YOLO chưa ánh xạ được vào bàn.')
-        rows = {}
-        for item in result['candidates']:
-            cell = item['cell']
-            if cell not in CELLS or cell in rows or item.get('ambiguous'):
-                raise ValueError('Tâm quân YOLO chưa xác định duy nhất: '+str(cell))
-            xyz = np.asarray(item['reference_xyz_mm'],dtype=float)
-            if xyz.shape != (3,) or not np.isfinite(xyz).all():
-                raise ValueError('Tọa độ tâm quân không hợp lệ.')
-            if cell not in logical:
-                raise ValueError('YOLO phát hiện quân ở ô ONNX báo rỗng: '+cell)
-            # ONNX owns identity; YOLO owns position. The mapped XY is an estimate,
-            # not a measured grasp point or a validated 3-D pose.
-            rows[cell]=(logical[cell],xyz[:2].tolist())
-        if set(rows)!=set(logical):
-            raise ValueError('ONNX và YOLO chưa thống nhất vị trí quân.')
-        if check_occupancy and (src not in rows or dst in rows):
-            raise ValueError('Nguồn chưa có quân hoặc đích không rỗng.')
-        return rows,stamp
+        scene = observation(result, expected_board=expected_board, diagnostics=diagnostics)
+        if require_pick:
+            require_source(scene, src, dst, destination_empty=check_occupancy)
+        return scene,stamp
 
     def execution_status(self):
         available = True
@@ -158,7 +134,7 @@ class FixedPickPlaceCycle:
             self.capture_endpoint()
         except (OSError, TypeError, ValueError, AttributeError) as exc:
             return {'available': False, 'reason': str(exc)}
-        return {'available': True, 'reason': None}
+        return self.execution_status()
 
     def execute_game(self, src, dst, *, command, confirmed, cancelled, progress,
                      capture_context=None, capture_partner=None):
@@ -179,7 +155,7 @@ class FixedPickPlaceCycle:
             params=grip_parameters(**params)
             reference=self.registration.reference_geometry()
             rows,stamp=self._scene(src,dst,expected_board=expected_board)
-            _,plan=self._plan(src,dst)
+            _,plan=self._plan(src,dst,source_xy_mm=rows['centers_mm'][src])
             if plan['board_reference']!=reference:
                 raise RuntimeError('Ánh xạ bàn thay đổi trong lúc chuẩn bị.')
             # Preserve the original scene and route for diagnostics; no synthetic approval.
@@ -189,8 +165,8 @@ class FixedPickPlaceCycle:
                     'motion_command_attempted':False,'gripper_command_attempted':False,
                     'execution':self.execution_status()}
 
-    def _plan(self, src, dst, *, drop=None):
-        reg,cells,pick,place,home,cfg,board,settings = self._context(src,dst,drop=drop)
+    def _plan(self, src, dst, *, drop=None, source_xy_mm=None):
+        reg,cells,pick,place,home,cfg,board,settings = self._context(src,dst,drop=drop,source_xy_mm=source_xy_mm)
         ip, tcp = cfg['robot_ip'], pose_math.vec(cfg['expected_tcp_offset_m_rad'])
         preferred, margin = settings
         if not math.isfinite(preferred) or not math.isfinite(margin) or margin<=0:
@@ -240,6 +216,8 @@ class FixedPickPlaceCycle:
                             if self.registration.reference_geometry()!=self.registration.reference_geometry(reg): raise RuntimeError('Ánh xạ thay đổi.')
                             payload={'source':src,'destination':dst,'work_z_mm':FIXED_PICK_PLACE_Z_MM,'release_lift_mm':0.0,
                                      'destination_z_mm':float(place[2])*1000,
+                                     'pick_pose_m_rad':pick.tolist(),'place_pose_m_rad':place.tolist(),
+                                     'pick_xy_source':'yolo_registered_plane' if source_xy_mm is not None else 'nominal_cell',
                                      'board_reference':self.registration.reference_geometry(reg),'robot_config':robot_config(self.registration.root),
                                      'home_q_rad':home.tolist(),'tcp_offset_m_rad':tcp.tolist(),'robot_ip':ip,
                                      'linear_speed_m_s':motion_settings.SPEED,'joint_speed_rad_s':.15,'linear_accel_m_s2':.03,'joint_accel_rad_s2':.2,
@@ -300,9 +278,9 @@ class FixedPickPlaceCycle:
                         raise RuntimeError('Thiếu trạng thái bàn của nhiệm vụ ăn quân.')
                 scene_reference = self.registration.reference_geometry()
                 scene_dst = capture_partner if offboard else dst
-                rows,stamp=self._scene(src,scene_dst,expected_board=expected_board,check_occupancy=not offboard)
-                if src not in rows:
-                    raise RuntimeError('Không có quân ở nguồn.')
+                rows,stamp=self._scene(src,scene_dst,expected_board=expected_board,check_occupancy=not offboard,
+                                       diagnostics=log.setdefault('scene_before',{}))
+                log['source_xy_mm']=list(rows['centers_mm'][src])
                 log['observed_scene']=rows
                 log['captured_monotonic']=stamp
                 if not self.execution_status()['available']:
@@ -321,7 +299,7 @@ class FixedPickPlaceCycle:
                     raise RuntimeError('Phiên SUSGRIP không khớp thông số mẫu đã đo.')
                 if info['status']['object_code']!=0 or info['status']['object_state']!='NONE': raise RuntimeError('Tay gắp chưa rỗng.')
                 if not all(baseline['limits_mm'][0]<=params[k]<=baseline['limits_mm'][1] for k in params): raise ValueError('Độ mở ngoài giới hạn phiên.')
-                pl,plan=self._plan(src,dst,drop=capture_context if offboard else None)
+                pl,plan=self._plan(src,dst,drop=capture_context if offboard else None,source_xy_mm=rows['centers_mm'][src])
                 if plan['board_reference'] != scene_reference: raise RuntimeError('Định danh bàn thay đổi sau quan sát.')
                 
                 context={'route':plan,'scene':rows,'gripper':baseline,'grip_parameters':params,
@@ -330,11 +308,13 @@ class FixedPickPlaceCycle:
                 if capture_context is not None:
                     context['capture_drop'] = deepcopy(capture_context)
                     context['capture_phase'] = 'REMOVE_CAPTURED' if offboard else 'MOVE_ATTACKER'
-                bound=route_checksum(context)
+                # Route and complete observed/unknown occupancy are assessed together.
+                # The later fresh observation is added before obtaining a review.
+                bound=None
                 
                 
                 
-                log['route_digest']=bound;log['route']=plan;log['grip_parameters']=params
+                log['route']=plan;log['grip_parameters']=params
                 ip,tcp=plan['robot_ip'],pose_math.vec(plan['tcp_offset_m_rad']);home=pose_math.vec(plan['home_q_rad'])
                 def guard(phase):
                     if cancelled(): raise RuntimeError('Đã hủy: '+phase)
@@ -371,8 +351,14 @@ class FixedPickPlaceCycle:
                     finally:
                         log['motion_command_attempted']|=bool(e['motion_command_attempted']);save()
                 guard('initial')
-                current,new_stamp=self._scene(src,scene_dst,expected_board=expected_board,check_occupancy=not offboard)
-                if not same_board(rows,current) or new_stamp<stamp: raise RuntimeError('Bàn thay đổi sau đánh giá tuyến.')
+                current,new_stamp=self._scene(src,scene_dst,expected_board=expected_board,check_occupancy=not offboard,
+                                             diagnostics=log.setdefault('scene_recheck',{}))
+                if not compatible_before(rows,current,src) or new_stamp<stamp:
+                    raise RuntimeError('Trạng thái bàn hoặc tâm quân nguồn thay đổi trong khi lập tuyến.')
+                context['scene_recheck']=current
+                context['scene_schema']='onnx_occupied_yolo_centers_v1'
+                bound=route_checksum(context)
+                log['route_digest']=bound
                 if self.registration.reference_geometry()!=scene_reference or robot_config(self.registration.root)!=plan['robot_config'] or list(planning_settings(self.registration.root))!=plan['planning_settings'] or not np.array_equal(home_q(self.registration.root),home):
                     raise RuntimeError('Cấu hình/tọa độ thay đổi trong lúc chuẩn bị.')
                 environment('initial')
@@ -389,17 +375,13 @@ class FixedPickPlaceCycle:
                 for leg in pl.legs[5:]: arm(leg,False)
                 if not log['home_reached']: raise RuntimeError('Chưa về Home.')
                 after=time.monotonic();guard('final')
-                if review is not None:
-                    environment('final')
                 if offboard:
-                    final,_=self._scene(src,scene_dst,after=after,expected_board=expected_after,check_occupancy=False)
-                    expected_cells=set(rows)-{src}
+                    final,_=self._scene(src,scene_dst,after=after,expected_board=expected_after,check_occupancy=False,
+                                        require_pick=False,diagnostics=log.setdefault('scene_after',{}))
                 else:
-                    final,_=self._scene(dst,src,after=after,expected_board=expected_after)
-                    expected_cells=(set(rows)-{src})|{dst}
-                if (set(final)!=expected_cells or (not offboard and final[dst][0]!=rows[src][0])
-                        or any(final[c][0]!=rows[c][0] or np.linalg.norm(np.array(final[c][1])-np.array(rows[c][1]))>1.0 for c in rows if c!=src)):
-                    raise RuntimeError('Bàn sau chu trình không khớp.')
+                    final,_=self._scene(dst,src,after=after,expected_board=expected_after,
+                                        diagnostics=log.setdefault('scene_after',{}))
+                verify_after(rows,final,src,dst,offboard=offboard)
                 log.update(status='complete',stage='complete',completed=True)
             except Exception as exc:
                 log['error']=str(exc)
