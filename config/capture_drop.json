@@ -1,0 +1,10 @@
+{
+  "id": "CAPTURE_DROP",
+  "reference_frame": "Base",
+  "reference_frame_verified": true,
+  "tcp_pose_m_rad": [0.31237, -0.38732, 0.09609, 1.881, -2.521, -0.047],
+  "joint_reference_deg": [-36.12, -155.20, 6.71, -123.06, 90.44, 340.23],
+  "source": "Operator Teach Pendant photograph, 2026-12-08",
+  "drop_mode": "release_at_fixed_pose",
+  "notes": "Reference frame and active TCP require confirmation. Measured endpoint only; not a route, clearance assessment, or execution permission."
+}

@@ -1,0 +1,18 @@
+{
+  "cycle_id": "a03943cd90374d0e96bcf9b8758a42ad",
+  "source": "J1",
+  "destination": "CAPTURE_DROP",
+  "executor": "fixed_pick_place_cycle",
+  "work_z_mm": 5.75,
+  "release_lift_mm": 0.0,
+  "stage": "preflight",
+  "status": "blocked",
+  "events": [],
+  "completed": false,
+  "home_reached": false,
+  "motion_command_attempted": false,
+  "gripper_command_attempted": false,
+  "started_utc": "2026-12-08T03:37:38.915732+00:00",
+  "error": "ONNX v\u00e0 YOLO ch\u01b0a th\u1ed1ng nh\u1ea5t v\u1ecb tr\u00ed qu\u00e2n.",
+  "finished_utc": "2026-12-08T03:37:40.016235+00:00"
+}

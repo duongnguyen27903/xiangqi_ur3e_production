@@ -44,7 +44,7 @@ class GameManager {
     this.robotArmPending = false;
     this.robotDisarmPending = false;
     this.robotClientReady = false;
-    this.robotCapabilities = { rtde_motion_control: false, gripper_control: false, pick_place: false };
+    this.robotCapabilities = { rtde_motion_control: false, gripper_control: false, pick_place: false, capture: false };
     this.robotHealth = null;
     // Robot connection/readiness is independent of a chess-game reset.
     this.state = this.makeInitialState();
@@ -244,7 +244,8 @@ class GameManager {
     this.robotCapabilities = {
       rtde_motion_control: capabilities.rtde_motion_control === true,
       gripper_control: data.protocol === HARDWARE_PROTOCOL && capabilities.gripper_control === true,
-      pick_place: data.protocol === HARDWARE_PROTOCOL && data.executor_available === true && capabilities.pick_place === true
+      pick_place: data.protocol === HARDWARE_PROTOCOL && data.executor_available === true && capabilities.pick_place === true,
+      capture: data.protocol === HARDWARE_PROTOCOL && data.executor_available === true && capabilities.pick_place === true && capabilities.capture === true
     };
     this.robotHealth = {
       ready: this.robotClientReady,
@@ -252,6 +253,7 @@ class GameManager {
       application_ready: data.ready === true,
       executor_available: data.executor_available === true,
       executor_reason: typeof data.executor_reason === 'string' ? data.executor_reason : null,
+      capture_reason: typeof data.capture_reason === 'string' ? data.capture_reason : null,
       connected: typeof data.connected === 'boolean' ? data.connected : null,
       robot_ip: data.robot_ip || null,
       backend: data.backend || 'ur_rtde',
@@ -411,7 +413,7 @@ class GameManager {
     if (role === 'camera') { this.cameraBaselineEstablished = false; this.latestVisionHardware = false; this.latestVisionYolo = false; this.latestVisionBoard = null; this.latestVisionReceivedAt = 0; this.latestVisionCapturedAt = 0; }
     if (role === 'robot') {
       this.robotClientReady = false;
-      this.robotCapabilities = { rtde_motion_control: false, gripper_control: false, pick_place: false };
+      this.robotCapabilities = { rtde_motion_control: false, gripper_control: false, pick_place: false, capture: false };
       this.robotHealth = null;
       this.robotArmPending = false;
       // Lost ACK cannot remain pending forever; the armed/unknown latch remains.
@@ -902,11 +904,11 @@ class GameManager {
     }
 
     const { piece, captured } = this.validateRobotMoveSides(move);
-    if (this.executionMode === 'hardware' && captured) {
+    if (this.executionMode === 'hardware' && captured && !this.robotCapabilities.capture) {
       this.state.gameStatus = 'WAITING_FOR_PICK_PLACE_CAPABILITY';
       this.state.robotStatus = 'COMMISSIONING_REQUIRED';
-      this.state.lastError = 'Chưa tích hợp thao tác ăn quân tự động; không gửi lệnh.';
-      this.broadcast({type:'ROBOT_TASK_BLOCKED', reason:'CAPTURE_NOT_IMPLEMENTED', message:this.state.lastError});
+      this.state.lastError = this.robotHealth?.capture_reason || 'Điểm thả/tuyến ăn quân chưa sẵn sàng; không gửi lệnh.';
+      this.broadcast({type:'ROBOT_TASK_BLOCKED', reason:'CAPTURE_UNAVAILABLE', message:this.state.lastError});
       this.emitState();
       return;
     }

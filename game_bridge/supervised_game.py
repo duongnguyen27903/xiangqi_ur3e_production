@@ -9,7 +9,7 @@ import time
 from urllib.parse import urlparse
 
 import websocket
-from game_bridge.game_cycle import decode_move
+from game_bridge.game_cycle import decode_move, execute_capture
 
 PROTOCOL = 'game-server-cycle-v4'
 # This revision contains no hardware game dispatcher. Explicit capability, not device feedback.
@@ -106,6 +106,11 @@ class SupervisedGameBridge:
             return {'available':False,'reason':EXECUTOR_UNAVAILABLE}
         return self.cycle.execution_status()
 
+    def capture_status(self):
+        if self.cycle is None or not callable(getattr(self.cycle, 'capture_status', None)):
+            return {'available': False, 'reason': 'Chưa có chu trình ăn quân.'}
+        return self.cycle.capture_status()
+
     def _task_worker(self, ws, serial, command, source, destination):
         task_id,revision=command['taskId'],command['revision']
         result=None; error=None; owned=False
@@ -121,8 +126,12 @@ class SupervisedGameBridge:
                     raise RuntimeError('Phiên game đã bị hủy.')
                 confirmed=self.armed
             progress('COMMAND_ACCEPTED');progress('PLANNING')
-            result=self.cycle.execute_game(source,destination,command=command,confirmed=confirmed,
-                                           cancelled=self.cancel.is_set,progress=progress)
+            if command.get('operation') == 'CAPTURE_AND_MOVE':
+                result=execute_capture(self.cycle,command,source,destination,confirmed=confirmed,
+                                       cancelled=self.cancel.is_set,progress=progress)
+            else:
+                result=self.cycle.execute_game(source,destination,command=command,confirmed=confirmed,
+                                               cancelled=self.cancel.is_set,progress=progress)
             if not isinstance(result,dict) or result.get('completed') is not True or result.get('home_reached') is not True:
                 raise RuntimeError(result.get('error','Chu trình chưa hoàn thành.') if isinstance(result,dict) else 'Không nhận được kết quả chu trình.')
             if self.cancel.is_set(): raise RuntimeError('Nhiệm vụ đã hủy; cần xác minh trạng thái thật.')
@@ -168,12 +177,15 @@ class SupervisedGameBridge:
             # Do not overwrite the device/application report. No executor is bound on this revision.
             execution = self.execution_status()
             executor_available = execution['available']
+            capture = self.capture_status()
             self.send({**report, 'type':'ROBOT_READY', 'protocol':PROTOCOL, 'armed':self.armed,
                        'backend':'fixed_pick_place_cycle', 'executor_available':executor_available,
                        'executor_reason':execution['reason'],
                        'task_ready':bool(executor_available and report.get('ready') is True),
                        'reasons':list(dict.fromkeys([*(report.get('reasons') or []), *([execution['reason']] if execution['reason'] else [])])),
-                       'capabilities':dict(report.get('capabilities', {}), pick_place=executor_available)})
+                       'capture_reason':capture.get('reason'),
+                       'capabilities':dict(report.get('capabilities', {}), pick_place=executor_available,
+                                           capture=bool(executor_available and capture.get('available') is True))})
 
 
     def _open(self, ws):
@@ -241,6 +253,10 @@ class SupervisedGameBridge:
                             raise ValueError('Before-board mismatch')
                         status=self.execution_status()
                         if not status['available']: raise RuntimeError(status['reason'])
+                        if data.get('operation') == 'CAPTURE_AND_MOVE':
+                            capture = self.capture_status()
+                            if capture.get('available') is not True:
+                                raise RuntimeError(capture.get('reason') or 'Capture unavailable')
                         if not self.armed or self.active or self.cancel.is_set():
                             raise RuntimeError('Phiên chưa ARM hoặc còn tác vụ chưa kết thúc.')
                     except (TypeError,ValueError,RuntimeError) as exc:
