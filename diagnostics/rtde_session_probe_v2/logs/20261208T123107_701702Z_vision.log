@@ -1,0 +1,296 @@
+2026-12-08T12:31:08.002Z MainThread INFO rtde_probe HEAD=137221f9880ee66a369f0843935d60b4cdbcc804 branch=main ur-rtde=1.6.6 python=3.12.9 (tags/v3.12.9:fdb8142, Feb  4 2025, 15:27:58) [MSC v.1942 64 bit (AMD64)] local_config_changes=[]
+2026-12-08T12:31:08.599Z MainThread INFO rtde_probe BEGIN Runtime.__init__ / production composition
+2026-12-08T12:31:08.602Z MainThread INFO rtde_probe PASS Runtime.__init__ / production composition elapsed_ms=3.418
+2026-12-08T12:31:08.605Z MainThread INFO rtde_probe mode=vision ip=192.168.1.10 hold_s=3.0 motion_commands=0 gripper_actuation_commands=0
+2026-12-08T12:31:08.605Z MainThread INFO rtde_probe BEGIN driver.connection_status
+2026-12-08T12:31:08.619Z MainThread INFO ur3e.receive_pool RTDE_RECEIVE_OPEN 192.168.1.10
+2026-12-08T12:31:08.683Z MainThread INFO rtde_probe initial_status={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0010995232618853448, -0.3992118785988702, 0.6920472820431056, 0.011670193421445093, 2.209184653469052, -2.1967728561883457], 'actual_q': [0.0032716107089072466, -1.5684532800554116, 0.003217522297994435, -1.561221627784409, 0.006561756134033203, 0.008586042560636997]}}
+2026-12-08T12:31:08.684Z MainThread INFO rtde_probe PASS driver.connection_status elapsed_ms=78.675
+2026-12-08T12:31:08.689Z MainThread INFO rtde_probe recorded_cycle=cf138fe8dea64d82bda09a82f02b3ce1 source=J1 destination=CAPTURE_DROP legs=['approach_source', 'lower_pick', 'lift_with_piece', 'transfer_with_piece', 'home_J']
+2026-12-08T12:31:08.691Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:31:08.692Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:08.693Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:08 · robot mode 7 / safety 1')
+2026-12-08T12:31:08.694Z probe-health INFO rtde_probe BEGIN monitor.health
+2026-12-08T12:31:08.700Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=7.446
+2026-12-08T12:31:08.701Z probe-health INFO rtde_probe vision.health {'camera': 'Chưa khởi động', 'onnx': {'state': 'waiting', 'note': 'Chờ ảnh mới'}, 'yolo': {'state': 'waiting', 'note': 'Chờ ảnh mới'}, 'publisher': 'WebSocket: CONNECTING → ws://127.0.0.1:3000/ws'}
+2026-12-08T12:31:08.701Z probe-health INFO rtde_probe PASS monitor.health elapsed_ms=7.215
+2026-12-08T12:31:08.701Z MainThread INFO rtde_probe BEGIN vision_warmup
+2026-12-08T12:31:09.109Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0010958996651879722, -0.39921190668163875, 0.6920472241675444, 0.011747029143464089, 2.2092005221571562, -2.1967883372778423], 'actual_q': [0.003233253490179777, -1.5684760373881836, 0.003217522297994435, -1.5612526696971436, 0.0065495967864990234, 0.008658728562295437]}}
+2026-12-08T12:31:09.110Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=418.322
+2026-12-08T12:31:09.223Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:09.486Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:09 · robot mode 7 / safety 1')
+2026-12-08T12:31:09.487Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=263.736
+2026-12-08T12:31:09.990Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:09.990Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:09 · robot mode 7 / safety 1')
+2026-12-08T12:31:09.990Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.579
+2026-12-08T12:31:10.501Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:10.501Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:10 · robot mode 7 / safety 1')
+2026-12-08T12:31:10.501Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.720
+2026-12-08T12:31:11.004Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:11.004Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:11 · robot mode 7 / safety 1')
+2026-12-08T12:31:11.005Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.204
+2026-12-08T12:31:11.513Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:11.514Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:11 · robot mode 7 / safety 1')
+2026-12-08T12:31:11.514Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.920
+2026-12-08T12:31:11.703Z probe-health INFO rtde_probe BEGIN monitor.health
+2026-12-08T12:31:11.703Z probe-health INFO rtde_probe vision.health {'camera': 'Đang nhận RGB 1920x1080 @ 8 fps', 'onnx': {'state': 'waiting', 'note': 'Không có ảnh mới'}, 'yolo': {'state': 'waiting', 'note': 'Không có ảnh mới'}, 'publisher': 'WebSocket: CONNECTING → ws://127.0.0.1:3000/ws'}
+2026-12-08T12:31:11.703Z probe-health INFO rtde_probe PASS monitor.health elapsed_ms=0.548
+2026-12-08T12:31:12.019Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:12.019Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:12 · robot mode 7 / safety 1')
+2026-12-08T12:31:12.019Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.766
+2026-12-08T12:31:12.115Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:31:12.194Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011027607649179531, -0.39921188380304706, 0.6920472385594735, 0.011701198157731704, 2.2092056305053664, -2.1967935465869934], 'actual_q': [0.0032489572186022997, -1.56847247298386, 0.003202263508931935, -1.561228835289814, 0.0065495967864990234, 0.00862077996134758]}}
+2026-12-08T12:31:12.195Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=80.064
+2026-12-08T12:31:12.528Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:12.528Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:12 · robot mode 7 / safety 1')
+2026-12-08T12:31:12.528Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.485
+2026-12-08T12:31:13.032Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:13.032Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:13 · robot mode 7 / safety 1')
+2026-12-08T12:31:13.032Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.517
+2026-12-08T12:31:13.537Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:13.537Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:13 · robot mode 7 / safety 1')
+2026-12-08T12:31:13.537Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.646
+2026-12-08T12:31:14.042Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:14.043Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:14 · robot mode 7 / safety 1')
+2026-12-08T12:31:14.043Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.426
+2026-12-08T12:31:14.568Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:14.569Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:14 · robot mode 7 / safety 1')
+2026-12-08T12:31:14.570Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.133
+2026-12-08T12:31:14.718Z probe-health INFO rtde_probe BEGIN monitor.health
+2026-12-08T12:31:14.718Z probe-health INFO rtde_probe vision.health {'camera': 'Đang nhận RGB 1920x1080 @ 8 fps', 'onnx': {'state': 'recognized', 'known_cells': 90, 'lock_ok': True, 'registered_result': True, 'note': 'LOCK OK / FIXED perspective', 'corners': [[416.25, 769.6875], [510.0, 61.875], [1386.5625, 779.0625], [1297.5, 61.875]], 'saved_corners': [[397.5, 783.75], [505.3125, 71.25], [1381.875, 765.0], [1302.1875, 85.3125]], 'drift_px': {'A0': 23.4375, 'A8': 10.481568644530265, 'J0': 14.823176532039279, 'J8': 23.90165396996618}, 'corner_alignment': {'status': 'MATCHED', 'order': 'identity', 'permutation': [0, 1, 2, 3], 'drift_px': {'A0': 23.4375, 'A8': 10.481568644530265, 'J0': 14.823176532039279, 'J8': 23.90165396996618}, 'raw_drift_px': {'A0': 23.4375, 'A8': 10.481568644530265, 'J0': 14.823176532039279, 'J8': 23.90165396996618}, 'max_px': 23.90165396996618, 'alternative_max_px': 1153.7345949675776, 'accepted': True}, 'raw_drift_px': {'A0': 23.4375, 'A8': 10.481568644530265, 'J0': 14.823176532039279, 'J8': 23.90165396996618}, 'drift_limit_px': 50, 'elapsed_s': 0.46, 'captured_ms': 1796733073805}, 'yolo': {'state': 'waiting', 'note': 'Không có ảnh mới'}, 'publisher': 'WebSocket: CONNECTING → ws://127.0.0.1:3000/ws'}
+2026-12-08T12:31:14.718Z probe-health INFO rtde_probe PASS monitor.health elapsed_ms=0.709
+2026-12-08T12:31:15.076Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:15.124Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:15 · robot mode 7 / safety 1')
+2026-12-08T12:31:15.154Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=78.394
+2026-12-08T12:31:15.200Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:31:15.262Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0010915788108058343, -0.3992119439764158, 0.692047211585511, 0.011742578693401512, 2.209171262119931, -2.19675878758222], 'actual_q': [0.003268003463745117, -1.5684483580156048, 0.003220860158101857, -1.5612371603823085, 0.006546119228005409, 0.008639774285256863]}}
+2026-12-08T12:31:15.262Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=61.725
+2026-12-08T12:31:15.671Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:15.671Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:15 · robot mode 7 / safety 1')
+2026-12-08T12:31:15.671Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.509
+2026-12-08T12:31:16.186Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:16.186Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:16 · robot mode 7 / safety 1')
+2026-12-08T12:31:16.186Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.534
+2026-12-08T12:31:16.689Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:16.689Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:16 · robot mode 7 / safety 1')
+2026-12-08T12:31:16.690Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.071
+2026-12-08T12:31:17.191Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:17.191Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:17 · robot mode 7 / safety 1')
+2026-12-08T12:31:17.192Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.721
+2026-12-08T12:31:17.695Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:17.695Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:17 · robot mode 7 / safety 1')
+2026-12-08T12:31:17.695Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.600
+2026-12-08T12:31:17.726Z probe-health INFO rtde_probe BEGIN monitor.health
+2026-12-08T12:31:17.726Z probe-health INFO rtde_probe vision.health {'camera': 'Đang nhận RGB 1920x1080 @ 8 fps', 'onnx': {'state': 'recognized', 'known_cells': 90, 'lock_ok': True, 'registered_result': True, 'note': 'LOCK OK / FIXED perspective', 'corners': [[420.9375, 769.6875], [510.0, 66.5625], [1386.5625, 774.375], [1306.875, 85.3125]], 'saved_corners': [[397.5, 783.75], [505.3125, 71.25], [1381.875, 765.0], [1302.1875, 85.3125]], 'drift_px': {'A0': 27.332587007087344, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 4.6875}, 'corner_alignment': {'status': 'MATCHED', 'order': 'identity', 'permutation': [0, 1, 2, 3], 'drift_px': {'A0': 27.332587007087344, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 4.6875}, 'raw_drift_px': {'A0': 27.332587007087344, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 4.6875}, 'max_px': 27.332587007087344, 'alternative_max_px': 1146.6376201883706, 'accepted': True}, 'raw_drift_px': {'A0': 27.332587007087344, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 4.6875}, 'drift_limit_px': 50, 'elapsed_s': 0.43, 'captured_ms': 1796733076809}, 'yolo': {'state': 'waiting', 'note': 'Kết quả đã cũ hoặc mất phiên camera'}, 'publisher': 'WebSocket: CONNECTING → ws://127.0.0.1:3000/ws'}
+2026-12-08T12:31:17.727Z probe-health INFO rtde_probe PASS monitor.health elapsed_ms=1.052
+2026-12-08T12:31:18.201Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:18.201Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:18 · robot mode 7 / safety 1')
+2026-12-08T12:31:18.201Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.651
+2026-12-08T12:31:18.265Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:31:18.276Z MainThread INFO rtde_probe vision_ready onnx={'state': 'recognized', 'known_cells': 90, 'lock_ok': True, 'registered_result': True, 'note': 'LOCK OK / FIXED perspective', 'corners': [[416.25, 769.6875], [510.0, 66.5625], [1386.5625, 774.375], [1306.875, 66.5625]], 'saved_corners': [[397.5, 783.75], [505.3125, 71.25], [1381.875, 765.0], [1302.1875, 85.3125]], 'drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'corner_alignment': {'status': 'MATCHED', 'order': 'identity', 'permutation': [0, 1, 2, 3], 'drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'raw_drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'max_px': 23.4375, 'alternative_max_px': 1158.1540488127, 'accepted': True}, 'raw_drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'drift_limit_px': 50, 'elapsed_s': 0.44, 'captured_ms': 1796733077682} yolo={'state': 'recognized', 'count': 29, 'note': 'Tâm pixel; Base XY chỉ ánh xạ khi yêu cầu và đủ dữ liệu hiệu chuẩn', 'motion_authorized': False, 'captured_ms': 1796733077807}
+2026-12-08T12:31:18.277Z MainThread INFO rtde_probe PASS vision_warmup elapsed_ms=9575.403
+2026-12-08T12:31:18.314Z MainThread INFO rtde_probe source_xy_mm=[199.87249492789084, -445.7643217061006] input=recorded_scene_not_live_evidence
+2026-12-08T12:31:18.314Z MainThread INFO rtde_probe BEGIN driver.receive / lease
+2026-12-08T12:31:18.315Z MainThread INFO rtde_probe BEGIN device_snapshot
+2026-12-08T12:31:18.315Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:31:18.341Z MainThread INFO rtde_probe timestamp=4097.472 pose=[0.0011187141698243439, -0.3992117885660744, 0.6920473363434001, 0.011658318471159102, 2.2091783265524736, -2.19676614181831] q=[0.003271546447649598, -1.5684865496917446, 0.003220860158101857, -1.561209768322744, 0.006573915481567383, 0.008605258539319038] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:31:18.342Z MainThread INFO rtde_probe PASS device_snapshot elapsed_ms=26.811
+2026-12-08T12:31:18.343Z MainThread INFO rtde_probe BEGIN FixedPickPlaceCycle._plan
+2026-12-08T12:31:18.350Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.001089443699987125, -0.3992119348989978, 0.6920472084535427, 0.011739104659661501, 2.2092037735466494, -2.1967917700638577], 'actual_q': [0.003237104509025812, -1.5684606475154688, 0.0032141844378870132, -1.5612562459758301, 0.006545936688780785, 0.008643347769975662]}}
+2026-12-08T12:31:18.351Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=86.641
+2026-12-08T12:31:18.709Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:18.741Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:18 · robot mode 7 / safety 1')
+2026-12-08T12:31:18.759Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=50.707
+2026-12-08T12:31:19.229Z MainThread INFO rtde_probe candidate source=J1 destination=CAPTURE_DROP legs=['approach_source', 'lower_pick', 'lift_with_piece', 'transfer_with_piece', 'home_J'] transit_z_mm=30.75
+2026-12-08T12:31:19.230Z MainThread INFO rtde_probe PASS FixedPickPlaceCycle._plan elapsed_ms=887.661
+2026-12-08T12:31:19.230Z MainThread INFO rtde_probe CPU_TIME FixedPickPlaceCycle._plan process_cpu_ms=1421.875 (all process threads)
+2026-12-08T12:31:19.230Z MainThread INFO rtde_probe PLAN_EXIT receive_connected=True
+2026-12-08T12:31:19.230Z MainThread INFO rtde_probe BEGIN immediately_after_planning
+2026-12-08T12:31:19.230Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:31:19.256Z MainThread INFO rtde_probe timestamp=4098.388 pose=[0.0011196772587050924, -0.3992118692381672, 0.6920471710424454, 0.011655742289217473, 2.2092353489101884, -2.1968226066145755] q=[0.0032595396041870117, -1.5684948962046583, 0.00318319002260381, -1.5612288278392334, 0.006530475802719593, 0.008612379431724548] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:31:19.256Z MainThread INFO rtde_probe PASS immediately_after_planning elapsed_ms=25.798
+2026-12-08T12:31:19.274Z MainThread INFO rtde_probe candidate_file=D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\logs\20261208T123107_701702Z_vision.candidate.json
+2026-12-08T12:31:19.275Z MainThread INFO rtde_probe BEGIN before_control
+2026-12-08T12:31:19.275Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:31:19.279Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:19.279Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:31:19 · robot mode 7 / safety 1')
+2026-12-08T12:31:19.279Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.648
+2026-12-08T12:31:19.301Z MainThread INFO rtde_probe timestamp=4098.432 pose=[0.0011225679773215604, -0.39921183433748525, 0.6920472265787403, 0.0116806467841871, 2.2091967433687323, -2.1967836599044825] q=[0.00327146053314209, -1.5684948654710134, 0.003202263508931935, -1.561225251560547, 0.006545961368829012, 0.008639795705676079] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:31:19.301Z MainThread INFO rtde_probe PASS before_control elapsed_ms=26.525
+2026-12-08T12:31:19.302Z MainThread INFO rtde_probe BEGIN driver.control / lifecycle
+2026-12-08T12:31:19.302Z MainThread INFO rtde_probe CONTROL_ENTER_REQUEST
+2026-12-08T12:31:19.453Z MainThread INFO ur3e.ur3e_driver RTDE_CONTROL_OPEN 192.168.1.10
+2026-12-08T12:31:19.453Z MainThread INFO rtde_probe CONTROL_ENTER_RETURN receive_connected=True control_connected=True script_running=True
+2026-12-08T12:31:19.454Z MainThread INFO rtde_probe BEGIN immediately_after_control_enter
+2026-12-08T12:31:19.454Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:31:19.454Z MainThread INFO rtde_probe PASS immediately_after_control_enter elapsed_ms=0.654
+2026-12-08T12:31:19.455Z MainThread INFO rtde_probe BEGIN FixedPickPlaceCycle._validate_native
+2026-12-08T12:31:19.783Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:19.784Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:31:19 · robot mode 7 / safety 1')
+2026-12-08T12:31:19.785Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=2.132
+2026-12-08T12:31:20.287Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:20.287Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:31:20 · robot mode 7 / safety 1')
+2026-12-08T12:31:20.287Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.533
+2026-12-08T12:31:20.764Z probe-health INFO rtde_probe BEGIN monitor.health
+2026-12-08T12:31:20.797Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:20.799Z probe-health INFO rtde_probe vision.health {'camera': 'Đang nhận RGB 1920x1080 @ 8 fps', 'onnx': {'state': 'recognized', 'known_cells': 90, 'lock_ok': False, 'registered_result': False, 'note': 'Tác vụ vật lý đang chạy hoặc ảnh thuộc phiên/tác vụ trước.', 'corners': [[416.25, 769.6875], [510.0, 66.5625], [1386.5625, 774.375], [1306.875, 66.5625]], 'saved_corners': [[397.5, 783.75], [505.3125, 71.25], [1381.875, 765.0], [1302.1875, 85.3125]], 'drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'corner_alignment': {'status': 'MATCHED', 'order': 'identity', 'permutation': [0, 1, 2, 3], 'drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'raw_drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'max_px': 23.4375, 'alternative_max_px': 1158.1540488127, 'accepted': True}, 'raw_drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'drift_limit_px': 50, 'elapsed_s': 0.25, 'captured_ms': 1796733079936}, 'yolo': {'state': 'recognized', 'count': 28, 'note': 'Tâm pixel; Base XY chỉ ánh xạ khi yêu cầu và đủ dữ liệu hiệu chuẩn', 'motion_authorized': False, 'captured_ms': 1796733079813}, 'publisher': 'WebSocket: CONNECTING → ws://127.0.0.1:3000/ws'}
+2026-12-08T12:31:20.800Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:31:20 · robot mode 7 / safety 1')
+2026-12-08T12:31:20.801Z probe-health INFO rtde_probe PASS monitor.health elapsed_ms=36.296
+2026-12-08T12:31:20.801Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=4.170
+2026-12-08T12:31:21.308Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:21.308Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:31:21 · robot mode 7 / safety 1')
+2026-12-08T12:31:21.309Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.140
+2026-12-08T12:31:21.371Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:31:21.406Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': False, 'robot_ip': '192.168.1.10', 'rtde_state_ok': False, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': True, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 3, 'runtime_state': 2, 'actual_tcp': [0.0010945767867940517, -0.3992118749776618, 0.6920472825982744, 0.011687459250592117, 2.2092112544246523, -2.196799905931612], 'actual_q': [0.0032369852997362614, -1.5684606901234766, 0.003205601369039357, -1.5612371845966955, 0.0065617635846138, 0.008601737208664417]}, 'error': 'RTDE: RTDE data not updating'}
+2026-12-08T12:31:21.407Z probe-status ERROR rtde_probe FIRST_MONITOR_FAULT status: {'connected': True, 'ready': False, 'robot_ip': '192.168.1.10', 'rtde_state_ok': False, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': True, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 3, 'runtime_state': 2, 'actual_tcp': [0.0010945767867940517, -0.3992118749776618, 0.6920472825982744, 0.011687459250592117, 2.2092112544246523, -2.196799905931612], 'actual_q': [0.0032369852997362614, -1.5684606901234766, 0.003205601369039357, -1.5612371845966955, 0.0065617635846138, 0.008601737208664417]}, 'error': 'RTDE: RTDE data not updating'}
+2026-12-08T12:31:21.407Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=36.270
+2026-12-08T12:31:21.823Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:21.824Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:21.826Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=3.013
+2026-12-08T12:31:22.327Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:22.328Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:22.328Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.594
+2026-12-08T12:31:22.833Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:22.833Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:22.833Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.579
+2026-12-08T12:31:23.339Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:23.339Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:23.339Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.647
+2026-12-08T12:31:23.810Z probe-health INFO rtde_probe BEGIN monitor.health
+2026-12-08T12:31:23.810Z probe-health INFO rtde_probe vision.health {'camera': 'Đang nhận RGB 1920x1080 @ 8 fps', 'onnx': {'state': 'recognized', 'known_cells': 90, 'lock_ok': False, 'registered_result': False, 'note': 'Tác vụ vật lý đang chạy hoặc ảnh thuộc phiên/tác vụ trước.', 'corners': [[420.9375, 769.6875], [510.0, 66.5625], [1386.5625, 774.375], [1306.875, 85.3125]], 'saved_corners': [[397.5, 783.75], [505.3125, 71.25], [1381.875, 765.0], [1302.1875, 85.3125]], 'drift_px': {'A0': 27.332587007087344, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 4.6875}, 'corner_alignment': {'status': 'MATCHED', 'order': 'identity', 'permutation': [0, 1, 2, 3], 'drift_px': {'A0': 27.332587007087344, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 4.6875}, 'raw_drift_px': {'A0': 27.332587007087344, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 4.6875}, 'max_px': 27.332587007087344, 'alternative_max_px': 1146.6376201883706, 'accepted': True}, 'raw_drift_px': {'A0': 27.332587007087344, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 4.6875}, 'drift_limit_px': 50, 'elapsed_s': 0.23, 'captured_ms': 1796733082811}, 'yolo': {'state': 'recognized', 'count': 27, 'note': 'Tâm pixel; Base XY chỉ ánh xạ khi yêu cầu và đủ dữ liệu hiệu chuẩn', 'motion_authorized': False, 'captured_ms': 1796733082060}, 'publisher': 'WebSocket: CONNECTING → ws://127.0.0.1:3000/ws'}
+2026-12-08T12:31:23.811Z probe-health INFO rtde_probe PASS monitor.health elapsed_ms=1.019
+2026-12-08T12:31:23.842Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:23.842Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:23.842Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.664
+2026-12-08T12:31:24.357Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:24.357Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:24.357Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.501
+2026-12-08T12:31:24.421Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:31:24.471Z probe-status INFO rtde_probe monitor.status result={'connected': False, 'ready': False, 'robot_ip': '192.168.1.10', 'rtde_state_ok': False, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': True, 'error': 'RTDE: RTDE unavailable during active operation; no reconnect'}
+2026-12-08T12:31:24.471Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=49.891
+2026-12-08T12:31:24.863Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:24.864Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:24.864Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.467
+2026-12-08T12:31:25.366Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:25.366Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:25.366Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.405
+2026-12-08T12:31:25.873Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:25.894Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:25.894Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=21.277
+2026-12-08T12:31:26.404Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:26.404Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:26.404Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.455
+2026-12-08T12:31:26.817Z probe-health INFO rtde_probe BEGIN monitor.health
+2026-12-08T12:31:26.818Z probe-health INFO rtde_probe vision.health {'camera': 'Đang nhận RGB 1920x1080 @ 8 fps', 'onnx': {'state': 'recognized', 'known_cells': 90, 'lock_ok': False, 'registered_result': False, 'note': 'Tác vụ vật lý đang chạy hoặc ảnh thuộc phiên/tác vụ trước.', 'corners': [[416.25, 769.6875], [510.0, 66.5625], [1386.5625, 774.375], [1306.875, 66.5625]], 'saved_corners': [[397.5, 783.75], [505.3125, 71.25], [1381.875, 765.0], [1302.1875, 85.3125]], 'drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'corner_alignment': {'status': 'MATCHED', 'order': 'identity', 'permutation': [0, 1, 2, 3], 'drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'raw_drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'max_px': 23.4375, 'alternative_max_px': 1158.1540488127, 'accepted': True}, 'raw_drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'drift_limit_px': 50, 'elapsed_s': 0.23, 'captured_ms': 1796733086439}, 'yolo': {'state': 'recognized', 'count': 28, 'note': 'Tâm pixel; Base XY chỉ ánh xạ khi yêu cầu và đủ dữ liệu hiệu chuẩn', 'motion_authorized': False, 'captured_ms': 1796733086202}, 'publisher': 'WebSocket: CONNECTING → ws://127.0.0.1:3000/ws'}
+2026-12-08T12:31:26.818Z probe-health INFO rtde_probe PASS monitor.health elapsed_ms=1.711
+2026-12-08T12:31:26.911Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:26.911Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:26.911Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.155
+2026-12-08T12:31:27.417Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:27.417Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:27.417Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.560
+2026-12-08T12:31:27.481Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:31:27.515Z probe-status INFO rtde_probe monitor.status result={'connected': False, 'ready': False, 'robot_ip': '192.168.1.10', 'rtde_state_ok': False, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': True, 'error': 'RTDE: RTDE unavailable during active operation; no reconnect'}
+2026-12-08T12:31:27.515Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=34.455
+2026-12-08T12:31:27.919Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:27.920Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:27.920Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.211
+2026-12-08T12:31:28.422Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:28.422Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:28.423Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.231
+2026-12-08T12:31:28.928Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:28.928Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:28.928Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.558
+2026-12-08T12:31:29.433Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:29.433Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:29.433Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.682
+2026-12-08T12:31:29.824Z probe-health INFO rtde_probe BEGIN monitor.health
+2026-12-08T12:31:29.825Z probe-health INFO rtde_probe vision.health {'camera': 'Đang nhận RGB 1920x1080 @ 8 fps', 'onnx': {'state': 'recognized', 'known_cells': 90, 'lock_ok': False, 'registered_result': False, 'note': 'Tác vụ vật lý đang chạy hoặc ảnh thuộc phiên/tác vụ trước.', 'corners': [[416.25, 769.6875], [510.0, 66.5625], [1386.5625, 774.375], [1306.875, 66.5625]], 'saved_corners': [[397.5, 783.75], [505.3125, 71.25], [1381.875, 765.0], [1302.1875, 85.3125]], 'drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'corner_alignment': {'status': 'MATCHED', 'order': 'identity', 'permutation': [0, 1, 2, 3], 'drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'raw_drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'max_px': 23.4375, 'alternative_max_px': 1158.1540488127, 'accepted': True}, 'raw_drift_px': {'A0': 23.4375, 'A8': 6.629126073623883, 'J0': 10.481568644530265, 'J8': 19.327057620082783}, 'drift_limit_px': 50, 'elapsed_s': 0.2, 'captured_ms': 1796733089442}, 'yolo': {'state': 'recognized', 'count': 30, 'note': 'Tâm pixel; Base XY chỉ ánh xạ khi yêu cầu và đủ dữ liệu hiệu chuẩn', 'motion_authorized': False, 'captured_ms': 1796733088324}, 'publisher': 'WebSocket: CONNECTING → ws://127.0.0.1:3000/ws'}
+2026-12-08T12:31:29.825Z probe-health INFO rtde_probe PASS monitor.health elapsed_ms=1.590
+2026-12-08T12:31:29.949Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:29.949Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:29.949Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.786
+2026-12-08T12:31:30.103Z MainThread ERROR rtde_probe FAIL FixedPickPlaceCycle._validate_native elapsed_ms=10648.482
+Traceback (most recent call last):
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\probe.py", line 45, in checkpoint
+    yield
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\extended.py", line 140, in measured
+    yield
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\extended.py", line 186, in control_phase
+    evidence = cycle._validate_native(plan, rr, ctl)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\pick_place\fixed_pick_place_cycle.py", line 209, in _validate_native
+    self.arm.require_owned_stationary(ctl,rr)
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\ur3e\ur3e_driver.py", line 60, in require_owned_stationary
+    state(rr,True)
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\ur3e\ur3e_driver.py", line 15, in state
+    if not rr.isConnected(): raise RuntimeError('RTDE Receive disconnected')
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: RTDE Receive disconnected
+2026-12-08T12:31:30.110Z MainThread INFO rtde_probe CPU_TIME FixedPickPlaceCycle._validate_native process_cpu_ms=36515.625 (all process threads)
+2026-12-08T12:31:30.111Z MainThread INFO ur3e.ur3e_driver RTDE_STOP_SCRIPT
+2026-12-08T12:31:30.134Z MainThread INFO ur3e.ur3e_driver RTDE_CONTROL_CLOSE
+2026-12-08T12:31:30.462Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:31:30.463Z probe-telemetry INFO rtde_probe monitor.telemetry result=(None, None, None, None, 'Không có dữ liệu mới: RTDE unavailable during active operation; no reconnect')
+2026-12-08T12:31:30.463Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.462
+2026-12-08T12:31:30.523Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:31:30.574Z probe-status INFO rtde_probe monitor.status result={'connected': False, 'ready': False, 'robot_ip': '192.168.1.10', 'rtde_state_ok': False, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': True, 'error': 'RTDE: RTDE unavailable during active operation; no reconnect'}
+2026-12-08T12:31:30.575Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=51.853
+2026-12-08T12:31:30.650Z MainThread ERROR rtde_probe FAIL driver.control / lifecycle elapsed_ms=11348.051
+Traceback (most recent call last):
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\probe.py", line 45, in checkpoint
+    yield
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\extended.py", line 186, in control_phase
+    evidence = cycle._validate_native(plan, rr, ctl)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\pick_place\fixed_pick_place_cycle.py", line 209, in _validate_native
+    self.arm.require_owned_stationary(ctl,rr)
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\ur3e\ur3e_driver.py", line 60, in require_owned_stationary
+    state(rr,True)
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\ur3e\ur3e_driver.py", line 15, in state
+    if not rr.isConnected(): raise RuntimeError('RTDE Receive disconnected')
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: RTDE Receive disconnected
+2026-12-08T12:31:30.651Z MainThread ERROR rtde_probe FAIL driver.receive / lease elapsed_ms=12335.721
+Traceback (most recent call last):
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\probe.py", line 45, in checkpoint
+    yield
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\extended.py", line 285, in planned_task
+    control_phase(driver, arm_state, ip, rr, plan, cycle, args, monitors)
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\extended.py", line 186, in control_phase
+    evidence = cycle._validate_native(plan, rr, ctl)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\pick_place\fixed_pick_place_cycle.py", line 209, in _validate_native
+    self.arm.require_owned_stationary(ctl,rr)
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\ur3e\ur3e_driver.py", line 60, in require_owned_stationary
+    state(rr,True)
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\ur3e\ur3e_driver.py", line 15, in state
+    if not rr.isConnected(): raise RuntimeError('RTDE Receive disconnected')
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: RTDE Receive disconnected
+2026-12-08T12:31:30.652Z MainThread INFO rtde_probe BEGIN Runtime.close
+2026-12-08T12:31:32.752Z MainThread INFO ur3e.receive_pool RTDE_RECEIVE_CLOSE
+2026-12-08T12:31:33.264Z MainThread INFO rtde_probe PASS Runtime.close elapsed_ms=2612.075
+2026-12-08T12:31:33.265Z MainThread INFO rtde_probe RECEIVER_LIFECYCLE opens=1 closes=1
+2026-12-08T12:31:33.265Z MainThread ERROR rtde_probe RESULT=FAIL; no automatic retry; no motion authorization
+Traceback (most recent call last):
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\probe.py", line 209, in main
+    run(args)
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\probe.py", line 117, in run
+    return run_extended(args, arm_state)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\extended.py", line 354, in run_extended
+    planned_task(runtime, arm_state, recorded, args, monitors, live_scene=False)
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\extended.py", line 285, in planned_task
+    control_phase(driver, arm_state, ip, rr, plan, cycle, args, monitors)
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\diagnostics\rtde_session_probe_v2\extended.py", line 186, in control_phase
+    evidence = cycle._validate_native(plan, rr, ctl)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\pick_place\fixed_pick_place_cycle.py", line 209, in _validate_native
+    self.arm.require_owned_stationary(ctl,rr)
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\ur3e\ur3e_driver.py", line 60, in require_owned_stationary
+    state(rr,True)
+  File "D:\KLTN\production\xiangqi_ur3e_V8_T02_runtime\xiangqi_ur3e\ur3e\ur3e_driver.py", line 15, in state
+    if not rr.isConnected(): raise RuntimeError('RTDE Receive disconnected')
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: RTDE Receive disconnected

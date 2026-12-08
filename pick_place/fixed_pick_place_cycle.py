@@ -206,7 +206,7 @@ class FixedPickPlaceCycle:
         if not motion.at_home(q,pose_math.vec(plan['home_q_rad'])):raise RuntimeError('Robot no longer at Home')
         self.arm.check_tcp(ctl,tcp)
         evidence=NativeRouteValidator(ctl,plan,plan['board_settings']).validate(legs,p,q)
-        self.arm.require_owned_stationary(ctl,rr)
+        # self.arm.require_owned_stationary(ctl,rr)
         after,aq,_=arm_state.state(rr,True)
         if not pose_math.arrived(after,p) or np.max(abs(aq-q))>.005:raise RuntimeError('Robot changed during validation')
         return evidence

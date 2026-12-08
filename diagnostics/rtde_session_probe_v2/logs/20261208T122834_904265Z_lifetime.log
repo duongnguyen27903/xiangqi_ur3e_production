@@ -1,0 +1,689 @@
+2026-12-08T12:28:35.219Z MainThread INFO rtde_probe HEAD=137221f9880ee66a369f0843935d60b4cdbcc804 branch=main ur-rtde=1.6.6 python=3.12.9 (tags/v3.12.9:fdb8142, Feb  4 2025, 15:27:58) [MSC v.1942 64 bit (AMD64)] local_config_changes=[]
+2026-12-08T12:28:35.231Z MainThread INFO rtde_probe mode=lifetime ip=192.168.1.10 hold_s=3.0 motion_commands=0 gripper_actuation_commands=0
+2026-12-08T12:28:35.232Z MainThread INFO rtde_probe BEGIN driver.connection_status
+2026-12-08T12:28:35.251Z MainThread INFO ur3e.receive_pool RTDE_RECEIVE_OPEN 192.168.1.10
+2026-12-08T12:28:35.325Z MainThread INFO rtde_probe initial_status={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011240061012949068, -0.3992117294144216, 0.6920473820961484, 0.01167621402445802, 2.2091820105489663, -2.1967698033792065], 'actual_q': [0.0032524943817406893, -1.5684913541520764, 0.003190342579976857, -1.5612011023661871, 0.006581235211342573, 0.008636236190795898]}}
+2026-12-08T12:28:35.327Z MainThread INFO rtde_probe PASS driver.connection_status elapsed_ms=95.111
+2026-12-08T12:28:35.337Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:28:35.338Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:35.338Z MainThread INFO rtde_probe BEGIN persistent_receive_idle_warmup
+2026-12-08T12:28:35.339Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:35 · robot mode 7 / safety 1')
+2026-12-08T12:28:35.345Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=7.054
+2026-12-08T12:28:35.410Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011064758032418981, -0.3992118740605032, 0.6920472132604998, 0.0116725231562234, 2.2092153885239223, -2.1968029492455647], 'actual_q': [0.0032560897525399923, -1.5684710033568372, 0.003202263508931935, -1.5612598362243553, 0.006545951124280691, 0.008627798408269882]}}
+2026-12-08T12:28:35.410Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=72.774
+2026-12-08T12:28:35.847Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:35.847Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:35 · robot mode 7 / safety 1')
+2026-12-08T12:28:35.847Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.698
+2026-12-08T12:28:36.355Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:36.355Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:36 · robot mode 7 / safety 1')
+2026-12-08T12:28:36.355Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.655
+2026-12-08T12:28:36.863Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:36.863Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:36 · robot mode 7 / safety 1')
+2026-12-08T12:28:36.863Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.726
+2026-12-08T12:28:37.368Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:37.368Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:37 · robot mode 7 / safety 1')
+2026-12-08T12:28:37.368Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.665
+2026-12-08T12:28:37.877Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:37.877Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:37 · robot mode 7 / safety 1')
+2026-12-08T12:28:37.877Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.470
+2026-12-08T12:28:38.383Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:38.383Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:38 · robot mode 7 / safety 1')
+2026-12-08T12:28:38.384Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.587
+2026-12-08T12:28:38.415Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:28:38.480Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.001090119555403435, -0.3992119746741552, 0.6920471642472821, 0.01174409602608356, 2.209197924764423, -2.1967856239265218], 'actual_q': [0.003252661321312189, -1.5684605283061792, 0.003217522297994435, -1.5612407627380271, 0.006534087471663952, 0.008632746525108814]}}
+2026-12-08T12:28:38.480Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=65.327
+2026-12-08T12:28:38.887Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:38.887Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:38 · robot mode 7 / safety 1')
+2026-12-08T12:28:38.887Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.714
+2026-12-08T12:28:39.397Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:39.397Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:39 · robot mode 7 / safety 1')
+2026-12-08T12:28:39.397Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.772
+2026-12-08T12:28:39.899Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:39.899Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:39 · robot mode 7 / safety 1')
+2026-12-08T12:28:39.899Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.620
+2026-12-08T12:28:40.406Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:40.407Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:40 · robot mode 7 / safety 1')
+2026-12-08T12:28:40.408Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.684
+2026-12-08T12:28:40.922Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:40.922Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:40 · robot mode 7 / safety 1')
+2026-12-08T12:28:40.922Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.656
+2026-12-08T12:28:41.426Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:41.427Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:41 · robot mode 7 / safety 1')
+2026-12-08T12:28:41.428Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.722
+2026-12-08T12:28:41.488Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:28:41.540Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011086426566417926, -0.3992118224883446, 0.6920472822360294, 0.011677697330783186, 2.209193595812567, -2.1967811643242436], 'actual_q': [0.003256082534790039, -1.56847248020161, 0.003217522297994435, -1.5612684528208156, 0.006565379444509745, 0.00864675547927618]}}
+2026-12-08T12:28:41.540Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=51.883
+2026-12-08T12:28:41.929Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:41.929Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:41 · robot mode 7 / safety 1')
+2026-12-08T12:28:41.929Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.756
+2026-12-08T12:28:42.438Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:42.438Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:42 · robot mode 7 / safety 1')
+2026-12-08T12:28:42.438Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.761
+2026-12-08T12:28:42.954Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:42.954Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:42 · robot mode 7 / safety 1')
+2026-12-08T12:28:42.954Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.567
+2026-12-08T12:28:43.460Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:43.461Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:43 · robot mode 7 / safety 1')
+2026-12-08T12:28:43.462Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.781
+2026-12-08T12:28:43.968Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:43.968Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:43 · robot mode 7 / safety 1')
+2026-12-08T12:28:43.968Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.613
+2026-12-08T12:28:44.472Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:44.473Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:44 · robot mode 7 / safety 1')
+2026-12-08T12:28:44.474Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=2.144
+2026-12-08T12:28:44.551Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:28:44.616Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.001099247093877099, -0.39921185154395367, 0.6920472789720655, 0.0116958844889476, 2.209200481142105, -2.1967885038084707], 'actual_q': [0.003240728285163641, -1.5684677593274792, 0.003220860158101857, -1.5612719564563413, 0.006565306801348925, 0.008643236011266708]}}
+2026-12-08T12:28:44.616Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=65.443
+2026-12-08T12:28:44.975Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:44.975Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:44 · robot mode 7 / safety 1')
+2026-12-08T12:28:44.975Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.631
+2026-12-08T12:28:45.477Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:45.478Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:45 · robot mode 7 / safety 1')
+2026-12-08T12:28:45.478Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.339
+2026-12-08T12:28:45.981Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:45.981Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:45 · robot mode 7 / safety 1')
+2026-12-08T12:28:45.981Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.636
+2026-12-08T12:28:46.489Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:46.489Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:46 · robot mode 7 / safety 1')
+2026-12-08T12:28:46.489Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.460
+2026-12-08T12:28:46.996Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:46.996Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:46 · robot mode 7 / safety 1')
+2026-12-08T12:28:46.996Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.777
+2026-12-08T12:28:47.498Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:47.498Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:47 · robot mode 7 / safety 1')
+2026-12-08T12:28:47.498Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.592
+2026-12-08T12:28:47.624Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:28:47.689Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.001099306994079464, -0.39921189706103155, 0.6920472434947622, 0.01173092119809949, 2.209178055899857, -2.196765639117731], 'actual_q': [0.0032596781384199858, -1.5684641164592286, 0.003217522297994435, -1.561233676304557, 0.006553017999976873, 0.008643245324492455]}}
+2026-12-08T12:28:47.690Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=66.466
+2026-12-08T12:28:48.001Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:48.002Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:48 · robot mode 7 / safety 1')
+2026-12-08T12:28:48.002Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.531
+2026-12-08T12:28:48.508Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:48.508Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:48 · robot mode 7 / safety 1')
+2026-12-08T12:28:48.508Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.698
+2026-12-08T12:28:49.013Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:49.013Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:49 · robot mode 7 / safety 1')
+2026-12-08T12:28:49.013Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.544
+2026-12-08T12:28:49.518Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:49.519Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:49 · robot mode 7 / safety 1')
+2026-12-08T12:28:49.519Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.556
+2026-12-08T12:28:50.024Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:50.025Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:50 · robot mode 7 / safety 1')
+2026-12-08T12:28:50.025Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.214
+2026-12-08T12:28:50.530Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:50.530Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:50 · robot mode 7 / safety 1')
+2026-12-08T12:28:50.530Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.549
+2026-12-08T12:28:50.701Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:28:50.768Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011052873478906247, -0.3992118710345194, 0.6920472391695348, 0.011676079593659426, 2.20919458084833, -2.1967821232800984], 'actual_q': [0.003268003463745117, -1.5684641308947285, 0.0032141844378870132, -1.5612526696971436, 0.006553173065185547, 0.008624322712421417]}}
+2026-12-08T12:28:50.769Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=67.559
+2026-12-08T12:28:51.030Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:51.031Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:51 · robot mode 7 / safety 1')
+2026-12-08T12:28:51.032Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.744
+2026-12-08T12:28:51.536Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:51.537Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:51 · robot mode 7 / safety 1')
+2026-12-08T12:28:51.538Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.773
+2026-12-08T12:28:52.053Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:52.054Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:52 · robot mode 7 / safety 1')
+2026-12-08T12:28:52.055Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.784
+2026-12-08T12:28:52.560Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:52.561Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:52 · robot mode 7 / safety 1')
+2026-12-08T12:28:52.561Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.288
+2026-12-08T12:28:53.068Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:53.069Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:53 · robot mode 7 / safety 1')
+2026-12-08T12:28:53.069Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.516
+2026-12-08T12:28:53.572Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:53.572Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:53 · robot mode 7 / safety 1')
+2026-12-08T12:28:53.572Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.429
+2026-12-08T12:28:53.774Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:28:53.814Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0010940575355760506, -0.399211960624527, 0.6920471660191517, 0.011715032451778518, 2.209204135733498, -2.1967918332932346], 'actual_q': [0.003259670687839389, -1.5684605283061792, 0.00321370760072881, -1.5612407487681885, 0.006534107029438019, 0.008617226965725422]}}
+2026-12-08T12:28:53.814Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=40.947
+2026-12-08T12:28:54.087Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:54.087Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:54 · robot mode 7 / safety 1')
+2026-12-08T12:28:54.087Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.584
+2026-12-08T12:28:54.590Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:54.591Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:54 · robot mode 7 / safety 1')
+2026-12-08T12:28:54.592Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.765
+2026-12-08T12:28:55.094Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:55.095Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:55 · robot mode 7 / safety 1')
+2026-12-08T12:28:55.096Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.864
+2026-12-08T12:28:55.602Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:55.603Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:55 · robot mode 7 / safety 1')
+2026-12-08T12:28:55.604Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=2.084
+2026-12-08T12:28:56.120Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:56.120Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:56 · robot mode 7 / safety 1')
+2026-12-08T12:28:56.121Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.009
+2026-12-08T12:28:56.626Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:56.626Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:56 · robot mode 7 / safety 1')
+2026-12-08T12:28:56.627Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.944
+2026-12-08T12:28:56.830Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:28:56.894Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.001100041129760108, -0.39921192873418104, 0.6920471983257088, 0.011746949008169867, 2.209169905011508, -2.196756982674289], 'actual_q': [0.0032715201377868652, -1.5684641164592286, 0.00322133699526006, -1.561233765711524, 0.006542277056723833, 0.008655237965285778]}}
+2026-12-08T12:28:56.894Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=65.024
+2026-12-08T12:28:57.128Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:57.129Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:57 · robot mode 7 / safety 1')
+2026-12-08T12:28:57.130Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.825
+2026-12-08T12:28:57.632Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:57.632Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:57 · robot mode 7 / safety 1')
+2026-12-08T12:28:57.632Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.556
+2026-12-08T12:28:58.135Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:58.136Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:58 · robot mode 7 / safety 1')
+2026-12-08T12:28:58.136Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.352
+2026-12-08T12:28:58.642Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:58.642Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:58 · robot mode 7 / safety 1')
+2026-12-08T12:28:58.642Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.726
+2026-12-08T12:28:59.150Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:59.150Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:59 · robot mode 7 / safety 1')
+2026-12-08T12:28:59.150Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.614
+2026-12-08T12:28:59.656Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:28:59.666Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:28:59 · robot mode 7 / safety 1')
+2026-12-08T12:28:59.666Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=10.536
+2026-12-08T12:28:59.909Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:28:59.958Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0010843304705414592, -0.399211975604619, 0.6920472299573082, 0.011806954699427023, 2.209138397784733, -2.1967259569498307], 'actual_q': [0.003268003463745117, -1.5684448676514258, 0.0032332579242151382, -1.5612065710923453, 0.0065495967864990234, 0.008655262179672718]}}
+2026-12-08T12:28:59.959Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=50.440
+2026-12-08T12:29:00.176Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:00.176Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:00 · robot mode 7 / safety 1')
+2026-12-08T12:29:00.177Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.564
+2026-12-08T12:29:00.682Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:00.682Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:00 · robot mode 7 / safety 1')
+2026-12-08T12:29:00.682Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.389
+2026-12-08T12:29:01.188Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:01.188Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:01 · robot mode 7 / safety 1')
+2026-12-08T12:29:01.188Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.701
+2026-12-08T12:29:01.695Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:01.695Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:01 · robot mode 7 / safety 1')
+2026-12-08T12:29:01.695Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.665
+2026-12-08T12:29:02.209Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:02.210Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:02 · robot mode 7 / safety 1')
+2026-12-08T12:29:02.210Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.595
+2026-12-08T12:29:02.726Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:02.727Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:02 · robot mode 7 / safety 1')
+2026-12-08T12:29:02.727Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.564
+2026-12-08T12:29:02.961Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:03.059Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011041331190099273, -0.3992119083952719, 0.692047217220454, 0.011674693300905533, 2.2091827248806046, -2.1967702042574344], 'actual_q': [0.003287648316472769, -1.5684571545901527, 0.003217522297994435, -1.5612254061600943, 0.006545985583215952, 0.008598108775913715]}}
+2026-12-08T12:29:03.060Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=98.515
+2026-12-08T12:29:03.242Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:03.243Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:03 · robot mode 7 / safety 1')
+2026-12-08T12:29:03.243Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.240
+2026-12-08T12:29:03.746Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:03.746Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:03 · robot mode 7 / safety 1')
+2026-12-08T12:29:03.746Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.555
+2026-12-08T12:29:04.250Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:04.251Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:04 · robot mode 7 / safety 1')
+2026-12-08T12:29:04.252Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.643
+2026-12-08T12:29:04.754Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:04.754Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:04 · robot mode 7 / safety 1')
+2026-12-08T12:29:04.754Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.480
+2026-12-08T12:29:05.257Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:05.258Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:05 · robot mode 7 / safety 1')
+2026-12-08T12:29:05.259Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.746
+2026-12-08T12:29:05.773Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:05.774Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:05 · robot mode 7 / safety 1')
+2026-12-08T12:29:05.774Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.141
+2026-12-08T12:29:06.072Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:06.125Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011128768743905717, -0.3992117443094769, 0.6920473928053769, 0.011650507722184454, 2.209183093748931, -2.1967712748314523], 'actual_q': [0.003256082534790039, -1.5684641164592286, 0.00319844881166631, -1.5612338374233623, 0.0065879300236701965, 0.008620738983154297]}}
+2026-12-08T12:29:06.125Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=52.871
+2026-12-08T12:29:06.275Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:06.275Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:06 · robot mode 7 / safety 1')
+2026-12-08T12:29:06.275Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.573
+2026-12-08T12:29:06.790Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:06.790Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:06 · robot mode 7 / safety 1')
+2026-12-08T12:29:06.790Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.645
+2026-12-08T12:29:07.292Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:07.292Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:07 · robot mode 7 / safety 1')
+2026-12-08T12:29:07.292Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.533
+2026-12-08T12:29:07.796Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:07.796Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:07 · robot mode 7 / safety 1')
+2026-12-08T12:29:07.796Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.766
+2026-12-08T12:29:08.301Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:08.302Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:08 · robot mode 7 / safety 1')
+2026-12-08T12:29:08.302Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.193
+2026-12-08T12:29:08.806Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:08.806Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:08 · robot mode 7 / safety 1')
+2026-12-08T12:29:08.806Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.509
+2026-12-08T12:29:09.136Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:09.176Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.001123769502971408, -0.3992118316164043, 0.6920472282556142, 0.011662976493762266, 2.2092008969784986, -2.1967879194402955], 'actual_q': [0.003275148803368211, -1.568494800976925, 0.003202263508931935, -1.5612220161459227, 0.006546107120811939, 0.00862431526184082]}}
+2026-12-08T12:29:09.176Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=40.265
+2026-12-08T12:29:09.306Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:09.306Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:09 · robot mode 7 / safety 1')
+2026-12-08T12:29:09.306Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.419
+2026-12-08T12:29:09.808Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:09.808Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:09 · robot mode 7 / safety 1')
+2026-12-08T12:29:09.808Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.682
+2026-12-08T12:29:10.323Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:10.323Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:10 · robot mode 7 / safety 1')
+2026-12-08T12:29:10.323Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.612
+2026-12-08T12:29:10.833Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:10.833Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:10 · robot mode 7 / safety 1')
+2026-12-08T12:29:10.834Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.846
+2026-12-08T12:29:11.349Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:11.350Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:11 · robot mode 7 / safety 1')
+2026-12-08T12:29:11.351Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.701
+2026-12-08T12:29:11.853Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:11.854Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:11 · robot mode 7 / safety 1')
+2026-12-08T12:29:11.855Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.852
+2026-12-08T12:29:12.184Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:12.249Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0010797609378882856, -0.39921198951485437, 0.6920472018063426, 0.011802162592540657, 2.209171349229576, -2.1967592911662845], 'actual_q': [0.003240740392357111, -1.5684569161715736, 0.003240410481588185, -1.5612407487681885, 0.006545961368829012, 0.008658885955810547]}}
+2026-12-08T12:29:12.250Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=65.995
+2026-12-08T12:29:12.356Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:12.356Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:12 · robot mode 7 / safety 1')
+2026-12-08T12:29:12.357Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.990
+2026-12-08T12:29:12.862Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:12.862Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:12 · robot mode 7 / safety 1')
+2026-12-08T12:29:12.862Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.726
+2026-12-08T12:29:13.378Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:13.379Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:13 · robot mode 7 / safety 1')
+2026-12-08T12:29:13.380Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.708
+2026-12-08T12:29:13.895Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:13.896Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:13 · robot mode 7 / safety 1')
+2026-12-08T12:29:13.896Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.116
+2026-12-08T12:29:14.402Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:14.402Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:14 · robot mode 7 / safety 1')
+2026-12-08T12:29:14.402Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.514
+2026-12-08T12:29:14.905Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:14.905Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:14 · robot mode 7 / safety 1')
+2026-12-08T12:29:14.905Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.099
+2026-12-08T12:29:15.264Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:15.338Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011244904358304608, -0.39921181242782927, 0.6920472244674994, 0.011624254836420843, 2.2092134709446207, -2.1968004142698834], 'actual_q': [0.0032804012298583984, -1.5684796017925073, 0.003186527882711232, -1.5612479255399485, 0.006545917131006718, 0.008620738983154297]}}
+2026-12-08T12:29:15.339Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=74.121
+2026-12-08T12:29:15.419Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:15.419Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:15 · robot mode 7 / safety 1')
+2026-12-08T12:29:15.419Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.465
+2026-12-08T12:29:15.934Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:15.934Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:15 · robot mode 7 / safety 1')
+2026-12-08T12:29:15.934Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.572
+2026-12-08T12:29:16.437Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:16.437Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:16 · robot mode 7 / safety 1')
+2026-12-08T12:29:16.437Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.486
+2026-12-08T12:29:16.939Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:16.939Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:16 · robot mode 7 / safety 1')
+2026-12-08T12:29:16.939Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.604
+2026-12-08T12:29:17.451Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:17.457Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:17 · robot mode 7 / safety 1')
+2026-12-08T12:29:17.457Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=6.635
+2026-12-08T12:29:17.968Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:17.968Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:17 · robot mode 7 / safety 1')
+2026-12-08T12:29:17.969Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.894
+2026-12-08T12:29:18.345Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:18.395Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0010833548225694962, -0.39921195721535885, 0.6920472148309879, 0.011708335960896788, 2.2092170445462034, -2.196805797934675], 'actual_q': [0.003233760828152299, -1.5684605592726548, 0.0032332579242151382, -1.561256219898798, 0.006549589801579714, 0.008596574887633324]}}
+2026-12-08T12:29:18.395Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=49.845
+2026-12-08T12:29:18.470Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:18.470Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:18 · robot mode 7 / safety 1')
+2026-12-08T12:29:18.470Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.543
+2026-12-08T12:29:18.973Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:18.973Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:18 · robot mode 7 / safety 1')
+2026-12-08T12:29:18.973Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.776
+2026-12-08T12:29:19.477Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:19.477Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:19 · robot mode 7 / safety 1')
+2026-12-08T12:29:19.477Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.715
+2026-12-08T12:29:19.979Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:19.979Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:19 · robot mode 7 / safety 1')
+2026-12-08T12:29:19.979Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.659
+2026-12-08T12:29:20.489Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:20.489Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:20 · robot mode 7 / safety 1')
+2026-12-08T12:29:20.490Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.299
+2026-12-08T12:29:20.992Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:20.992Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:20 · robot mode 7 / safety 1')
+2026-12-08T12:29:20.992Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.614
+2026-12-08T12:29:21.401Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:21.466Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011213684404033101, -0.3992118131364019, 0.6920472417413047, 0.011654891027633606, 2.2092046113221606, -2.1967916342846876], 'actual_q': [0.003271591616794467, -1.5684796446333458, 0.003186527882711232, -1.5612407487681885, 0.0065495967864990234, 0.008636236190795898]}}
+2026-12-08T12:29:21.466Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=65.656
+2026-12-08T12:29:21.495Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:21.495Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:21 · robot mode 7 / safety 1')
+2026-12-08T12:29:21.495Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.746
+2026-12-08T12:29:21.999Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:21.999Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:21 · robot mode 7 / safety 1')
+2026-12-08T12:29:21.999Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.605
+2026-12-08T12:29:22.503Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:22.503Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:22 · robot mode 7 / safety 1')
+2026-12-08T12:29:22.503Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.653
+2026-12-08T12:29:23.010Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:23.010Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:23 · robot mode 7 / safety 1')
+2026-12-08T12:29:23.010Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.680
+2026-12-08T12:29:23.524Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:23.524Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:23 · robot mode 7 / safety 1')
+2026-12-08T12:29:23.524Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.528
+2026-12-08T12:29:24.027Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:24.028Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:24 · robot mode 7 / safety 1')
+2026-12-08T12:29:24.028Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.674
+2026-12-08T12:29:24.481Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:24.529Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:24.529Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:24 · robot mode 7 / safety 1')
+2026-12-08T12:29:24.529Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.383
+2026-12-08T12:29:24.532Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011023972817925808, -0.39921189786410616, 0.6920472291555416, 0.011760176877200847, 2.2091720018692858, -2.1967592059182026], 'actual_q': [0.003256082534790039, -1.5684760373881836, 0.003220860158101857, -1.561233577584364, 0.0065495967864990234, 0.008671188727021217]}}
+2026-12-08T12:29:24.532Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=51.952
+2026-12-08T12:29:25.035Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:25.036Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:25 · robot mode 7 / safety 1')
+2026-12-08T12:29:25.036Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.084
+2026-12-08T12:29:25.539Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:25.539Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:25 · robot mode 7 / safety 1')
+2026-12-08T12:29:25.539Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.426
+2026-12-08T12:29:26.043Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:26.043Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:26 · robot mode 7 / safety 1')
+2026-12-08T12:29:26.043Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.434
+2026-12-08T12:29:26.543Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:26.543Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:26 · robot mode 7 / safety 1')
+2026-12-08T12:29:26.543Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.611
+2026-12-08T12:29:27.047Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:27.047Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:27 · robot mode 7 / safety 1')
+2026-12-08T12:29:27.047Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.362
+2026-12-08T12:29:27.533Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:27.549Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:27.549Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:27 · robot mode 7 / safety 1')
+2026-12-08T12:29:27.549Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.422
+2026-12-08T12:29:27.583Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0010912805341509815, -0.3992119118955089, 0.6920472654170629, 0.011726406269553164, 2.209159219567696, -2.196746992762129], 'actual_q': [0.0032716034911572933, -1.5684447088609268, 0.003236118947164357, -1.5612443129396816, 0.006561756134033203, 0.008632635697722435]}}
+2026-12-08T12:29:27.583Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=50.410
+2026-12-08T12:29:28.064Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:28.064Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:28 · robot mode 7 / safety 1')
+2026-12-08T12:29:28.064Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.547
+2026-12-08T12:29:28.566Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:28.566Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:28 · robot mode 7 / safety 1')
+2026-12-08T12:29:28.566Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.681
+2026-12-08T12:29:29.066Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:29.067Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:29 · robot mode 7 / safety 1')
+2026-12-08T12:29:29.067Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.464
+2026-12-08T12:29:29.574Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:29.575Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:29 · robot mode 7 / safety 1')
+2026-12-08T12:29:29.576Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.808
+2026-12-08T12:29:30.078Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:30.078Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:30 · robot mode 7 / safety 1')
+2026-12-08T12:29:30.078Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.784
+2026-12-08T12:29:30.580Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:30.580Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:30 · robot mode 7 / safety 1')
+2026-12-08T12:29:30.580Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.406
+2026-12-08T12:29:30.597Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:30.664Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0010949348376720824, -0.3992119952776336, 0.6920471351720864, 0.01173547710612375, 2.2091865209452792, -2.196773853951126], 'actual_q': [0.0032715201377868652, -1.5684760373881836, 0.0032528082477014664, -1.561244329703488, 0.006530751008540392, 0.008624322712421417]}}
+2026-12-08T12:29:30.665Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=68.194
+2026-12-08T12:29:31.081Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:31.088Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:31 · robot mode 7 / safety 1')
+2026-12-08T12:29:31.089Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=8.218
+2026-12-08T12:29:31.603Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:31.603Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:31 · robot mode 7 / safety 1')
+2026-12-08T12:29:31.603Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.488
+2026-12-08T12:29:32.106Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:32.107Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:32 · robot mode 7 / safety 1')
+2026-12-08T12:29:32.107Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.275
+2026-12-08T12:29:32.623Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:32.624Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:32 · robot mode 7 / safety 1')
+2026-12-08T12:29:32.625Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.793
+2026-12-08T12:29:33.139Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:33.139Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:33 · robot mode 7 / safety 1')
+2026-12-08T12:29:33.139Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.387
+2026-12-08T12:29:33.640Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:33.641Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:33 · robot mode 7 / safety 1')
+2026-12-08T12:29:33.641Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.826
+2026-12-08T12:29:33.671Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:33.738Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011273913577271475, -0.3992117612026278, 0.692047277841659, 0.011614847561748865, 2.2092296208706115, -2.1968171203153917], 'actual_q': [0.003252518130466342, -1.5685037167607625, 0.003201786671773732, -1.561263477695622, 0.006561756134033203, 0.00862431526184082]}}
+2026-12-08T12:29:33.738Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=66.501
+2026-12-08T12:29:34.154Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:34.154Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:34 · robot mode 7 / safety 1')
+2026-12-08T12:29:34.154Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.764
+2026-12-08T12:29:34.670Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:34.670Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:34 · robot mode 7 / safety 1')
+2026-12-08T12:29:34.670Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.441
+2026-12-08T12:29:35.183Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:35.186Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:35 · robot mode 7 / safety 1')
+2026-12-08T12:29:35.187Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=3.677
+2026-12-08T12:29:35.348Z MainThread INFO rtde_probe PASS persistent_receive_idle_warmup elapsed_ms=60010.418
+2026-12-08T12:29:35.348Z MainThread INFO rtde_probe BEGIN control_round_1_of_3
+2026-12-08T12:29:35.348Z MainThread INFO rtde_probe BEGIN device_snapshot
+2026-12-08T12:29:35.349Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:35.375Z MainThread INFO rtde_probe timestamp=3994.508 pose=[0.0010980563523149847, -0.3992119113985851, 0.6920472327048839, 0.01171795119841514, 2.2091682906737526, -2.1967557105772326] q=[0.003275203751400113, -1.5684570761262258, 0.0032332579242151382, -1.5612453969991584, 0.00655318284407258, 0.008636250160634518] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:29:35.375Z MainThread INFO rtde_probe PASS device_snapshot elapsed_ms=26.204
+2026-12-08T12:29:35.375Z MainThread INFO rtde_probe BEGIN before_control
+2026-12-08T12:29:35.375Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:35.400Z MainThread INFO rtde_probe timestamp=3994.5339999999997 pose=[0.0011090958637404475, -0.3992118681702167, 0.6920472129941029, 0.011658483255852751, 2.209206351627844, -2.19679365734765] q=[0.0032716034911572933, -1.5684641164592286, 0.003201786671773732, -1.561259869751968, 0.006545961368829012, 0.00862431526184082] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:29:35.400Z MainThread INFO rtde_probe PASS before_control elapsed_ms=25.630
+2026-12-08T12:29:35.400Z MainThread INFO rtde_probe BEGIN driver.control / lifecycle
+2026-12-08T12:29:35.400Z MainThread INFO rtde_probe CONTROL_ENTER_REQUEST
+2026-12-08T12:29:35.559Z MainThread INFO ur3e.ur3e_driver RTDE_CONTROL_OPEN 192.168.1.10
+2026-12-08T12:29:35.559Z MainThread INFO rtde_probe CONTROL_ENTER_RETURN receive_connected=True control_connected=True script_running=True
+2026-12-08T12:29:35.559Z MainThread INFO rtde_probe BEGIN immediately_after_control_enter
+2026-12-08T12:29:35.559Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:35.559Z MainThread INFO rtde_probe PASS immediately_after_control_enter elapsed_ms=0.306
+2026-12-08T12:29:35.559Z MainThread INFO rtde_probe BEGIN require_owned_stationary
+2026-12-08T12:29:35.616Z MainThread INFO rtde_probe PASS require_owned_stationary elapsed_ms=56.103
+2026-12-08T12:29:35.616Z MainThread INFO rtde_probe BEGIN check_tcp
+2026-12-08T12:29:35.622Z MainThread INFO rtde_probe PASS check_tcp elapsed_ms=6.449
+2026-12-08T12:29:35.622Z MainThread INFO rtde_probe BEGIN after_native_or_guard
+2026-12-08T12:29:35.623Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:35.649Z MainThread INFO rtde_probe timestamp=3994.7819999999997 pose=[0.0011079290521199498, -0.3992119108577864, 0.692047175440989, 0.011684141907684988, 2.209187039373434, -2.1967739021300976] q=[0.0032877065241336823, -1.5684641164592286, 0.003217522297994435, -1.5612516284785052, 0.006537675857543945, 0.008631563745439053] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:29:35.649Z MainThread INFO rtde_probe PASS after_native_or_guard elapsed_ms=26.242
+2026-12-08T12:29:35.649Z MainThread INFO rtde_probe BEGIN control_active_hold
+2026-12-08T12:29:35.699Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:35.699Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:35 · robot mode 7 / safety 1')
+2026-12-08T12:29:35.699Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.453
+2026-12-08T12:29:36.200Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:36.201Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:36 · robot mode 7 / safety 1')
+2026-12-08T12:29:36.201Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.219
+2026-12-08T12:29:36.714Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:36.714Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:36 · robot mode 7 / safety 1')
+2026-12-08T12:29:36.714Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.499
+2026-12-08T12:29:36.744Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:36.811Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': False, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': True, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 3, 'runtime_state': 2, 'actual_tcp': [0.001095215348805597, -0.39921187128004865, 0.6920473017255409, 0.011683224870682728, 2.2091904203850166, -2.1967789310247032], 'actual_q': [0.003256082534790039, -1.5684483943371852, 0.003205601369039357, -1.5612216510674735, 0.006565428338944912, 0.008592993952333927]}, 'note': 'Cần Remote Control và không có chương trình khác đang chạy.'}
+2026-12-08T12:29:36.812Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=67.269
+2026-12-08T12:29:37.228Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:37.228Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:37 · robot mode 7 / safety 1')
+2026-12-08T12:29:37.228Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.609
+2026-12-08T12:29:37.729Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:37.730Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:37 · robot mode 7 / safety 1')
+2026-12-08T12:29:37.731Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.670
+2026-12-08T12:29:38.243Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:38.244Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:38 · robot mode 7 / safety 1')
+2026-12-08T12:29:38.245Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.737
+2026-12-08T12:29:38.748Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:38.749Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:38 · robot mode 7 / safety 1')
+2026-12-08T12:29:38.749Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.481
+2026-12-08T12:29:38.771Z MainThread INFO rtde_probe PASS control_active_hold elapsed_ms=3121.666
+2026-12-08T12:29:38.771Z MainThread INFO rtde_probe CONTROL_EXIT_REQUEST
+2026-12-08T12:29:38.772Z MainThread INFO ur3e.ur3e_driver RTDE_STOP_SCRIPT
+2026-12-08T12:29:38.794Z MainThread INFO ur3e.ur3e_driver RTDE_CONTROL_CLOSE
+2026-12-08T12:29:39.250Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:39.250Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:39 · robot mode 7 / safety 1')
+2026-12-08T12:29:39.251Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.561
+2026-12-08T12:29:39.312Z MainThread INFO rtde_probe CONTROL_EXIT_RETURN receive_connected=True
+2026-12-08T12:29:39.312Z MainThread INFO rtde_probe PASS driver.control / lifecycle elapsed_ms=3911.020
+2026-12-08T12:29:39.312Z MainThread INFO rtde_probe BEGIN after_control_close
+2026-12-08T12:29:39.312Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:39.337Z MainThread INFO rtde_probe timestamp=3998.47 pose=[0.0011100666525245336, -0.3992118498765778, 0.6920472511980263, 0.01169200401357089, 2.2092145884928045, -2.1968024620649795] q=[0.003240740392357111, -1.5684914153865357, 0.003205601369039357, -1.5612334937653323, 0.00655315862968564, 0.008627903647720814] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:29:39.337Z MainThread INFO rtde_probe PASS after_control_close elapsed_ms=25.777
+2026-12-08T12:29:39.842Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:39.843Z MainThread INFO rtde_probe PASS control_round_1_of_3 elapsed_ms=4494.209
+2026-12-08T12:29:39.844Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:39.844Z MainThread INFO rtde_probe BEGIN between_tasks_idle
+2026-12-08T12:29:39.857Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:39 · robot mode 7 / safety 1')
+2026-12-08T12:29:39.857Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=13.494
+2026-12-08T12:29:39.908Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0010866405521543227, -0.3992119931308955, 0.6920471825468215, 0.011753120722078934, 2.209186578965874, -2.1967746462300335], 'actual_q': [0.003256082534790039, -1.5684606712641944, 0.0032294432269495132, -1.5612133399448176, 0.006537675857543945, 0.008608805947005749]}}
+2026-12-08T12:29:39.908Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=65.895
+2026-12-08T12:29:40.359Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:40.360Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:40 · robot mode 7 / safety 1')
+2026-12-08T12:29:40.361Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.683
+2026-12-08T12:29:40.865Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:40.865Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:40 · robot mode 7 / safety 1')
+2026-12-08T12:29:40.866Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.611
+2026-12-08T12:29:41.371Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:41.371Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:41 · robot mode 7 / safety 1')
+2026-12-08T12:29:41.372Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.848
+2026-12-08T12:29:41.877Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:41.877Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:41 · robot mode 7 / safety 1')
+2026-12-08T12:29:41.877Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.622
+2026-12-08T12:29:42.379Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:42.379Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:42 · robot mode 7 / safety 1')
+2026-12-08T12:29:42.380Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.937
+2026-12-08T12:29:42.857Z MainThread INFO rtde_probe PASS between_tasks_idle elapsed_ms=3012.508
+2026-12-08T12:29:42.857Z MainThread INFO rtde_probe BEGIN control_round_2_of_3
+2026-12-08T12:29:42.857Z MainThread INFO rtde_probe BEGIN device_snapshot
+2026-12-08T12:29:42.857Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:42.884Z MainThread INFO rtde_probe timestamp=4002.018 pose=[0.0011034182144590379, -0.3992118606716392, 0.692047277406222, 0.01168717179738318, 2.2091808043870853, -2.196768567662657] q=[0.0032524990383535624, -1.568494800976925, 0.0032141844378870132, -1.5612648290446778, 0.006565416231751442, 0.008620726875960827] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:29:42.884Z MainThread INFO rtde_probe PASS device_snapshot elapsed_ms=26.086
+2026-12-08T12:29:42.884Z MainThread INFO rtde_probe BEGIN before_control
+2026-12-08T12:29:42.884Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:42.885Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:42.885Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:42 · robot mode 7 / safety 1')
+2026-12-08T12:29:42.885Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.330
+2026-12-08T12:29:42.910Z MainThread INFO rtde_probe timestamp=4002.044 pose=[0.0011048199762445057, -0.3992118825344513, 0.6920472346584503, 0.01167048938731502, 2.209197044076529, -2.1967847356316947] q=[0.0032679892610758543, -1.5684760373881836, 0.003217522297994435, -1.5612793017974873, 0.006530451588332653, 0.008643412962555885] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:29:42.910Z MainThread INFO rtde_probe PASS before_control elapsed_ms=25.958
+2026-12-08T12:29:42.910Z MainThread INFO rtde_probe BEGIN driver.control / lifecycle
+2026-12-08T12:29:42.910Z MainThread INFO rtde_probe CONTROL_ENTER_REQUEST
+2026-12-08T12:29:42.916Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:43.025Z MainThread INFO ur3e.ur3e_driver RTDE_CONTROL_OPEN 192.168.1.10
+2026-12-08T12:29:43.025Z MainThread INFO rtde_probe CONTROL_ENTER_RETURN receive_connected=True control_connected=True script_running=True
+2026-12-08T12:29:43.025Z MainThread INFO rtde_probe BEGIN immediately_after_control_enter
+2026-12-08T12:29:43.025Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:43.025Z MainThread INFO rtde_probe PASS immediately_after_control_enter elapsed_ms=0.322
+2026-12-08T12:29:43.026Z MainThread INFO rtde_probe BEGIN require_owned_stationary
+2026-12-08T12:29:43.060Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': False, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': True, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0010862631617114306, -0.39921195589836245, 0.6920472108780372, 0.011742967422762419, 2.209182973228138, -2.1967708795809124], 'actual_q': [0.003256082534790039, -1.568445008048304, 0.003217522297994435, -1.5612407487681885, 0.006545948795974255, 0.008631563745439053]}, 'note': 'Cần Remote Control và không có chương trình khác đang chạy.'}
+2026-12-08T12:29:43.060Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=144.132
+2026-12-08T12:29:43.082Z MainThread INFO rtde_probe PASS require_owned_stationary elapsed_ms=56.072
+2026-12-08T12:29:43.082Z MainThread INFO rtde_probe BEGIN check_tcp
+2026-12-08T12:29:43.103Z MainThread INFO rtde_probe PASS check_tcp elapsed_ms=21.762
+2026-12-08T12:29:43.103Z MainThread INFO rtde_probe BEGIN after_native_or_guard
+2026-12-08T12:29:43.103Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:43.130Z MainThread INFO rtde_probe timestamp=4002.2639999999997 pose=[0.0010965865013365225, -0.39921195826564815, 0.692047136066321, 0.011678489464694535, 2.2092470978410756, -2.1968351714477783] q=[0.0032405806705355644, -1.5684760236511757, 0.003205601369039357, -1.561256270190217, 0.006526782177388668, 0.008596574887633324] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:29:43.130Z MainThread INFO rtde_probe PASS after_native_or_guard elapsed_ms=26.023
+2026-12-08T12:29:43.130Z MainThread INFO rtde_probe BEGIN control_active_hold
+2026-12-08T12:29:43.400Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:43.400Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:43 · robot mode 7 / safety 1')
+2026-12-08T12:29:43.400Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.467
+2026-12-08T12:29:43.914Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:43.914Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:43 · robot mode 7 / safety 1')
+2026-12-08T12:29:43.915Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.113
+2026-12-08T12:29:44.417Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:44.417Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:44 · robot mode 7 / safety 1')
+2026-12-08T12:29:44.417Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.723
+2026-12-08T12:29:44.920Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:44.920Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:44 · robot mode 7 / safety 1')
+2026-12-08T12:29:44.920Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.435
+2026-12-08T12:29:45.435Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:45.435Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:45 · robot mode 7 / safety 1')
+2026-12-08T12:29:45.435Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.424
+2026-12-08T12:29:45.945Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:45.946Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:45 · robot mode 7 / safety 1')
+2026-12-08T12:29:45.947Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.810
+2026-12-08T12:29:46.071Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:46.152Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': False, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': True, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 3, 'runtime_state': 2, 'actual_tcp': [0.0011027173786865485, -0.3992118966746252, 0.6920472069953539, 0.011679875239999487, 2.209211891199111, -2.1967995971313776], 'actual_q': [0.003256082534790039, -1.5684724301430215, 0.003217522297994435, -1.5612598464689036, 0.006546009797602892, 0.008620726875960827]}, 'note': 'Cần Remote Control và không có chương trình khác đang chạy.'}
+2026-12-08T12:29:46.152Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=81.072
+2026-12-08T12:29:46.253Z MainThread INFO rtde_probe PASS control_active_hold elapsed_ms=3123.517
+2026-12-08T12:29:46.253Z MainThread INFO rtde_probe CONTROL_EXIT_REQUEST
+2026-12-08T12:29:46.253Z MainThread INFO ur3e.ur3e_driver RTDE_STOP_SCRIPT
+2026-12-08T12:29:46.289Z MainThread INFO ur3e.ur3e_driver RTDE_CONTROL_CLOSE
+2026-12-08T12:29:46.461Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:46.462Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:46 · robot mode 7 / safety 1')
+2026-12-08T12:29:46.463Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.800
+2026-12-08T12:29:46.805Z MainThread INFO rtde_probe CONTROL_EXIT_RETURN receive_connected=True
+2026-12-08T12:29:46.806Z MainThread INFO rtde_probe PASS driver.control / lifecycle elapsed_ms=3895.678
+2026-12-08T12:29:46.806Z MainThread INFO rtde_probe BEGIN after_control_close
+2026-12-08T12:29:46.807Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:46.833Z MainThread INFO rtde_probe timestamp=4005.966 pose=[0.0011133531343310984, -0.39921180973872517, 0.6920473045351703, 0.011683532716588564, 2.2091793387592245, -2.1967668507296225] q=[0.003264323342591524, -1.568479625541233, 0.003220860158101857, -1.5612407487681885, 0.006568783428519964, 0.008639824576675892] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:29:46.834Z MainThread INFO rtde_probe PASS after_control_close elapsed_ms=27.889
+2026-12-08T12:29:47.342Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:47.343Z MainThread INFO rtde_probe PASS control_round_2_of_3 elapsed_ms=4485.331
+2026-12-08T12:29:47.343Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:47 · robot mode 7 / safety 1')
+2026-12-08T12:29:47.344Z MainThread INFO rtde_probe BEGIN between_tasks_idle
+2026-12-08T12:29:47.344Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=2.205
+2026-12-08T12:29:47.860Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:47.860Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:47 · robot mode 7 / safety 1')
+2026-12-08T12:29:47.860Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.738
+2026-12-08T12:29:48.364Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:48.365Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:48 · robot mode 7 / safety 1')
+2026-12-08T12:29:48.366Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.648
+2026-12-08T12:29:48.869Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:48.870Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:48 · robot mode 7 / safety 1')
+2026-12-08T12:29:48.870Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.583
+2026-12-08T12:29:49.153Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:49.234Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011021580010358658, -0.3992119003232407, 0.6920472097644965, 0.011695541297864279, 2.209204717450756, -2.1967923597541454], 'actual_q': [0.0032560680992901325, -1.5684724920759727, 0.003217522297994435, -1.5612526696971436, 0.006546095013618469, 0.008627903647720814]}}
+2026-12-08T12:29:49.234Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=81.602
+2026-12-08T12:29:49.373Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:49.374Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:49 · robot mode 7 / safety 1')
+2026-12-08T12:29:49.375Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=2.008
+2026-12-08T12:29:49.876Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:49.876Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:49 · robot mode 7 / safety 1')
+2026-12-08T12:29:49.877Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.866
+2026-12-08T12:29:50.346Z MainThread INFO rtde_probe PASS between_tasks_idle elapsed_ms=3001.524
+2026-12-08T12:29:50.346Z MainThread INFO rtde_probe BEGIN control_round_3_of_3
+2026-12-08T12:29:50.347Z MainThread INFO rtde_probe BEGIN device_snapshot
+2026-12-08T12:29:50.348Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:50.373Z MainThread INFO rtde_probe timestamp=4009.506 pose=[0.0011029871147732032, -0.39921188247763506, 0.6920472403020831, 0.011689403958068388, 2.209219202580426, -2.196807433520053] q=[0.00324062118306756, -1.5684796136668702, 0.003202263508931935, -1.5612252394533535, 0.006549603771418333, 0.008605217561125755] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:29:50.374Z MainThread INFO rtde_probe PASS device_snapshot elapsed_ms=27.413
+2026-12-08T12:29:50.374Z MainThread INFO rtde_probe BEGIN before_control
+2026-12-08T12:29:50.374Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:50.377Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:50.378Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:50 · robot mode 7 / safety 1')
+2026-12-08T12:29:50.378Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.387
+2026-12-08T12:29:50.401Z MainThread INFO rtde_probe timestamp=4009.5339999999997 pose=[0.0010928457068835906, -0.399211847618832, 0.6920473574020467, 0.011729423608638323, 2.2091539780297067, -2.196742303762202] q=[0.003256082534790039, -1.568444781271257, 0.003220860158101857, -1.5612216659686347, 0.006580888293683529, 0.008631563745439053] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:29:50.402Z MainThread INFO rtde_probe PASS before_control elapsed_ms=27.168
+2026-12-08T12:29:50.402Z MainThread INFO rtde_probe BEGIN driver.control / lifecycle
+2026-12-08T12:29:50.403Z MainThread INFO rtde_probe CONTROL_ENTER_REQUEST
+2026-12-08T12:29:50.533Z MainThread INFO ur3e.ur3e_driver RTDE_CONTROL_OPEN 192.168.1.10
+2026-12-08T12:29:50.533Z MainThread INFO rtde_probe CONTROL_ENTER_RETURN receive_connected=True control_connected=True script_running=True
+2026-12-08T12:29:50.534Z MainThread INFO rtde_probe BEGIN immediately_after_control_enter
+2026-12-08T12:29:50.534Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:50.534Z MainThread INFO rtde_probe PASS immediately_after_control_enter elapsed_ms=0.678
+2026-12-08T12:29:50.535Z MainThread INFO rtde_probe BEGIN require_owned_stationary
+2026-12-08T12:29:50.606Z MainThread INFO rtde_probe PASS require_owned_stationary elapsed_ms=70.503
+2026-12-08T12:29:50.606Z MainThread INFO rtde_probe BEGIN check_tcp
+2026-12-08T12:29:50.628Z MainThread INFO rtde_probe PASS check_tcp elapsed_ms=21.561
+2026-12-08T12:29:50.628Z MainThread INFO rtde_probe BEGIN after_native_or_guard
+2026-12-08T12:29:50.628Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:50.655Z MainThread INFO rtde_probe timestamp=4009.788 pose=[0.001112437353833773, -0.3992118108492553, 0.6920472971460095, 0.011654972936614725, 2.2091886021363765, -2.196776197647703] q=[0.0032715131528675556, -1.5684641164592286, 0.003202263508931935, -1.5612407487681885, 0.006565245799720287, 0.008620726875960827] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:29:50.655Z MainThread INFO rtde_probe PASS after_native_or_guard elapsed_ms=27.148
+2026-12-08T12:29:50.656Z MainThread INFO rtde_probe BEGIN control_active_hold
+2026-12-08T12:29:50.880Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:50.880Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:50 · robot mode 7 / safety 1')
+2026-12-08T12:29:50.881Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.830
+2026-12-08T12:29:51.383Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:51.384Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:51 · robot mode 7 / safety 1')
+2026-12-08T12:29:51.384Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.133
+2026-12-08T12:29:51.897Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:51.897Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:51 · robot mode 7 / safety 1')
+2026-12-08T12:29:51.897Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.699
+2026-12-08T12:29:52.246Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:52.309Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': False, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': True, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 3, 'runtime_state': 2, 'actual_tcp': [0.0010934119105671769, -0.39921188721471046, 0.6920472768410498, 0.011713678054617404, 2.2091804415627334, -2.196768495068686], 'actual_q': [0.0032560965046286583, -1.5684483214611937, 0.00321370760072881, -1.5612407562187691, 0.006561756134033203, 0.008627903647720814]}, 'note': 'Cần Remote Control và không có chương trình khác đang chạy.'}
+2026-12-08T12:29:52.309Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=63.404
+2026-12-08T12:29:52.400Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:52.400Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:52 · robot mode 7 / safety 1')
+2026-12-08T12:29:52.400Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.448
+2026-12-08T12:29:52.903Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:52.910Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:52 · robot mode 7 / safety 1')
+2026-12-08T12:29:52.910Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=7.536
+2026-12-08T12:29:53.423Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:53.424Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 100.0, 'RTDE Receive · 19:29:53 · robot mode 7 / safety 1')
+2026-12-08T12:29:53.425Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.777
+2026-12-08T12:29:53.791Z MainThread INFO rtde_probe PASS control_active_hold elapsed_ms=3134.463
+2026-12-08T12:29:53.791Z MainThread INFO rtde_probe CONTROL_EXIT_REQUEST
+2026-12-08T12:29:53.792Z MainThread INFO ur3e.ur3e_driver RTDE_STOP_SCRIPT
+2026-12-08T12:29:53.827Z MainThread INFO ur3e.ur3e_driver RTDE_CONTROL_CLOSE
+2026-12-08T12:29:53.936Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:53.936Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:53 · robot mode 7 / safety 1')
+2026-12-08T12:29:53.936Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.611
+2026-12-08T12:29:54.343Z MainThread INFO rtde_probe CONTROL_EXIT_RETURN receive_connected=True
+2026-12-08T12:29:54.344Z MainThread INFO rtde_probe PASS driver.control / lifecycle elapsed_ms=3941.542
+2026-12-08T12:29:54.344Z MainThread INFO rtde_probe BEGIN after_control_close
+2026-12-08T12:29:54.345Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:29:54.372Z MainThread INFO rtde_probe timestamp=4013.504 pose=[0.0011014492376174474, -0.3992119139921424, 0.692047217763043, 0.011727086710530363, 2.209175078402948, -2.1967624183031553] q=[0.003271574852988124, -1.5684641020237287, 0.003217522297994435, -1.5612252394533535, 0.006545961368829012, 0.00863622222095728] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:29:54.373Z MainThread INFO rtde_probe PASS after_control_close elapsed_ms=28.034
+2026-12-08T12:29:54.879Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:54.879Z MainThread INFO rtde_probe PASS control_round_3_of_3 elapsed_ms=4533.540
+2026-12-08T12:29:54.880Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:54 · robot mode 7 / safety 1')
+2026-12-08T12:29:54.880Z MainThread INFO rtde_probe BEGIN between_tasks_idle
+2026-12-08T12:29:54.880Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.997
+2026-12-08T12:29:55.321Z probe-status INFO rtde_probe BEGIN monitor.status
+2026-12-08T12:29:55.361Z probe-status INFO rtde_probe monitor.status result={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0011037813151799634, -0.39921194154968165, 0.6920471484737442, 0.011752261693170191, 2.2091794555232136, -2.1967660473882735], 'actual_q': [0.0032716034911572933, -1.5684724492351343, 0.003217522297994435, -1.5612479255399485, 0.006530528888106346, 0.008674644865095615]}}
+2026-12-08T12:29:55.362Z probe-status INFO rtde_probe PASS monitor.status elapsed_ms=40.530
+2026-12-08T12:29:55.384Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:55.385Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:55 · robot mode 7 / safety 1')
+2026-12-08T12:29:55.385Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.628
+2026-12-08T12:29:55.889Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:55.889Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:55 · robot mode 7 / safety 1')
+2026-12-08T12:29:55.889Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=0.503
+2026-12-08T12:29:56.394Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:56.395Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:56 · robot mode 7 / safety 1')
+2026-12-08T12:29:56.395Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.606
+2026-12-08T12:29:56.897Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:56.898Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:56 · robot mode 7 / safety 1')
+2026-12-08T12:29:56.898Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.577
+2026-12-08T12:29:57.404Z probe-telemetry INFO rtde_probe BEGIN monitor.telemetry
+2026-12-08T12:29:57.405Z probe-telemetry INFO rtde_probe monitor.telemetry result=(692.047, 686.297, 0.0, 0.0, 'RTDE Receive · 19:29:57 · robot mode 7 / safety 1')
+2026-12-08T12:29:57.405Z probe-telemetry INFO rtde_probe PASS monitor.telemetry elapsed_ms=1.415
+2026-12-08T12:29:57.881Z MainThread INFO rtde_probe PASS between_tasks_idle elapsed_ms=3000.743
+2026-12-08T12:29:57.881Z MainThread INFO ur3e.receive_pool RTDE_RECEIVE_CLOSE
+2026-12-08T12:29:58.904Z MainThread INFO rtde_probe RECEIVER_LIFECYCLE opens=1 closes=1
+2026-12-08T12:29:58.905Z MainThread INFO rtde_probe RESULT=PASS_DIAGNOSTIC_ONLY; no motion authorization
