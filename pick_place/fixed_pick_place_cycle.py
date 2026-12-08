@@ -23,6 +23,7 @@ from path_plan.adaptive_motion import NativePlanner, HEIGHTS, RouteRejected
 from path_plan.planning_context import survey_for
 from path_plan.proxy_geometry import ProxyModel
 from path_plan.route_plan import Leg
+from geometry.nominal_kinematics import sample_edge
 from board.work_height import FIXED_PICK_PLACE_Z_MM, require_tcp_height, height_report, cycle_arrived
 from pick_place.scene_observation import observation, require_source, pick_xy_m, compatible_before, verify_after
 
@@ -125,6 +126,9 @@ class FixedPickPlaceCycle:
         if not isinstance(values, list) or len(values) != 6 or any(type(v) not in (float,int) or not math.isfinite(v) for v in values):
             raise ValueError('Pose điểm thả không hợp lệ.')
         require_tcp_height(values)
+        joints = data.get('joint_reference_deg')
+        if not isinstance(joints, list) or len(joints) != 6 or any(type(v) not in (int,float) or not math.isfinite(v) for v in joints):
+            raise ValueError('Thiếu sáu góc khớp đã dạy cho CAPTURE_DROP.')
         if data.get('reference_frame_verified') is not True:
             raise ValueError('Cần xác minh hệ Base và TCP của điểm thả đã dạy.')
         return data
@@ -178,10 +182,10 @@ class FixedPickPlaceCycle:
         def seeds(cell,h):
             return [x.q for x in nodes.get((cell,h),[])] + [np.array(s['q_rad']) for s in survey.get('seeds',[])]
         attempts=[]
-        # Same height policy, expressed relative to the higher endpoint for the
-        # off-board destination. This is a candidate, never a clearance claim.
+        # Capture uses the original source lift height. The taught drop pose
+        # is not an artificial above-board Cartesian waypoint.
         if drop is not None:
-            preferred = max(preferred, float(place[2])*1000 - float(board['contact_z_mm']) + preferred)
+            taught_q = np.deg2rad(pose_math.vec(drop['joint_reference_deg']))
         with self.arm.receive(ip) as rr:
             start,q,_=arm_state.state(rr,True)
             require_tcp_height(start)
@@ -190,11 +194,14 @@ class FixedPickPlaceCycle:
                 self.arm.check_tcp(ctl,tcp)
                 for h in sorted({float(preferred),*[float(x) for x in HEIGHTS if x<=preferred]},reverse=True):
                     z=(float(board['contact_z_mm'])+h)/1000
-                    if z<=max(pick[2],place[2],(board['contact_z_mm']+board['piece_height_mm'])/1000): continue
+                    required_z = max(pick[2], (board['contact_z_mm']+board['piece_height_mm'])/1000)
+                    if drop is None:
+                        required_z = max(required_z, place[2])
+                    if z<=required_z: continue
                     for rank in range(3):
                         try:
                             pl=NativePlanner(ctl,start,q,home,z,ProxyModel(board['contact_z_mm']/1000,board['piece_height_mm']/1000),seeds,margin_mm=margin,joint_rank=rank)
-                            a,b=pick.copy(),place.copy();a[2]=b[2]=z
+                            a=pick.copy();a[2]=z
                             # Low-Z paths are native-query diagnostics, not empty-tool
                             # proxy clearance or physical approval. Keep their samples.
                             def low(name,target):
@@ -205,8 +212,26 @@ class FixedPickPlaceCycle:
                                 leg.gap_mm=gap*1000;leg.closest_pair=reason
                                 pl.legs.append(leg);pl.pos=target.copy();pl.q=nq.copy()
                             pl.joint(NAMES[0],a,src,h);low(NAMES[1],pick);low(NAMES[2],a)
-                            pl.linear(NAMES[3],b);low(NAMES[4],place);low(NAMES[5],b);pl.return_home()
-                            if tuple(x.name for x in pl.legs)!=NAMES or tuple(x.kind for x in pl.legs)!=KINDS:
+                            if drop is not None:
+                                # Use the taught joint branch as the seed for the exact
+                                # taught pose. Do not round/wrap to a different branch.
+                                try:
+                                    drop_q = pl.solve(place, taught_q)
+                                    if np.max(abs(drop_q-taught_q))>.02:
+                                        raise RouteRejected('CAPTURE_DROP: taught IK branch mismatch')
+                                    motion.joint_limits(ctl,pl.q,drop_q)
+                                    pl.record(NAMES[3],'J',place,drop_q,sample_edge(pl.q,drop_q,step=.035))
+                                    motion.joint_limits(ctl,pl.q,home)
+                                    pl.record('home_J','J',None,home,sample_edge(pl.q,home,step=.035))
+                                except ValueError as exc:
+                                    raise RouteRejected('CAPTURE_DROP joint route: '+str(exc)) from exc
+                                expected_names=NAMES[:4]+(NAMES[-1],)
+                                expected_kinds=('J','L','L','J','J')
+                            else:
+                                b=place.copy();b[2]=z
+                                pl.linear(NAMES[3],b);low(NAMES[4],place);low(NAMES[5],b);pl.return_home()
+                                expected_names,expected_kinds=NAMES,KINDS
+                            if tuple(x.name for x in pl.legs)!=expected_names or tuple(x.kind for x in pl.legs)!=expected_kinds:
                                 raise RouteRejected('Tuyến thiếu chặng hoặc không đúng thứ tự.')
                             rows=pl.report()
                             if not all(height_report(row)['height_condition_met'] for row in rows):
@@ -216,6 +241,7 @@ class FixedPickPlaceCycle:
                             if self.registration.reference_geometry()!=self.registration.reference_geometry(reg): raise RuntimeError('Ánh xạ thay đổi.')
                             payload={'source':src,'destination':dst,'work_z_mm':FIXED_PICK_PLACE_Z_MM,'release_lift_mm':0.0,
                                      'destination_z_mm':float(place[2])*1000,
+                                     'transfer_strategy':'taught_joint_drop' if drop is not None else 'board_cartesian',
                                      'pick_pose_m_rad':pick.tolist(),'place_pose_m_rad':place.tolist(),
                                      'pick_xy_source':'yolo_registered_plane' if source_xy_mm is not None else 'nominal_cell',
                                      'board_reference':self.registration.reference_geometry(reg),'robot_config':robot_config(self.registration.root),
@@ -370,9 +396,10 @@ class FixedPickPlaceCycle:
                 grip('open_empty',params['open_mm'],False)
                 for leg in pl.legs[:2]: arm(leg,False)
                 grip('close_pick',params['close_mm'],True)
-                for leg in pl.legs[2:5]: arm(leg,True)
+                release_at = 4 if offboard else 5
+                for leg in pl.legs[2:release_at]: arm(leg,True)
                 grip('open_place',params['open_mm'],False)
-                for leg in pl.legs[5:]: arm(leg,False)
+                for leg in pl.legs[release_at:]: arm(leg,False)
                 if not log['home_reached']: raise RuntimeError('Chưa về Home.')
                 after=time.monotonic();guard('final')
                 if offboard:
