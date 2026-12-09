@@ -3,6 +3,8 @@ import argparse
 import os
 from pathlib import Path
 import threading
+import logging
+from contextlib import contextmanager
 import numpy as np
 from dotenv import load_dotenv
 from system.project_config import (camera_config, camera_intrinsics, robot_config,
@@ -74,6 +76,7 @@ class Runtime:
         self.camera = RealSenseCamera(cfg['realsense'], self.raw.observe)
         self.onnx_worker = LatestWorker('onnx-board', self.raw, self.vision.process, on_missing=self.vision.missing)
         self.yolo_worker = LatestWorker('yolo-pieces', self.raw, self.vision.yolo.process, interval=2.0)
+        self.fixed_cycle.preparation_quiet=self.quiet_native_inference
         self.publisher = WebSocketPublisher(url, self.raw, self.task_lock)
         self.publication = BoardPublication(self.raw, self.onnx_worker, self.publisher, self.task_lock, stable_frames)
         self.system_status = SystemStatus(self.robot_driver.connection_status, self.gripper.connection_status, self.read_admission_status, vision_status=self.vision_health)
@@ -83,6 +86,16 @@ class Runtime:
         self._startup_thread = None
         for note in self.calibration_errors:
             print('Calibration:',note,flush=True)
+
+    @contextmanager
+    def quiet_native_inference(self):
+        # Only during query-only native validation. Keep camera, status polling,
+        # physical task lock, fresh task observations and motion monitoring intact.
+        log=logging.getLogger(__name__)
+        with self.onnx_worker.suspended(), self.yolo_worker.suspended():
+            log.info('VISION_BACKGROUND_QUIET native_validation')
+            try: yield
+            finally: log.info('VISION_BACKGROUND_RESUME native_validation')
 
     def vision_health(self):
         return {'camera': self.camera.status(), 'onnx':self.onnx_worker.status(), 'yolo':self.yolo_worker.status(), 'publisher':self.publisher.status_text()}

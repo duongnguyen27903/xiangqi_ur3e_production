@@ -1,0 +1,33 @@
+{
+  "task_id": "robot_1796794421221_8c9dcf",
+  "recovery_id": "fd60b3777e8241869b59624f3333895c",
+  "state": "FAILED",
+  "attempts": [
+    {
+      "cycle_id": "2fb6f6774fbd49849ebea020a34e934e",
+      "stage": "offline_planning",
+      "status": "blocked",
+      "error": "RTDE Receive disconnected",
+      "error_kind": "RTDE_TRANSIENT",
+      "motion_command_attempted": false,
+      "gripper_command_attempted": false,
+      "completed": false,
+      "home_reached": false
+    },
+    {
+      "cycle_id": "bdecd33e77c141889d1d86db5f2bc3d0",
+      "stage": "scene_recheck",
+      "status": "blocked",
+      "error": "Tr\u1ea1ng th\u00e1i b\u00e0n ho\u1eb7c t\u00e2m qu\u00e2n ngu\u1ed3n thay \u0111\u1ed5i trong khi l\u1eadp tuy\u1ebfn.",
+      "error_kind": "RuntimeError",
+      "motion_command_attempted": false,
+      "gripper_command_attempted": false,
+      "completed": false,
+      "home_reached": false
+    }
+  ],
+  "started_utc": "2026-12-09T05:33:41.305372+00:00",
+  "automatic_motion_replay": false,
+  "attempt": 2,
+  "finished_utc": "2026-12-09T05:33:58.787167+00:00"
+}

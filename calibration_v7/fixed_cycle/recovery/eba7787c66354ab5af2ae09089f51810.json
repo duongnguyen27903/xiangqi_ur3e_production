@@ -1,0 +1,22 @@
+{
+  "task_id": "robot_1796794315587_57d9b0",
+  "recovery_id": "eba7787c66354ab5af2ae09089f51810",
+  "state": "FAILED",
+  "attempts": [
+    {
+      "cycle_id": "6d60f2a3bace4b089ab62daf8e1ef0fc",
+      "stage": "preflight",
+      "status": "blocked",
+      "error": "YOLO ch\u01b0a x\u00e1c \u0111\u1ecbnh duy nh\u1ea5t t\u00e2m qu\u00e2n ngu\u1ed3n: J1",
+      "error_kind": "ValueError",
+      "motion_command_attempted": false,
+      "gripper_command_attempted": false,
+      "completed": false,
+      "home_reached": false
+    }
+  ],
+  "started_utc": "2026-12-09T05:31:55.674266+00:00",
+  "automatic_motion_replay": false,
+  "attempt": 1,
+  "finished_utc": "2026-12-09T05:31:56.353472+00:00"
+}

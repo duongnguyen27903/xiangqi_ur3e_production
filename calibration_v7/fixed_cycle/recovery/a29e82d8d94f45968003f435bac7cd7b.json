@@ -1,0 +1,33 @@
+{
+  "task_id": "robot_1796794233839_6fd341",
+  "recovery_id": "a29e82d8d94f45968003f435bac7cd7b",
+  "state": "FAILED",
+  "attempts": [
+    {
+      "cycle_id": "cca6dc47e76b41de9d661033c75512e9",
+      "stage": "physical_assessment",
+      "status": "blocked",
+      "error": "RTDE Receive disconnected",
+      "error_kind": "RTDE_TRANSIENT",
+      "motion_command_attempted": false,
+      "gripper_command_attempted": false,
+      "completed": false,
+      "home_reached": false
+    },
+    {
+      "cycle_id": "0f121423c5564d74a19b49498c3f5fc7",
+      "stage": "preflight",
+      "status": "blocked",
+      "error": "Board or measured centers changed during RTDE recovery",
+      "error_kind": "RuntimeError",
+      "motion_command_attempted": false,
+      "gripper_command_attempted": false,
+      "completed": false,
+      "home_reached": false
+    }
+  ],
+  "started_utc": "2026-12-09T05:30:33.940930+00:00",
+  "automatic_motion_replay": false,
+  "attempt": 2,
+  "finished_utc": "2026-12-09T05:30:50.391751+00:00"
+}
