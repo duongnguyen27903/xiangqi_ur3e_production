@@ -1,0 +1,22 @@
+{
+  "task_id": "robot_1796795673823_afd705",
+  "recovery_id": "5dfa7337f3734ab980a6f1f22dd98043",
+  "state": "FAILED",
+  "attempts": [
+    {
+      "cycle_id": "82e185ef78044683a55e5376c01e409b",
+      "stage": "approach_source",
+      "status": "stopped",
+      "error": "RTDE data not updating",
+      "error_kind": "RTDE_TRANSIENT",
+      "motion_command_attempted": true,
+      "gripper_command_attempted": true,
+      "completed": false,
+      "home_reached": false
+    }
+  ],
+  "started_utc": "2026-12-09T05:54:33.869887+00:00",
+  "automatic_motion_replay": false,
+  "attempt": 1,
+  "finished_utc": "2026-12-09T05:54:48.222756+00:00"
+}

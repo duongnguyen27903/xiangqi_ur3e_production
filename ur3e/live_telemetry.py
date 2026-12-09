@@ -3,6 +3,7 @@ import math
 import threading
 import time
 from datetime import datetime
+from ur3e.connection_health import receive_fault
 
 
 def default_receiver(ip):
@@ -11,9 +12,10 @@ def default_receiver(ip):
 
 
 class LiveTelemetry:
-    def __init__(self, factory=default_receiver):
+    def __init__(self, factory=default_receiver, *, driver=None):
+        self.driver=driver
         self.factory=factory; self.lock=threading.Lock(); self.rr=None; self.ip=None
-        self.last_timestamp=None; self.last_change=0.; self.retry_at=0.
+        self.last_timestamp=None; self.last_change=0.; self.retry_at=0.; self.last_generation=None
 
     def _close(self):
         rr,self.rr=self.rr,None
@@ -27,6 +29,24 @@ class LiveTelemetry:
 
     def read(self, enabled, ip, contact_mm):
         empty=(None,None,None,None,'Tắt theo dõi')
+        if self.driver is not None:
+            if not enabled:return empty
+            if not self.lock.acquire(blocking=False):return (*empty[:4],'Đang đọc RTDE')
+            try:
+                with self.driver.receive(ip) as rr:
+                    if not rr.isConnected():receive_fault(rr,'RTDE Receive disconnected')
+                    generation=getattr(rr,'generation',None)
+                    if generation!=self.last_generation:
+                        self.last_generation=generation; self.last_timestamp=None; self.last_change=0.
+                    stamp=float(rr.getTimestamp());pose=list(rr.getActualTCPPose());v=list(rr.getActualTCPSpeed());scale=float(rr.getSpeedScaling())
+                    if len(pose)!=6 or len(v)!=6 or not all(map(math.isfinite,[stamp,scale,*pose,*v,contact_mm])):raise ValueError('Invalid RTDE sample')
+                    now=time.monotonic()
+                    if stamp!=self.last_timestamp:self.last_timestamp=stamp;self.last_change=now
+                    elif now-self.last_change>2.:receive_fault(rr,'RTDE sample stale')
+                    z=pose[2]*1000
+                    return (round(z,3),round(z-contact_mm,3),round(math.sqrt(sum(x*x for x in v[:3])),4),round(scale*100,1),f'RTDE Receive · {datetime.now().strftime("%H:%M:%S")} · robot mode {rr.getRobotMode()} / safety {rr.getSafetyMode()}')
+            except Exception as exc:return (*empty[:4],f'Không có dữ liệu mới: {exc}')
+            finally:self.lock.release()
         if not self.lock.acquire(blocking=False):
             return (*empty[:4],'Đang đọc RTDE')
         try:

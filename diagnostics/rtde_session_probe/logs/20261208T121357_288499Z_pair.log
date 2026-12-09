@@ -1,0 +1,45 @@
+2026-12-08T12:13:57.569Z MainThread INFO rtde_probe HEAD=790ddd358ec218adc516871057ea3f76f12f357b branch=main ur-rtde=1.6.6 python=3.12.9 (tags/v3.12.9:fdb8142, Feb  4 2025, 15:27:58) [MSC v.1942 64 bit (AMD64)] local_config_changes=[]
+2026-12-08T12:13:57.572Z MainThread INFO rtde_probe mode=pair ip=192.168.1.10 hold_s=3.0 motion_commands=0 gripper_commands=0
+2026-12-08T12:13:57.573Z MainThread INFO rtde_probe BEGIN driver.connection_status
+2026-12-08T12:13:57.594Z MainThread INFO ur3e.receive_pool RTDE_RECEIVE_OPEN 192.168.1.10
+2026-12-08T12:13:57.659Z MainThread INFO rtde_probe initial_status={'connected': True, 'ready': True, 'robot_ip': '192.168.1.10', 'rtde_state_ok': True, 'remote_control': True, 'program_state': 'STOPPED <unnamed>', 'busy': False, 'telemetry': {'robot_mode': 7, 'safety_mode': 1, 'safety_status_bits': 1, 'robot_status_bits': 1, 'runtime_state': 1, 'actual_tcp': [0.0010865511321928628, -0.3992119848933553, 0.6920471620808143, 0.011740037977695402, 2.2092116360491345, -2.1967997294232955], 'actual_q': [0.003240561578422785, -1.5684641164592286, 0.003220860158101857, -1.5612443446046491, 0.006534135434776545, 0.008620772510766983]}}
+2026-12-08T12:13:57.660Z MainThread INFO rtde_probe PASS driver.connection_status elapsed_ms=87.423
+2026-12-08T12:13:57.660Z MainThread INFO rtde_probe BEGIN driver.receive / lease
+2026-12-08T12:13:57.660Z MainThread INFO rtde_probe BEGIN device_snapshot
+2026-12-08T12:13:57.660Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:13:57.686Z MainThread INFO rtde_probe timestamp=3056.836 pose=[0.0011041966261097751, -0.39921190383650673, 0.6920472264624437, 0.011735732918956613, 2.2091902959717062, -2.196777994295535] q=[0.003248723456636071, -1.568494787239917, 0.00323659578432256, -1.561225246903934, 0.0065495967864990234, 0.008636236190795898] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:13:57.686Z MainThread INFO rtde_probe PASS device_snapshot elapsed_ms=26.028
+2026-12-08T12:13:57.687Z MainThread INFO rtde_probe BEGIN offline_planning_interval_only
+2026-12-08T12:14:00.688Z MainThread INFO rtde_probe PASS offline_planning_interval_only elapsed_ms=3000.583
+2026-12-08T12:14:00.688Z MainThread INFO rtde_probe BEGIN before_control
+2026-12-08T12:14:00.689Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:14:00.715Z MainThread INFO rtde_probe timestamp=3059.866 pose=[0.0011092690925447576, -0.39921174183557506, 0.692047408643908, 0.011633866410644027, 2.2091667816329115, -2.196754868782516] q=[0.003271491266787052, -1.5684760373881836, 0.00322133699526006, -1.5612756295925756, 0.006546051241457462, 0.008632684126496315] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:14:00.716Z MainThread INFO rtde_probe PASS before_control elapsed_ms=27.947
+2026-12-08T12:14:00.717Z MainThread INFO rtde_probe BEGIN driver.control / lifecycle
+2026-12-08T12:14:00.717Z MainThread INFO rtde_probe CONTROL_ENTER_REQUEST
+2026-12-08T12:14:00.879Z MainThread INFO ur3e.ur3e_driver RTDE_CONTROL_OPEN 192.168.1.10
+2026-12-08T12:14:00.880Z MainThread INFO rtde_probe CONTROL_ENTER_RETURN receive_connected=True control_connected=True script_running=True
+2026-12-08T12:14:00.881Z MainThread INFO rtde_probe BEGIN require_owned_stationary
+2026-12-08T12:14:00.950Z MainThread INFO rtde_probe PASS require_owned_stationary elapsed_ms=69.018
+2026-12-08T12:14:00.950Z MainThread INFO rtde_probe BEGIN check_tcp
+2026-12-08T12:14:00.956Z MainThread INFO rtde_probe PASS check_tcp elapsed_ms=6.267
+2026-12-08T12:14:00.956Z MainThread INFO rtde_probe BEGIN after_control_open
+2026-12-08T12:14:00.956Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:14:00.982Z MainThread INFO rtde_probe timestamp=3060.132 pose=[0.001099944310408599, -0.39921185419733285, 0.692047300658857, 0.011723066327921838, 2.209188120101784, -2.1967763096511064] q=[0.003237223718315363, -1.5684795827003946, 0.0032294432269495132, -1.5612407487681885, 0.00656873919069767, 0.008639821782708168] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:14:00.982Z MainThread INFO rtde_probe PASS after_control_open elapsed_ms=25.752
+2026-12-08T12:14:00.982Z MainThread INFO rtde_probe BEGIN control_active_hold
+2026-12-08T12:14:04.123Z MainThread INFO rtde_probe PASS control_active_hold elapsed_ms=3139.641
+2026-12-08T12:14:04.123Z MainThread INFO rtde_probe CONTROL_EXIT_REQUEST
+2026-12-08T12:14:04.124Z MainThread INFO ur3e.ur3e_driver RTDE_STOP_SCRIPT
+2026-12-08T12:14:04.162Z MainThread INFO ur3e.ur3e_driver RTDE_CONTROL_CLOSE
+2026-12-08T12:14:04.666Z MainThread INFO rtde_probe CONTROL_EXIT_RETURN receive_connected=True
+2026-12-08T12:14:04.667Z MainThread INFO rtde_probe PASS driver.control / lifecycle elapsed_ms=3950.218
+2026-12-08T12:14:04.667Z MainThread INFO rtde_probe BEGIN after_control_close
+2026-12-08T12:14:04.668Z MainThread INFO rtde_probe receive_connected=True
+2026-12-08T12:14:04.694Z MainThread INFO rtde_probe timestamp=3063.844 pose=[0.0011081998728188045, -0.3992119029465714, 0.6920471741262633, 0.011719060234472787, 2.2092180383713, -2.1968053687707534] q=[0.003244161605834961, -1.5684915227214624, 0.003201786671773732, -1.5612407487681885, 0.006534254644066095, 0.008648164570331573] qd=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+2026-12-08T12:14:04.696Z MainThread INFO rtde_probe PASS after_control_close elapsed_ms=28.013
+2026-12-08T12:14:04.696Z MainThread INFO rtde_probe PASS driver.receive / lease elapsed_ms=7035.720
+2026-12-08T12:14:04.697Z MainThread INFO rtde_probe BEGIN driver.close
+2026-12-08T12:14:04.698Z MainThread INFO ur3e.receive_pool RTDE_RECEIVE_CLOSE
+2026-12-08T12:14:05.212Z MainThread INFO rtde_probe PASS driver.close elapsed_ms=514.762
+2026-12-08T12:14:06.240Z MainThread INFO rtde_probe RESULT=PASS_DIAGNOSTIC_ONLY; no motion authorization

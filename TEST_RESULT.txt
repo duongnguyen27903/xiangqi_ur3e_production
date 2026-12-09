@@ -1,0 +1,8 @@
+Base main: 790ddd358ec218adc516871057ea3f76f12f357b (GitHub verified; one commit after 1d52adce3b72797323d182544e006193036b52f5).
+Last accepted whole ticket: 27206b46c60dab9e6e8c384290ec768c32951b1a.
+GitHub diff: pick_place/route_validation.py only, physical_clearance_validated False -> True. Not physical evidence.
+Changed package files: _update/rtde_probe/install.py (BASE), _update/rtde_probe/payload/probe.py (BASE and warning), README.md, INSTALL.txt, TEST_RESULT.txt. Original update.bat launcher and recorded route unchanged.
+PASS: both Python files compile; both BASE constants match new HEAD.
+PASS: exact existing 5-leg offline route retained; no direct movement/gripper execution calls in probe AST.
+PASS: temporary Git fixture: wrong HEAD refused by installer and runner, correct fixture HEAD accepted, install succeeds, identical reinstall check succeeds, tracked source modification refused by both, conflicting diagnostic file refused. Fixture SHA substituted in module memory for testing; not a checkout of real HEAD.
+NOT RUN: real Windows installation, SDK or hardware. No production code changes, no Git push/commit, no stability or motion authorization claim.

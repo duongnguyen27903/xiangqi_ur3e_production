@@ -1,0 +1,44 @@
+{
+  "task_id": "robot_1796794325506_03ef33",
+  "recovery_id": "3150667b79cf4ad6983cd6a3e215eb26",
+  "state": "FAILED",
+  "attempts": [
+    {
+      "cycle_id": "ca1463e0af174857afe40721da42f5d7",
+      "stage": "device_snapshot",
+      "status": "blocked",
+      "error": "RTDE data not updating",
+      "error_kind": "RTDE_TRANSIENT",
+      "motion_command_attempted": false,
+      "gripper_command_attempted": false,
+      "completed": false,
+      "home_reached": false
+    },
+    {
+      "cycle_id": "dade9d1114e043ccb66440674da7896f",
+      "stage": "device_snapshot",
+      "status": "blocked",
+      "error": "RTDE data not updating",
+      "error_kind": "RTDE_TRANSIENT",
+      "motion_command_attempted": false,
+      "gripper_command_attempted": false,
+      "completed": false,
+      "home_reached": false
+    },
+    {
+      "cycle_id": "04fc5c38e8314b7cbbc8040dc1936c9c",
+      "stage": "preflight",
+      "status": "blocked",
+      "error": "Board or measured centers changed during RTDE recovery",
+      "error_kind": "RuntimeError",
+      "motion_command_attempted": false,
+      "gripper_command_attempted": false,
+      "completed": false,
+      "home_reached": false
+    }
+  ],
+  "started_utc": "2026-12-09T05:32:05.585394+00:00",
+  "automatic_motion_replay": false,
+  "attempt": 3,
+  "finished_utc": "2026-12-09T05:32:11.632621+00:00"
+}
