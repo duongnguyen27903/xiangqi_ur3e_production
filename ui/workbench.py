@@ -517,7 +517,7 @@ def build(runtime):
                             comp.change(lambda: (False,"Chưa lập tuyến.",{},"Chưa chạy.",{}),None,[fixed_ok,fixed_preview_status,fixed_preview_json,fixed_status,fixed_json],queue=False)
         for nav_tab, page_id in nav_tabs:
             nav_tab.select(nav_handler(page_id),None,pages,queue=False,show_progress="hidden",trigger_mode="always_last")
-        camera_refresh = gr.Timer(0.5, active=True)
+        camera_refresh = gr.Timer(2.0, active=True)
         camera_refresh.tick(vision_display, None, [camera_input,keypoints_output,rectified_output,labels_output,board_output,timing_output,socket_output], queue=False, show_progress="hidden")
 
 

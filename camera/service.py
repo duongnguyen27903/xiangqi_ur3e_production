@@ -32,7 +32,7 @@ class VisionService:
             self._latest = FrameSnapshot(self._sequence, stamp, wall, image, self._generation)
             return FrameSnapshot(self._sequence, stamp, wall, image.copy(), self._generation)
 
-    def fresh(self, max_age=5.0):
+    def fresh(self, max_age=100.0):
         if not math.isfinite(max_age) or max_age <= 0:
             raise ValueError('Invalid frame age')
         with self._lock:

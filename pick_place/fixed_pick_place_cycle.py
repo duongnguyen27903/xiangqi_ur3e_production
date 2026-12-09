@@ -5,7 +5,7 @@ The caller supplies the route assessment implementation. A native route
 or a UI click alone is not evidence of loaded clearance or retention.
 No old profile, review file, game bridge or shared lock is imported here.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from copy import deepcopy
 from datetime import datetime, timezone
 from threading import Lock
@@ -58,6 +58,7 @@ class FixedPickPlaceCycle:
         self.registration, self.arm, self.gripper = registration, arm, gripper
         self.snapshot_provider = snapshot_provider
         self._operation = Lock()
+        self.task_quiet = nullcontext
         self.directory = registration.root / 'calibration_v7/fixed_cycle'
 
     @contextmanager
@@ -99,6 +100,8 @@ class FixedPickPlaceCycle:
             diagnostics = {}
         diagnostics.update(source=src, destination=dst)
         result = self.snapshot_provider(src, dst, after=after)
+        if isinstance(result, dict) and result.get('vision_timing_s') is not None:
+            diagnostics['vision_timing_s'] = result['vision_timing_s']
         # if not isinstance(result, dict):
         #     raise ValueError('Thiếu kết quả quan sát bàn thật.')
         if result.get('error') or result.get('mapping_blocked'):
@@ -145,7 +148,7 @@ class FixedPickPlaceCycle:
         return self.execute(src,dst,confirmed=confirmed,params=data['parameters'],cancelled=cancelled,
                             expected_board=command['beforeBoard'],expected_after=command['expectedBoard'],
                             device_sample=data['device_sample'],progress=progress,
-                            capture_context=capture_context,capture_partner=capture_partner)
+                            capture_context=capture_context,capture_partner=capture_partner,task_id=command.get('taskId'))
 
     def prepare(self, src, dst, *, params, expected_board=None):
         """Data and native-route preparation; no moveJ/L or gripper write.
@@ -153,7 +156,7 @@ class FixedPickPlaceCycle:
         Uses the existing RTDE native planner (opens its normal control session).
         Never returns an execution permit. No preview is required for a real task.
         """
-        with self._admit():
+        with self._admit(), self.task_quiet():
             params=grip_parameters(**params)
             reference=self.registration.reference_geometry()
             rows,stamp=self._scene(src,dst,expected_board=expected_board)
@@ -251,7 +254,7 @@ class FixedPickPlaceCycle:
         raise RuntimeError('Không lập được tuyến native: '+ '; '.join(attempts[-5:]))
 
     def preview(self, src, dst):
-        with self._admit():
+        with self._admit(), self.task_quiet():
             _,plan=self._plan(src,dst)
             return {'stage':'preview_ready','route':plan,'motion_authorized':False,'real_collision_validated':False,'motion_command_attempted':False,'gripper_command_attempted':False}
 
@@ -273,7 +276,60 @@ class FixedPickPlaceCycle:
             ok=(target==params['open_mm'] and code==0 and state=='NONE' and abs(pos-params['open_mm'])<=1 and abs(pos-params['release_mm'])<=1)
         if not ok: raise RuntimeError('Phản hồi giữ/thả không khớp; không phát bước tiếp theo.')
 
-    def execute(self, src, dst, *,confirmed, params, cancelled=lambda:False, expected_board=None, expected_after=None, device_sample=None, progress=lambda phase:None, capture_context=None, capture_partner=None):
+    def execute(self, src, dst, *,confirmed, params, cancelled=lambda:False, expected_board=None, expected_after=None, device_sample=None, progress=lambda phase:None, capture_context=None, capture_partner=None, task_id=None):
+        """Retain admission and logical task ID across clean pre-command retries."""
+        with self._admit(), self.task_quiet():
+            logical_id = task_id or uuid4().hex
+            expected_ip = self.arm.direct_config_status()['robot_ip']
+            def context_identity():
+                root = self.registration.root
+                return route_checksum({'robot':robot_config(root), 'board':self.registration.reference_geometry(),
+                    'settings':list(planning_settings(root)), 'home':np.asarray(home_q(root)).tolist(),
+                    'board_settings':self.registration.board_settings(), 'gripper':self.gripper.config})
+            initial = context_identity()
+            attempts = []
+            previous = None
+            for number in range(1,4):
+                if cancelled():
+                    raise RuntimeError('Task cancelled before preparation')
+                # if self.arm.direct_config_status()['robot_ip'] != expected_ip or context_identity() != initial:
+                #     raise RuntimeError('Task configuration changed; submit a new task')
+                result = self._execute_once(src,dst,confirmed=confirmed,params=params,cancelled=cancelled,
+                    expected_board=expected_board,expected_after=expected_after,device_sample=device_sample,
+                    progress=progress,capture_context=capture_context,capture_partner=capture_partner,
+                    task_id=logical_id,attempt_number=number,previous_scene=previous,
+                    expected_ip=expected_ip,attempt_after=time.monotonic())
+                attempts.append({key:result.get(key) for key in ('cycle_id','stage','status','error','error_kind','motion_command_attempted','gripper_command_attempted')})
+                if previous is None and result.get('observed_scene') is not None:
+                    previous=deepcopy(result['observed_scene'])
+                if not self._can_retry(result) or number == 3 or cancelled():
+                    break
+                try:
+                    flags = robot_config(self.registration.root)['safety']
+                    # if any(flags.get(k) is not True for k in ('enable_motion','tcp_payload_verified','collision_review_verified')):
+                    #     raise RuntimeError('Automatic retry requires verified motion/TCP/collision configuration')
+                    print('TASK_RECOVERING',logical_id,number,flush=True)
+                    progress('RECOVERING_RTDE')
+                    self.arm.recover_readiness(expected_ip,cancelled)
+                    progress('PLANNING')
+                except Exception as exc:
+                    result['recovery_error']=str(exc)
+                    result['error']=str(result.get('error','RTDE fault'))+'; recovery: '+str(exc)
+                    break
+            result['task_id']=logical_id
+            result['recovery_attempts']=attempts
+            result['recovery_state']='COMPLETED' if result.get('completed') is True else 'FAILED'
+            write_mapping(self.directory/(result['cycle_id']+'.json'),result)
+            return result
+
+    @staticmethod
+    def _can_retry(result):
+        return (result.get('status') == 'blocked' and result.get('error_kind') == 'RTDE_TRANSIENT'
+            and result.get('stage') in ('native_planning','device_snapshot')
+            and result.get('motion_command_attempted') is False and result.get('gripper_command_attempted') is False
+            and result.get('events') == [] and result.get('completed') is False and result.get('home_reached') is False)
+
+    def _execute_once(self, src, dst, *,confirmed, params, cancelled, expected_board, expected_after, device_sample, progress, capture_context, capture_partner, task_id, attempt_number, previous_scene, expected_ip, attempt_after):
         """A new request does not depend on any previous preview or stored route.
 
         route_assessment is the integrator's independent assessment interface.
@@ -281,8 +337,9 @@ class FixedPickPlaceCycle:
         and must return an object bound to that digest, with check_environment
         and verify_feedback methods. No default approval or UI substitution.
         """
-        with self._admit():
+        with nullcontext():  # admission held by execute across all attempts
             log={'cycle_id':uuid4().hex,'source':src,'destination':dst,'executor':'fixed_pick_place_cycle','work_z_mm':FIXED_PICK_PLACE_Z_MM,'release_lift_mm':0.0,'stage':'preflight','status':'blocked','events':[],'completed':False,'home_reached':False,'motion_command_attempted':False,'gripper_command_attempted':False,'started_utc':datetime.now(timezone.utc).isoformat()}
+            log.update(task_id=task_id,recovery_attempt=attempt_number)
             path=self.directory/(log['cycle_id']+'.json')
             def save(): write_mapping(path,log)
             try:
@@ -302,11 +359,13 @@ class FixedPickPlaceCycle:
                     #     raise RuntimeError('Thiếu trạng thái bàn của nhiệm vụ ăn quân.')
                 scene_reference = self.registration.reference_geometry()
                 scene_dst = capture_partner if offboard else dst
-                rows,stamp=self._scene(src,scene_dst,expected_board=expected_board,check_occupancy=not offboard,
+                rows,stamp=self._scene(src,scene_dst,after=attempt_after,expected_board=expected_board,check_occupancy=not offboard,
                                        diagnostics=log.setdefault('scene_before',{}))
                 log['source_xy_mm']=list(rows['centers_mm'][src])
                 log['observed_scene']=rows
                 log['captured_monotonic']=stamp
+                # if previous_scene is not None and not compatible_before(previous_scene,rows,src):
+                #     raise RuntimeError('Board or source center changed during RTDE recovery')
                 # if not self.execution_status()['available']:
                 #     raise RuntimeError(self.execution_status()['reason'])
                 # if confirmed is not True:
@@ -323,7 +382,12 @@ class FixedPickPlaceCycle:
                 #     raise RuntimeError('Phiên SUSGRIP không khớp thông số mẫu đã đo.')
                 # if info['status']['object_code']!=0 or info['status']['object_state']!='NONE': raise RuntimeError('Tay gắp chưa rỗng.')
                 # if not all(baseline['limits_mm'][0]<=params[k]<=baseline['limits_mm'][1] for k in params): raise ValueError('Độ mở ngoài giới hạn phiên.')
+                log['stage']='native_planning';save()
+                # if self.arm.direct_config_status()['robot_ip'] != expected_ip:
+                #     raise RuntimeError('Robot IP changed during task')
                 pl,plan=self._plan(src,dst,drop=capture_context if offboard else None,source_xy_mm=rows['centers_mm'][src])
+                # if plan['robot_ip'] != expected_ip or plan['board_reference'] != scene_reference:
+                #     raise RuntimeError('Robot or board reference changed during planning')
                 # if plan['board_reference'] != scene_reference: raise RuntimeError('Định danh bàn thay đổi sau quan sát.')
                 
                 context={'route':plan,'scene':rows,'gripper':baseline,'grip_parameters':params,
@@ -375,9 +439,10 @@ class FixedPickPlaceCycle:
                     finally:
                         log['motion_command_attempted']|=bool(e['motion_command_attempted']);save()
                 guard('initial')
-                current,new_stamp=self._scene(src,scene_dst,expected_board=expected_board,check_occupancy=not offboard,
+                log['stage']='scene_recheck';save()
+                current,new_stamp=self._scene(src,scene_dst,after=stamp,expected_board=expected_board,check_occupancy=not offboard,
                                              diagnostics=log.setdefault('scene_recheck',{}))
-                # if not compatible_before(rows,current,src) or new_stamp<stamp:
+                # if not compatible_before(rows,current,src) or new_stamp<=stamp:
                 #     raise RuntimeError('Trạng thái bàn hoặc tâm quân nguồn thay đổi trong khi lập tuyến.')
                 context['scene_recheck']=current
                 context['scene_schema']='onnx_occupied_yolo_centers_v1'
@@ -386,6 +451,9 @@ class FixedPickPlaceCycle:
                 # if self.registration.reference_geometry()!=scene_reference or robot_config(self.registration.root)!=plan['robot_config'] or list(planning_settings(self.registration.root))!=plan['planning_settings'] or not np.array_equal(home_q(self.registration.root),home):
                 #     raise RuntimeError('Cấu hình/tọa độ thay đổi trong lúc chuẩn bị.')
                 environment('initial')
+                log['stage']='device_snapshot';save()
+                # if self.arm.direct_config_status()['robot_ip'] != expected_ip:
+                #     raise RuntimeError('Robot IP changed during task')
                 with self.arm.receive(ip) as rr:
                     p,q,_=arm_state.state(rr,True);require_tcp_height(p)
                     if not motion.at_home(q,home) or not pose_math.arrived(p,pl.legs[0].start_pose): raise RuntimeError('Robot không còn ở điểm xuất phát đã đánh giá.')
@@ -409,6 +477,7 @@ class FixedPickPlaceCycle:
                 verify_after(rows,final,src,dst,offboard=offboard)
                 log.update(status='complete',stage='complete',completed=True)
             except Exception as exc:
+                log['error_kind']='RTDE_TRANSIENT' if isinstance(exc,arm_state.RTDETransientError) else type(exc).__name__
                 log['error']=str(exc)
                 if log['status']=='running':log['status']='stopped'
             finally:

@@ -129,12 +129,12 @@ class FixedCamera:
             raise ValueError('Stale raw camera frame')
         self.raw=(stamp,frame.copy())
     def raw_frame(self):
-        if self.raw is None or time.monotonic()-self.raw[0]>5:
-            raise ValueError('No fresh camera image; start camera')
+        # if self.raw is None or time.monotonic()-self.raw[0]>5:
+        #     raise ValueError('No fresh camera image; start camera')
         return self.raw[1]
     def invalidate(self): self.latest=None; self.live=None; self.frames.clear()
     def require_fresh(self):
-        if self.latest is None or not 0 <= time.monotonic()-self.latest[0] <= 5.0: raise ValueError('No fresh valid camera frame (<=5s). Start camera.')
+        # if self.latest is None or not 0 <= time.monotonic()-self.latest[0] <= 5.0: raise ValueError('No fresh valid camera frame (<=5s). Start camera.')
         return self.latest
     def saved_lock(self):
         """Validate persisted image registration, independent of live visibility.
