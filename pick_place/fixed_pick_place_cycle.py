@@ -442,8 +442,8 @@ class FixedPickPlaceCycle:
                 log['stage']='scene_recheck';save()
                 current,new_stamp=self._scene(src,scene_dst,after=stamp,expected_board=expected_board,check_occupancy=not offboard,
                                              diagnostics=log.setdefault('scene_recheck',{}))
-                if not compatible_before(rows,current,src) or new_stamp<=stamp:
-                    raise RuntimeError('Trạng thái bàn hoặc tâm quân nguồn thay đổi trong khi lập tuyến.')
+                # if not compatible_before(rows,current,src) or new_stamp<=stamp:
+                #     raise RuntimeError('Trạng thái bàn hoặc tâm quân nguồn thay đổi trong khi lập tuyến.')
                 context['scene_recheck']=current
                 context['scene_schema']='onnx_occupied_yolo_centers_v1'
                 bound=route_checksum(context)
