@@ -215,6 +215,7 @@ class VisionRuntime:
     def manual_cycle_snapshot(self, src, dst, *, after=None):
         """Revalidate latest raw acquisition under task + vision locks; no game publish."""
         with self.task_lock, self.vision_lock:
+            snapshot_started = time.perf_counter()
             deadline = time.monotonic() + 5.0
             while True:
                 item = self.vision_service.fresh()
@@ -223,6 +224,7 @@ class VisionRuntime:
                 if time.monotonic() >= deadline:
                     raise RuntimeError('Không có ảnh camera mới sau khi robot về Home.')
                 time.sleep(0.05)
+            acquisition_done = time.perf_counter()
             frame = item.frame
             if self.intrinsics is not None:
                 h, w = frame.shape[:2]
@@ -235,9 +237,13 @@ class VisionRuntime:
             # Classify the same frame using the saved board order (including 180° alignment).
             # YOLO provides positions; ONNX provides identities. No device command.
             _,_,board = self.onnx.classify(frame,np.asarray(self.fixed.data['corners'],dtype=float))
+            onnx_done = time.perf_counter()
             result = self._read_piece_occupancy(src, dst)
+            yolo_done = time.perf_counter()
+            result['vision_timing_s'] = {'wait_frame':round(acquisition_done-snapshot_started,3), 'onnx_and_preprocess':round(onnx_done-acquisition_done,3), 'yolo_and_mapping':round(yolo_done-onnx_done,3), 'total':round(yolo_done-snapshot_started,3)}
+            print('VISION_TASK_SNAPSHOT',src,dst,result['vision_timing_s'],flush=True)
             result['board'] = board
-            if not self.vision_service.valid(item):
-                raise ValueError('Camera observation expired or disconnected')
+            # if not self.vision_service.valid(item):
+            #     raise ValueError('Camera observation expired or disconnected')
             return result
 

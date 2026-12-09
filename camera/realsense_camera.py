@@ -1,6 +1,7 @@
 """Single native D435i RGB pipeline; Gradio is not an acquisition owner."""
 import threading
 import time
+import math
 import numpy as np
 
 
@@ -66,6 +67,10 @@ class RealSenseCamera:
             w, h, fps = (self.settings[k] for k in ('width', 'height', 'fps'))
             if any(type(v) is not int or v <= 0 for v in (w, h, fps)):
                 raise ValueError('width, height, fps phải là số nguyên dương')
+            publish_fps = float(self.settings.get('publish_fps', 2.0))
+            if not math.isfinite(publish_fps) or not 0.5 <= publish_fps <= fps:
+                raise ValueError('publish_fps must be between 0.5 and native FPS')
+            publish_interval = 1.0 / publish_fps
         except Exception as exc:
             self._set(f'Cấu hình/SDK lỗi: {exc}')
             return
@@ -84,6 +89,7 @@ class RealSenseCamera:
                 started = True
                 self._set('Đã mở luồng RGB; chờ ảnh')
                 last_frame = None
+                next_publish = 0.0
                 while not self._stop.is_set():
                     frames = pipe.wait_for_frames(2000)
                     color = frames.get_color_frame()
@@ -94,6 +100,10 @@ class RealSenseCamera:
                     if number == last_frame:
                         continue
                     last_frame = number
+                    # Drain the native stream; discard before copying skipped frames.
+                    if stamp < next_publish:
+                        continue
+                    next_publish = stamp + publish_interval
                     rgb = np.asanyarray(color.get_data()).copy()
                     if rgb.shape != (h, w, 3) or rgb.dtype != np.uint8:
                         raise RuntimeError('Ảnh RGB không đúng profile đã cấu hình')
@@ -101,7 +111,7 @@ class RealSenseCamera:
                         break
                     self.sink(rgb)  # latest raw store only, never ONNX/YOLO or network
                     if not self._stop.is_set():
-                        self._set(f'Đang nhận RGB {w}x{h} @ {fps} fps', stamp)
+                        self._set(f'Đang nhận RGB {w}x{h} @ {fps} fps; publish <= {publish_fps:g} fps', stamp)
             except Exception as exc:
                 self._set(f'Mất/không mở được camera: {exc}; thử lại sau 3s')
             finally:

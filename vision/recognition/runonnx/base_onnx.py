@@ -12,7 +12,13 @@ class BaseONNX(ABC):
             model_path (str): ONNX模型路径
             input_size (tuple): 模型输入尺寸 (width, height)
         """
-        self.session = onnxruntime.InferenceSession(model_path)
+        options = onnxruntime.SessionOptions()
+        options.intra_op_num_threads = 1
+        options.inter_op_num_threads = 1
+        options.execution_mode = onnxruntime.ExecutionMode.ORT_SEQUENTIAL
+        options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        options.add_session_config_entry("session.inter_op.allow_spinning", "0")
+        self.session = onnxruntime.InferenceSession(model_path, sess_options=options)
         self.input_name = self.session.get_inputs()[0].name
         self.input_size = input_size
 
