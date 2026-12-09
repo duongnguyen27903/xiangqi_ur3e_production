@@ -1,0 +1,22 @@
+{
+  "task_id": "robot_1796794900646_98e043",
+  "recovery_id": "ff2af11b3b174731a8b22acee0279461",
+  "state": "FAILED",
+  "attempts": [
+    {
+      "cycle_id": "84b125557bfb4e60b85a4ab7467e0be9",
+      "stage": "scene_recheck",
+      "status": "blocked",
+      "error": "Tr\u1ea1ng th\u00e1i b\u00e0n ho\u1eb7c t\u00e2m qu\u00e2n ngu\u1ed3n thay \u0111\u1ed5i trong khi l\u1eadp tuy\u1ebfn.",
+      "error_kind": "RuntimeError",
+      "motion_command_attempted": false,
+      "gripper_command_attempted": false,
+      "completed": false,
+      "home_reached": false
+    }
+  ],
+  "started_utc": "2026-12-09T05:41:40.718345+00:00",
+  "automatic_motion_replay": false,
+  "attempt": 1,
+  "finished_utc": "2026-12-09T05:41:52.257923+00:00"
+}

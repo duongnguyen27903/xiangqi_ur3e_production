@@ -7,21 +7,24 @@ from pathlib import Path
 from threading import Lock, get_ident
 import logging
 from ur3e.receive_pool import ReceivePool
+from ur3e.connection_health import receive_fault
+from ur3e.connection_manager import ConnectionManager
 import numpy as np
 from geometry.pose_math import vec, angle
 from ur3e.motion_settings import direct_config_status
 
 def state(rr, steady=False):
-    if not rr.isConnected(): raise RuntimeError('RTDE Receive disconnected')
+    if not rr.isConnected(): receive_fault(rr,'RTDE Receive disconnected')
     mode=int(rr.getRobotMode()); safety=int(rr.getSafetyMode())
     if mode!=7 or safety!=1:
         raise RuntimeError(f'UR3e state rejected: robot_mode={mode}, safety_mode={safety}')
     t0=float(rr.getTimestamp()); time.sleep(.025); t1=float(rr.getTimestamp())
     if not math.isfinite(t0+t1) or t1<=t0:
-        raise RuntimeError('RTDE data not updating')
+        receive_fault(rr,'RTDE data not updating')
     p,q,qd = vec(rr.getActualTCPPose()),vec(rr.getActualQ()),vec(rr.getActualQd())
     if steady and np.max(np.abs(qd))>.005:
         raise RuntimeError('Robot not stationary')
+    if not rr.isConnected(): receive_fault(rr,'RTDE Receive disconnected during sample')
     return p,q,qd
 
 
@@ -41,6 +44,8 @@ class UR3eDriver:
         self.root = Path(root)
         self._control_lock = Lock()
         self._owned_ctl=None;self._owner=None
+        self.control_cleanup_fault=None
+        self.connection_manager=ConnectionManager(self)
         self._receive_pool=ReceivePool(self._new_receiver,lambda:self.busy) if persistent_receive else None
 
     @staticmethod
@@ -94,10 +99,15 @@ class UR3eDriver:
         if not self._control_lock.acquire(blocking=False):
             raise RuntimeError('BUSY: UR3e control operation already running')
         try:
+            if self.control_cleanup_fault: raise RuntimeError(self.control_cleanup_fault)
             if dashboard(ip,'is in remote control').lower()!='true' or not dashboard(ip,'programState').upper().startswith('STOPPED'):
                 raise RuntimeError('Require Remote Control and no other running program/client')
             from rtde_control import RTDEControlInterface
-            ctl=RTDEControlInterface(ip)
+            try:
+                ctl=RTDEControlInterface(ip)
+            except Exception as exc:
+                self.control_cleanup_fault='RTDE Control startup uncertain; verify actual robot: '+str(exc)
+                raise RuntimeError(self.control_cleanup_fault) from exc
             self._owned_ctl=ctl;self._owner=get_ident()
             logging.getLogger(__name__).info('RTDE_CONTROL_OPEN %s',ip)
             try:
@@ -108,9 +118,16 @@ class UR3eDriver:
                 try:
                     logging.getLogger(__name__).info('RTDE_STOP_SCRIPT')
                     if ctl.stopScript() is False:raise RuntimeError('RTDE stopScript rejected')
+                except BaseException as exc:
+                    self.control_cleanup_fault='RTDE Control stop uncertain; verify actual robot: '+str(exc)
+                    raise RuntimeError(self.control_cleanup_fault) from exc
                 finally:
-                    logging.getLogger(__name__).info('RTDE_CONTROL_CLOSE')
-                    ctl.disconnect()
+                    try:
+                        logging.getLogger(__name__).info('RTDE_CONTROL_CLOSE')
+                        ctl.disconnect()
+                    except BaseException as exc:
+                        self.control_cleanup_fault='RTDE Control disconnect uncertain; verify actual robot: '+str(exc)
+                        raise RuntimeError(self.control_cleanup_fault) from exc
         finally:
             self._control_lock.release()
 
@@ -152,6 +169,11 @@ class UR3eDriver:
             except Exception as exc:
                 errors.append('Dashboard '+command+': '+str(exc))
         result['busy'] = self.busy
+        result['receive_health']=self._receive_pool.health() if self._receive_pool is not None else None
+        result['recovery']=self.connection_manager.status()
+        if self.control_cleanup_fault: errors.append(self.control_cleanup_fault)
+        if result['receive_health'] and (result['receive_health']['fault'] or result['receive_health']['cleanup_fault']):
+            errors.append('RTDE: '+str(result['receive_health']['cleanup_fault'] or result['receive_health']['fault']))
         result['ready'] = bool(not result['busy'] and not errors and result['connected'] and result['rtde_state_ok']
                                and result['remote_control'] is True
                                and (result['program_state'] or '').upper().startswith('STOPPED'))

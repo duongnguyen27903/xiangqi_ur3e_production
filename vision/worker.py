@@ -1,5 +1,6 @@
 """Latest-frame workers. No Gradio, device commands or game permissions."""
 from copy import deepcopy
+from contextlib import contextmanager
 import threading
 import time
 
@@ -10,6 +11,8 @@ class LatestWorker:
         self.interval, self.on_missing = interval, on_missing
         self._lock = threading.Lock()
         self._stop = threading.Event()
+        self._pause = threading.Event()
+        self._inference_gate = threading.Lock()
         self._thread = None
         self._result = None
         self._item = None
@@ -27,6 +30,19 @@ class LatestWorker:
         if self._thread is not None and self._thread is not threading.current_thread():
             self._thread.join(5)
 
+    @contextmanager
+    def suspended(self, timeout=15.):
+        """Drain in-flight background inference; camera acquisition is independent."""
+        self._pause.set()
+        acquired=False
+        try:
+            acquired=self._inference_gate.acquire(timeout=timeout)
+            if not acquired: raise TimeoutError('Background inference did not quiesce: '+self.name)
+            yield
+        finally:
+            self._pause.clear()
+            if acquired: self._inference_gate.release()
+
     def _set(self, state, item=None, result=None):
         with self._lock:
             self._state, self._item, self._result = state, item, result
@@ -35,6 +51,8 @@ class LatestWorker:
         last = None
         missing = False
         while not self._stop.is_set():
+            if self._pause.is_set():
+                self._stop.wait(.05); continue
             try:
                 item = self.raw.fresh()
             except ValueError:
@@ -53,16 +71,19 @@ class LatestWorker:
             if item.sequence == last:
                 self._stop.wait(.05)
                 continue
-            last = item.sequence
-            try:
-                state, result = self.process(item)
-                if self.raw.valid(item):
-                    self._set(dict(state, captured_ms=item.received_ms), item, result)
-                else:
-                    self._set({'state': 'waiting', 'note': 'Kết quả đã cũ hoặc mất phiên camera'})
-            except Exception as exc:
-                self._set({'state': 'error', 'note': f'{type(exc).__name__}: {exc}'})
-                print(self.name, type(exc).__name__, str(exc), flush=True)
+            with self._inference_gate:
+                if self._pause.is_set() or self._stop.is_set() or not self.raw.valid(item):
+                    continue
+                last = item.sequence
+                try:
+                    state, result = self.process(item)
+                    if self.raw.valid(item):
+                        self._set(dict(state, captured_ms=item.received_ms), item, result)
+                    else:
+                        self._set({'state': 'waiting', 'note': 'Kết quả đã cũ hoặc mất phiên camera'})
+                except Exception as exc:
+                    self._set({'state': 'error', 'note': f'{type(exc).__name__}: {exc}'})
+                    print(self.name, type(exc).__name__, str(exc), flush=True)
             self._stop.wait(self.interval)
 
     def status(self):
