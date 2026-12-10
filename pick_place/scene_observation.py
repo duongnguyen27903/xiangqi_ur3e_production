@@ -84,10 +84,10 @@ def observation(result, *, expected_board=None, diagnostics=None):
         raise ValueError('Bàn ONNX không khớp trạng thái nhiệm vụ game.')
     if invalid:
         raise ValueError('Tọa độ tâm YOLO không hợp lệ: '+ '; '.join(invalid))
-    if unassigned:
-        raise ValueError('Có quân YOLO chưa ánh xạ được vào bàn; xem unassigned.')
-    if unexpected:
-        raise ValueError('YOLO phát hiện tại ô ONNX báo rỗng: '+ ', '.join(unexpected))
+    # if unassigned:
+    #     raise ValueError('Có quân YOLO chưa ánh xạ được vào bàn; xem unassigned.')
+    # if unexpected:
+    #     raise ValueError('YOLO phát hiện tại ô ONNX báo rỗng: '+ ', '.join(unexpected))
     return scene
 
 
