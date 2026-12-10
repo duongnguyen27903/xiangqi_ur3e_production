@@ -101,7 +101,7 @@ class RealSenseCamera:
                         continue
                     last_frame = number
                     # Drain the native stream; discard before copying skipped frames.
-                    if stamp < next_publish:
+                    if publish_fps < fps and stamp < next_publish:
                         continue
                     next_publish = stamp + publish_interval
                     rgb = np.asanyarray(color.get_data()).copy()

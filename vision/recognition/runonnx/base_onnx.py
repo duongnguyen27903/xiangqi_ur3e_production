@@ -5,6 +5,8 @@ from abc import ABC, abstractmethod
 from typing import Any, Tuple, Union, List
 
 class BaseONNX(ABC):
+    # Low-budget default for runtime. Standalone calibration may override before session creation.
+    intra_op_num_threads = 1
     def __init__(self, model_path: str, input_size: Tuple[int, int]):
         """初始化ONNX模型基类
 
@@ -13,7 +15,7 @@ class BaseONNX(ABC):
             input_size (tuple): 模型输入尺寸 (width, height)
         """
         options = onnxruntime.SessionOptions()
-        options.intra_op_num_threads = 1
+        options.intra_op_num_threads = self.intra_op_num_threads
         options.inter_op_num_threads = 1
         options.execution_mode = onnxruntime.ExecutionMode.ORT_SEQUENTIAL
         options.add_session_config_entry("session.intra_op.allow_spinning", "0")

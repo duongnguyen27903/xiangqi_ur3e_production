@@ -7,6 +7,7 @@ def main():
     import atexit
     import inspect
     import json
+    import math
     import os
     import threading
     import time
@@ -46,6 +47,32 @@ def main():
 
     load_dotenv(ROOT / '.env')
     FIXED_CONFIG = camera_config(ROOT)
+    # Standalone performance settings: do not mutate the registered profile.
+    from system.project_config import read_yaml_mapping
+    from vision.recognition.runonnx.base_onnx import BaseONNX
+    perf = read_yaml_mapping(ROOT / 'config/calibration_vision.yaml')
+    if set(perf) != {'publish_fps', 'onnx_interval_s', 'ui_refresh_s', 'onnx_intra_op_threads'}:
+        raise ValueError('Invalid calibration_vision.yaml fields')
+    native_settings = dict(FIXED_CONFIG['realsense'])
+    native_fps = native_settings['fps']
+    publish = perf['publish_fps']
+    if publish == 'native':
+        publish = native_fps
+    if type(publish) not in (int, float) or not math.isfinite(publish) or not 0.5 <= publish <= native_fps:
+        raise ValueError('Calibration publish_fps must be native or between 0.5 and native FPS')
+    native_settings['publish_fps'] = float(publish)
+    interval = perf['onnx_interval_s']
+    refresh_seconds = perf['ui_refresh_s']
+    threads = perf['onnx_intra_op_threads']
+    if type(interval) not in (int, float) or not math.isfinite(interval) or not 0 <= interval <= 60:
+        raise ValueError('Calibration onnx_interval_s must be between 0 and 60')
+    if type(refresh_seconds) not in (int, float) or not math.isfinite(refresh_seconds) or not 0.1 <= refresh_seconds <= 10:
+        raise ValueError('Calibration ui_refresh_s must be between 0.1 and 10')
+    if type(threads) is not int or not 0 <= threads <= 64:
+        raise ValueError('Calibration onnx_intra_op_threads must be an integer 0..64')
+    # This launcher is a separate process. Set before lazy ONNX session creation.
+    BaseONNX.intra_op_num_threads = threads
+    print(f'Calibration performance: RGB <= {publish:g} fps; ONNX wait {interval:g}s; UI {refresh_seconds:g}s; ORT threads {threads} (0=auto)', flush=True)
     intrinsics = camera_intrinsics(ROOT, FIXED_CONFIG)
     fixed = FixedCamera(ROOT / 'calibration_v7/board_session.json', FIXED_CONFIG['min_corner_score'], FIXED_CONFIG['max_corner_drift_px'], FIXED_CONFIG['stable_frames'])
     registration = BaseRegistration(ROOT, fixed, intrinsics)
@@ -88,7 +115,7 @@ def main():
     raw_camera = VisionService()
     fixed.attach_source(raw_camera, stable_count=FIXED_CONFIG.get('lock_stable_frames',3),
                         jitter_px=FIXED_CONFIG.get('lock_jitter_px',25), camera_profile=FIXED_CONFIG['realsense'])
-    native_camera = RealSenseCamera(FIXED_CONFIG['realsense'],raw_camera.observe)
+    native_camera = RealSenseCamera(native_settings,raw_camera.observe)
 
     def render_sample(frame, corners):
         overlay = frame.copy()
@@ -103,6 +130,7 @@ def main():
             return {'state':'waiting','note':'Ảnh đã cũ'},None
         try:
             # Shared ONNX image preprocessing/keypoint API; no task/data lock.
+            started = time.perf_counter()
             frame = detector.preprocess(item.frame)
             corners,scores = detector.keypoints(frame)
             corners=np.asarray(corners,float)
@@ -124,7 +152,7 @@ def main():
                     if not current:
                         raise ValueError('Mất phiên camera hoặc ảnh đã cũ')
                     fixed.record_native_sample(item,frame,corners,scores)
-                note=f'ONNX: ảnh #{item.sequence}; dùng Chụp mẫu để xác nhận đúng 4 góc vật lý.'
+                note=f'ONNX: ảnh #{item.sequence}; xử lý {(time.perf_counter()-started)*1000:.0f} ms; dùng Chụp mẫu để xác nhận đúng 4 góc vật lý.'
                 return {'state':'recognized','note':note},overlay
             except Exception as exc:
                 fixed.invalidate()
@@ -148,7 +176,7 @@ def main():
         finally:
             task_lock.release()
 
-    calibration_worker = LatestWorker('calibration-onnx',raw_camera,calibration_frame,on_missing=missing_calibration)
+    calibration_worker = LatestWorker('calibration-onnx',raw_camera,calibration_frame,interval=interval,on_missing=missing_calibration)
 
     def calibration_display():
         try:
@@ -971,7 +999,7 @@ def main():
                     mplan.click(preview_plan,[msource,mdest,mh,mextra],[mstate,mview,mreport,mslider])
                     mslider.change(preview_frame,[mstate,mslider],mview)
                     mcover.click(preview_coverage,mh,[mtable,msummary,mfile])
-        refresh = gr.Timer(.5,active=True)
+        refresh = gr.Timer(refresh_seconds,active=True)
         refresh.tick(calibration_display,None,[webcam,keypoints_output,camera_note],queue=False,show_progress="hidden")
 
     native_camera.start()

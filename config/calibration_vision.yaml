@@ -1,0 +1,9 @@
+# Calibration only. Restart start_calibration.bat after editing.
+# native = publish every native RGB frame; numeric values also accepted.
+publish_fps: native
+# Zero = process next available fresh frame without an artificial delay.
+onnx_interval_s: 0.0
+# UI refresh target; actual FPS depends on inference, encoding and browser.
+ui_refresh_s: 0.125
+# 0 = ONNX Runtime chooses CPU thread count; 1 = previous low-budget mode.
+onnx_intra_op_threads: 0

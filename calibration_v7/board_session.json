@@ -2,20 +2,20 @@
   "version": 1,
   "corners": [
     [
-      397.5,
-      783.75
+      547.5,
+      774.375
     ],
     [
-      505.3125,
-      71.25
+      660.0,
+      90.0
     ],
     [
-      1381.875,
-      765.0
+      1513.125,
+      797.8125
     ],
     [
-      1302.1875,
-      85.3125
+      1447.5,
+      122.8125
     ]
   ],
   "image_wh": [
@@ -31,29 +31,29 @@
   "corner_source": "onnx",
   "intrinsics": null,
   "lock_evidence": {
-    "token": "debd9f1eaaad4286b63fc71c64a70a13",
-    "image": "lock_evidence/debd9f1eaaad4286b63fc71c64a70a13.png",
-    "sha256": "d900d8d350ffa33f34fb27b5e42ed6d0e52a9054bbafe5077b3b33320afaeb54",
-    "sequence": 1713,
+    "token": "01f2382a51ea4bc0a9e21c89e64538e7",
+    "image": "lock_evidence/01f2382a51ea4bc0a9e21c89e64538e7.png",
+    "sha256": "ff9df52dc2bcbeca403c4cc37428a0bcd8f969c5d2f3f9a7a0772270dc6ce36d",
+    "sequence": 961,
     "generation": 0,
-    "captured_ms": 1796722828574,
+    "captured_ms": 1796884566875,
     "orientation": "onnx",
     "raw_corners": [
       [
-        397.5,
-        783.75
+        547.5,
+        774.375
       ],
       [
-        505.3125,
-        71.25
+        660.0,
+        90.0
       ],
       [
-        1381.875,
-        765.0
+        1513.125,
+        797.8125
       ],
       [
-        1302.1875,
-        85.3125
+        1447.5,
+        122.8125
       ]
     ],
     "review_jitter_px": 4.6875,
@@ -62,13 +62,14 @@
       "width": 1920,
       "height": 1080,
       "fps": 8,
+      "publish_fps": 2.0,
       "serial": null
     },
     "previous_label_delta_px": {
-      "A0": 19.327057620082783,
-      "A8": 0.0,
-      "J0": 42.44711783501914,
-      "J8": 10.481568644530265
+      "A0": 150.2926832051381,
+      "A8": 155.81972004932496,
+      "J0": 135.2894033405795,
+      "J8": 150.0732243148324
     }
   }
 }

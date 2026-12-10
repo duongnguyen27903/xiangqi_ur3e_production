@@ -1,0 +1,2871 @@
+{
+  "mode": "READ_ONLY_REFERENCE",
+  "motion_authorized": false,
+  "coordinate_validation_pass": false,
+  "mapping": {
+    "A0": "P2",
+    "A8": "P3",
+    "J0": "P1",
+    "J8": "P4"
+  },
+  "z_mode": "flat_contact",
+  "measured_poses_mm_rad": {
+    "P1": [
+      192.37,
+      -485.72,
+      6.54,
+      -0.0,
+      3.139,
+      0.003
+    ],
+    "P2": [
+      -189.3,
+      -493.74,
+      6.55,
+      -0.0,
+      3.139,
+      0.003
+    ],
+    "P3": [
+      -197.3,
+      -155.76,
+      6.48,
+      -0.0,
+      3.139,
+      0.003
+    ],
+    "P4": [
+      184.85,
+      -146.65,
+      6.46,
+      0.004,
+      -3.127,
+      0.006
+    ]
+  },
+  "geometry_version": "rectangle_flat_contact_v2",
+  "corrected_corners_xyz_mm": {
+    "A0": [
+      -189.4660679238373,
+      -494.05523611034266,
+      5.75
+    ],
+    "A8": [
+      -197.13204476522984,
+      -155.52810694758324,
+      5.75
+    ],
+    "J0": [
+      192.44204476522984,
+      -485.4068930524168,
+      5.75
+    ],
+    "J8": [
+      184.7760679238373,
+      -146.8797638896574,
+      5.75
+    ]
+  },
+  "corrected_physical_xyz_mm": {
+    "P2": [
+      -189.4660679238373,
+      -494.05523611034266,
+      5.75
+    ],
+    "P3": [
+      -197.13204476522984,
+      -155.52810694758324,
+      5.75
+    ],
+    "P1": [
+      192.44204476522984,
+      -485.4068930524168,
+      5.75
+    ],
+    "P4": [
+      184.7760679238373,
+      -146.8797638896574,
+      5.75
+    ]
+  },
+  "corner_correction_mm": {
+    "A0": 0.35630374765302836,
+    "A8": 0.2863273452638833,
+    "J0": 0.32128866899082426,
+    "J8": 0.24136569117465714
+  },
+  "grid_to_base_mm": {
+    "origin": [
+      -189.4660679238373,
+      -494.05523611034266,
+      5.75
+    ],
+    "col_step": [
+      -0.9582471051740669,
+      42.31589114534493,
+      0.0
+    ],
+    "row_step": [
+      42.43423474322968,
+      0.9609270064362048,
+      0.0
+    ]
+  },
+  "fit_rms_mm": 0.30431049724564685,
+  "fit_max_mm": 0.35630374765302836,
+  "step_col_mm": 42.326739550067586,
+  "step_row_mm": 42.44511348736412,
+  "measured_z_range_mm": [
+    6.46,
+    6.55
+  ],
+  "rotation_difference_max_deg": 1.048051032016693,
+  "orientation_reference_rad": [
+    -0.0,
+    3.139,
+    0.003
+  ],
+  "note": "Flat nominal TCP contact reference, not validated grasp height.",
+  "cells": [
+    {
+      "cell": "A0",
+      "reference_xyz_mm": [
+        -189.4660679238373,
+        -494.05523611034266,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.1894660679238373,
+        -0.4940552361103427,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        397.50000000000006,
+        783.7500000000001
+      ],
+      "measured_contact_z_mm": 6.55251657191671,
+      "measured_contact_delta_from_min_mm": 0.09251657191671026,
+      "project_reference_xyz_mm": [
+        -189.4660679238373,
+        -494.05523611034266,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.8025165719167102,
+      "motion_authorized": false
+    },
+    {
+      "cell": "A1",
+      "reference_xyz_mm": [
+        -190.42431502901138,
+        -451.7393449649977,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.1904243150290114,
+        -0.45173934496499774,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        413.73109685710205,
+        676.4836207704566
+      ],
+      "measured_contact_z_mm": 6.543140139656494,
+      "measured_contact_delta_from_min_mm": 0.0831401396564937,
+      "project_reference_xyz_mm": [
+        -190.42431502901138,
+        -451.7393449649977,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7931401396564937,
+      "motion_authorized": false
+    },
+    {
+      "cell": "A2",
+      "reference_xyz_mm": [
+        -191.38256213418543,
+        -409.4234538196528,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.19138256213418545,
+        -0.40942345381965284,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        429.04121530939943,
+        575.3037075204909
+      ],
+      "measured_contact_z_mm": 6.533763707396276,
+      "measured_contact_delta_from_min_mm": 0.07376370739627625,
+      "project_reference_xyz_mm": [
+        -191.38256213418543,
+        -409.4234538196528,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7837637073962762,
+      "motion_authorized": false
+    },
+    {
+      "cell": "A3",
+      "reference_xyz_mm": [
+        -192.3408092393595,
+        -367.10756267430787,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.19234080923935948,
+        -0.3671075626743079,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        443.5065794993219,
+        479.70651809143845
+      ],
+      "measured_contact_z_mm": 6.52438727513606,
+      "measured_contact_delta_from_min_mm": 0.06438727513605969,
+      "project_reference_xyz_mm": [
+        -192.3408092393595,
+        -367.10756267430787,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7743872751360596,
+      "motion_authorized": false
+    },
+    {
+      "cell": "A4",
+      "reference_xyz_mm": [
+        -193.29905634453357,
+        -324.791671528963,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.19329905634453357,
+        -0.324791671528963,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        457.19522787887587,
+        389.2424070613423
+      ],
+      "measured_contact_z_mm": 6.515010842875843,
+      "measured_contact_delta_from_min_mm": 0.055010842875843124,
+      "project_reference_xyz_mm": [
+        -193.29905634453357,
+        -324.791671528963,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7650108428758431,
+      "motion_authorized": false
+    },
+    {
+      "cell": "A5",
+      "reference_xyz_mm": [
+        -194.25730344970765,
+        -282.47578038361803,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.19425730344970765,
+        -0.28247578038361804,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        470.1680833042534,
+        303.5087538153693
+      ],
+      "measured_contact_z_mm": 6.505634410615626,
+      "measured_contact_delta_from_min_mm": 0.045634410615625676,
+      "project_reference_xyz_mm": [
+        -194.25730344970765,
+        -282.47578038361803,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7556344106156256,
+      "motion_authorized": false
+    },
+    {
+      "cell": "A6",
+      "reference_xyz_mm": [
+        -195.2155505548817,
+        -240.15988923827308,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.1952155505548817,
+        -0.24015988923827308,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        482.47985953871193,
+        222.1439717441651
+      ],
+      "measured_contact_z_mm": 6.496257978355409,
+      "measured_contact_delta_from_min_mm": 0.036257978355409115,
+      "project_reference_xyz_mm": [
+        -195.2155505548817,
+        -240.15988923827308,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7462579783554091,
+      "motion_authorized": false
+    },
+    {
+      "cell": "A7",
+      "reference_xyz_mm": [
+        -196.17379766005575,
+        -197.8439980929282,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.19617379766005574,
+        -0.19784399809292819,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        494.1798326162242,
+        144.82241053625782
+      ],
+      "measured_contact_z_mm": 6.4868815460951925,
+      "measured_contact_delta_from_min_mm": 0.026881546095192554,
+      "project_reference_xyz_mm": [
+        -196.17379766005575,
+        -197.8439980929282,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7368815460951925,
+      "motion_authorized": false
+    },
+    {
+      "cell": "A8",
+      "reference_xyz_mm": [
+        -197.13204476522984,
+        -155.52810694758324,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.19713204476522983,
+        -0.15552810694758323,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        505.3125000000001,
+        71.25000000000006
+      ],
+      "measured_contact_z_mm": 6.477505113834976,
+      "measured_contact_delta_from_min_mm": 0.017505113834975994,
+      "project_reference_xyz_mm": [
+        -197.13204476522984,
+        -155.52810694758324,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.727505113834976,
+      "motion_authorized": false
+    },
+    {
+      "cell": "B0",
+      "reference_xyz_mm": [
+        -147.03183318060763,
+        -493.0943091039065,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.14703183318060764,
+        -0.4930943091039065,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        512.0220357115595,
+        781.5686278912084
+      ],
+      "measured_contact_z_mm": 6.550847495722079,
+      "measured_contact_delta_from_min_mm": 0.09084749572207862,
+      "project_reference_xyz_mm": [
+        -147.03183318060763,
+        -493.0943091039065,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.8008474957220786,
+      "motion_authorized": false
+    },
+    {
+      "cell": "B1",
+      "reference_xyz_mm": [
+        -147.9900802857817,
+        -450.77841795856153,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.1479900802857817,
+        -0.45077841795856155,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        524.8355746482466,
+        674.9782363033204
+      ],
+      "measured_contact_z_mm": 6.541471063461862,
+      "measured_contact_delta_from_min_mm": 0.08147106346186206,
+      "project_reference_xyz_mm": [
+        -147.9900802857817,
+        -450.77841795856153,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.791471063461862,
+      "motion_authorized": false
+    },
+    {
+      "cell": "B2",
+      "reference_xyz_mm": [
+        -148.94832739095574,
+        -408.46252681321664,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.14894832739095573,
+        -0.40846252681321665,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        536.92608836692,
+        574.4023846092737
+      ],
+      "measured_contact_z_mm": 6.5320946312016455,
+      "measured_contact_delta_from_min_mm": 0.0720946312016455,
+      "project_reference_xyz_mm": [
+        -148.94832739095574,
+        -408.46252681321664,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7820946312016455,
+      "motion_authorized": false
+    },
+    {
+      "cell": "B3",
+      "reference_xyz_mm": [
+        -149.9065744961298,
+        -366.1466356678717,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.1499065744961298,
+        -0.3661466356678717,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        548.3530945245776,
+        479.3459706833294
+      ],
+      "measured_contact_z_mm": 6.522718198941428,
+      "measured_contact_delta_from_min_mm": 0.06271819894142805,
+      "project_reference_xyz_mm": [
+        -149.9065744961298,
+        -366.1466356678717,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.772718198941428,
+      "motion_authorized": false
+    },
+    {
+      "cell": "B4",
+      "reference_xyz_mm": [
+        -150.8648216013039,
+        -323.8307445225268,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.1508648216013039,
+        -0.3238307445225268,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        559.1697527738619,
+        389.3667819392669
+      ],
+      "measured_contact_z_mm": 6.5133417666812115,
+      "measured_contact_delta_from_min_mm": 0.05334176668121149,
+      "project_reference_xyz_mm": [
+        -150.8648216013039,
+        -323.8307445225268,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7633417666812115,
+      "motion_authorized": false
+    },
+    {
+      "cell": "B5",
+      "reference_xyz_mm": [
+        -151.82306870647795,
+        -281.51485337718185,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.15182306870647796,
+        -0.28151485337718185,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        569.4236916755821,
+        304.06861659610064
+      ],
+      "measured_contact_z_mm": 6.503965334420995,
+      "measured_contact_delta_from_min_mm": 0.04396533442099493,
+      "project_reference_xyz_mm": [
+        -151.82306870647795,
+        -281.51485337718185,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7539653344209949,
+      "motion_authorized": false
+    },
+    {
+      "cell": "B6",
+      "reference_xyz_mm": [
+        -152.781315811652,
+        -239.19896223183687,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.152781315811652,
+        -0.23919896223183687,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        579.1577098267019,
+        223.0954512919552
+      ],
+      "measured_contact_z_mm": 6.494588902160778,
+      "measured_contact_delta_from_min_mm": 0.03458890216077837,
+      "project_reference_xyz_mm": [
+        -152.781315811652,
+        -239.19896223183687,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7445889021607783,
+      "motion_authorized": false
+    },
+    {
+      "cell": "B7",
+      "reference_xyz_mm": [
+        -153.73956291682606,
+        -196.88307108649198,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.15373956291682606,
+        -0.19688307108649197,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        588.4103729743027,
+        146.12647394645182
+      ],
+      "measured_contact_z_mm": 6.485212469900561,
+      "measured_contact_delta_from_min_mm": 0.02521246990056092,
+      "project_reference_xyz_mm": [
+        -153.73956291682606,
+        -196.88307108649198,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7352124699005609,
+      "motion_authorized": false
+    },
+    {
+      "cell": "B8",
+      "reference_xyz_mm": [
+        -154.69781002200017,
+        -154.56717994114703,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.15469781002200017,
+        -0.15456717994114702,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        597.2165246836636,
+        72.87183572971172
+      ],
+      "measured_contact_z_mm": 6.475836037640344,
+      "measured_contact_delta_from_min_mm": 0.015836037640344358,
+      "project_reference_xyz_mm": [
+        -154.69781002200017,
+        -154.56717994114703,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7258360376403443,
+      "motion_authorized": false
+    },
+    {
+      "cell": "C0",
+      "reference_xyz_mm": [
+        -104.59759843737794,
+        -492.13338209747025,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.10459759843737794,
+        -0.49213338209747026,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        625.2046383882935,
+        779.4127687926041
+      ],
+      "measured_contact_z_mm": 6.549178419527448,
+      "measured_contact_delta_from_min_mm": 0.08917841952744787,
+      "project_reference_xyz_mm": [
+        -104.59759843737794,
+        -492.13338209747025,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7991784195274478,
+      "motion_authorized": false
+    },
+    {
+      "cell": "C1",
+      "reference_xyz_mm": [
+        -105.55584554255202,
+        -449.8174909521253,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.10555584554255203,
+        -0.4498174909521253,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        634.6781029463644,
+        673.4899503294482
+      ],
+      "measured_contact_z_mm": 6.53980198726723,
+      "measured_contact_delta_from_min_mm": 0.07980198726723042,
+      "project_reference_xyz_mm": [
+        -105.55584554255202,
+        -449.8174909521253,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7898019872672304,
+      "motion_authorized": false
+    },
+    {
+      "cell": "C2",
+      "reference_xyz_mm": [
+        -106.51409264772607,
+        -407.5015998067804,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.10651409264772607,
+        -0.4075015998067804,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        643.6199621569236,
+        573.511011887519
+      ],
+      "measured_contact_z_mm": 6.530425555007014,
+      "measured_contact_delta_from_min_mm": 0.07042555500701386,
+      "project_reference_xyz_mm": [
+        -106.51409264772607,
+        -407.5015998067804,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7804255550070138,
+      "motion_authorized": false
+    },
+    {
+      "cell": "C3",
+      "reference_xyz_mm": [
+        -107.47233975290013,
+        -365.18570866143546,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.10747233975290013,
+        -0.36518570866143546,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        652.0737415089187,
+        478.9892949232569
+      ],
+      "measured_contact_z_mm": 6.521049122746797,
+      "measured_contact_delta_from_min_mm": 0.0610491227467973,
+      "project_reference_xyz_mm": [
+        -107.47233975290013,
+        -365.18570866143546,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7710491227467973,
+      "motion_authorized": false
+    },
+    {
+      "cell": "C4",
+      "reference_xyz_mm": [
+        -108.43058685807421,
+        -322.86981751609056,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.1084305868580742,
+        -0.32286981751609056,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        660.078341159761,
+        389.489856730495
+      ],
+      "measured_contact_z_mm": 6.511672690486581,
+      "measured_contact_delta_from_min_mm": 0.05167269048658074,
+      "project_reference_xyz_mm": [
+        -108.43058685807421,
+        -322.86981751609056,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7616726904865807,
+      "motion_authorized": false
+    },
+    {
+      "cell": "C5",
+      "reference_xyz_mm": [
+        -109.38883396324829,
+        -280.5539263707456,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.10938883396324829,
+        -0.2805539263707456,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        667.6686344363193,
+        304.62277860013614
+      ],
+      "measured_contact_z_mm": 6.502296258226363,
+      "measured_contact_delta_from_min_mm": 0.04229625822636329,
+      "project_reference_xyz_mm": [
+        -109.38883396324829,
+        -280.5539263707456,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7522962582263633,
+      "motion_authorized": false
+    },
+    {
+      "cell": "C6",
+      "reference_xyz_mm": [
+        -110.34708106842234,
+        -238.23803522540067,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.11034708106842234,
+        -0.23823803522540066,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        674.8759757476628,
+        224.03748684717723
+      ],
+      "measured_contact_z_mm": 6.492919825966147,
+      "measured_contact_delta_from_min_mm": 0.03291982596614673,
+      "project_reference_xyz_mm": [
+        -110.34708106842234,
+        -238.23803522540067,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7429198259661467,
+      "motion_authorized": false
+    },
+    {
+      "cell": "C7",
+      "reference_xyz_mm": [
+        -111.3053281735964,
+        -195.92214408005577,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.1113053281735964,
+        -0.19592214408005576,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        681.7286335124725,
+        147.4179122488147
+      ],
+      "measured_contact_z_mm": 6.48354339370593,
+      "measured_contact_delta_from_min_mm": 0.02354339370593017,
+      "project_reference_xyz_mm": [
+        -111.3053281735964,
+        -195.92214408005577,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7335433937059301,
+      "motion_authorized": false
+    },
+    {
+      "cell": "C8",
+      "reference_xyz_mm": [
+        -112.26357527877047,
+        -153.60625293471082,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.11226357527877047,
+        -0.15360625293471084,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        688.2521607064289,
+        74.47834695364293
+      ],
+      "measured_contact_z_mm": 6.474166961445713,
+      "measured_contact_delta_from_min_mm": 0.014166961445712722,
+      "project_reference_xyz_mm": [
+        -112.26357527877047,
+        -153.60625293471082,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7241669614457127,
+      "motion_authorized": false
+    },
+    {
+      "cell": "D0",
+      "reference_xyz_mm": [
+        -62.16336369414826,
+        -491.17245509103407,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.06216336369414826,
+        -0.4911724550910341,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        737.0711701306137,
+        777.2819777117979
+      ],
+      "measured_contact_z_mm": 6.547509343332816,
+      "measured_contact_delta_from_min_mm": 0.08750934333281624,
+      "project_reference_xyz_mm": [
+        -62.16336369414826,
+        -491.17245509103407,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7975093433328162,
+      "motion_authorized": false
+    },
+    {
+      "cell": "D1",
+      "reference_xyz_mm": [
+        -63.12161079932234,
+        -448.8565639456891,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.06312161079932234,
+        -0.4488565639456891,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        743.2800605952348,
+        672.0184731811327
+      ],
+      "measured_contact_z_mm": 6.5381329110726,
+      "measured_contact_delta_from_min_mm": 0.07813291107259968,
+      "project_reference_xyz_mm": [
+        -63.12161079932234,
+        -448.8565639456891,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7881329110725996,
+      "motion_authorized": false
+    },
+    {
+      "cell": "D2",
+      "reference_xyz_mm": [
+        -64.0798579044964,
+        -406.5406728003442,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.0640798579044964,
+        -0.4065406728003442,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        749.1424505397803,
+        572.6294254914594
+      ],
+      "measured_contact_z_mm": 6.528756478812382,
+      "measured_contact_delta_from_min_mm": 0.06875647881238223,
+      "project_reference_xyz_mm": [
+        -64.0798579044964,
+        -406.5406728003442,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7787564788123822,
+      "motion_authorized": false
+    },
+    {
+      "cell": "D3",
+      "reference_xyz_mm": [
+        -65.03810500967045,
+        -364.2247816549993,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.06503810500967044,
+        -0.3642247816549993,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        754.6865583823936,
+        478.6364287821784
+      ],
+      "measured_contact_z_mm": 6.519380046552166,
+      "measured_contact_delta_from_min_mm": 0.059380046552165666,
+      "project_reference_xyz_mm": [
+        -65.03810500967045,
+        -364.2247816549993,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7693800465521656,
+      "motion_authorized": false
+    },
+    {
+      "cell": "D4",
+      "reference_xyz_mm": [
+        -65.99635211484453,
+        -321.9088905096544,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.06599635211484453,
+        -0.3219088905096544,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        759.9376194402606,
+        389.61165171368873
+      ],
+      "measured_contact_z_mm": 6.510003614291949,
+      "measured_contact_delta_from_min_mm": 0.050003614291949106,
+      "project_reference_xyz_mm": [
+        -65.99635211484453,
+        -321.9088905096544,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7600036142919491,
+      "motion_authorized": false
+    },
+    {
+      "cell": "D5",
+      "reference_xyz_mm": [
+        -66.95459922001861,
+        -279.59299936430943,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.0669545992200186,
+        -0.2795929993643094,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        764.9182699766982,
+        305.1713264582587
+      ],
+      "measured_contact_z_mm": 6.5006271820317325,
+      "measured_contact_delta_from_min_mm": 0.040627182031732545,
+      "project_reference_xyz_mm": [
+        -66.95459922001861,
+        -279.59299936430943,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7506271820317325,
+      "motion_authorized": false
+    },
+    {
+      "cell": "D6",
+      "reference_xyz_mm": [
+        -67.91284632519266,
+        -237.27710821896446,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.06791284632519266,
+        -0.23727710821896444,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        769.6488734064841,
+        224.97021832122795
+      ],
+      "measured_contact_z_mm": 6.491250749771515,
+      "measured_contact_delta_from_min_mm": 0.031250749771515096,
+      "project_reference_xyz_mm": [
+        -67.91284632519266,
+        -237.27710821896446,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7412507497715151,
+      "motion_authorized": false
+    },
+    {
+      "cell": "D7",
+      "reference_xyz_mm": [
+        -68.87109343036671,
+        -194.96121707361957,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.06887109343036671,
+        -0.19496121707361957,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        774.147798574098,
+        148.6969079024485
+      ],
+      "measured_contact_z_mm": 6.4818743175112985,
+      "measured_contact_delta_from_min_mm": 0.021874317511298536,
+      "project_reference_xyz_mm": [
+        -68.87109343036671,
+        -194.96121707361957,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7318743175112985,
+      "motion_authorized": false
+    },
+    {
+      "cell": "D8",
+      "reference_xyz_mm": [
+        -69.8293405355408,
+        -152.64532592827462,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.0698293405355408,
+        -0.15264532592827462,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        778.4316581237078,
+        76.06974984924192
+      ],
+      "measured_contact_z_mm": 6.472497885251082,
+      "measured_contact_delta_from_min_mm": 0.012497885251081975,
+      "project_reference_xyz_mm": [
+        -69.8293405355408,
+        -152.64532592827462,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7224978852510819,
+      "motion_authorized": false
+    },
+    {
+      "cell": "E0",
+      "reference_xyz_mm": [
+        -19.72912895091858,
+        -490.21152808459783,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.01972912895091858,
+        -0.49021152808459784,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        847.644452877144,
+        775.1758199451973
+      ],
+      "measured_contact_z_mm": 6.545840267138185,
+      "measured_contact_delta_from_min_mm": 0.0858402671381846,
+      "project_reference_xyz_mm": [
+        -19.72912895091858,
+        -490.21152808459783,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7958402671381846,
+      "motion_authorized": false
+    },
+    {
+      "cell": "E1",
+      "reference_xyz_mm": [
+        -20.68737605609266,
+        -447.8956369392529,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.02068737605609266,
+        -0.4478956369392529,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        850.6623462414516,
+        670.5635216969876
+      ],
+      "measured_contact_z_mm": 6.536463834877968,
+      "measured_contact_delta_from_min_mm": 0.07646383487796804,
+      "project_reference_xyz_mm": [
+        -20.68737605609266,
+        -447.8956369392529,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.786463834877968,
+      "motion_authorized": false
+    },
+    {
+      "cell": "E2",
+      "reference_xyz_mm": [
+        -21.645623161266712,
+        -405.579745793908,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.02164562316126671,
+        -0.405579745793908,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        853.5127390484427,
+        571.7574651357843
+      ],
+      "measured_contact_z_mm": 6.527087402617751,
+      "measured_contact_delta_from_min_mm": 0.06708740261775148,
+      "project_reference_xyz_mm": [
+        -21.645623161266712,
+        -405.579745793908,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7770874026177514,
+      "motion_authorized": false
+    },
+    {
+      "cell": "E3",
+      "reference_xyz_mm": [
+        -22.603870266440765,
+        -363.26385464856304,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.022603870266440763,
+        -0.36326385464856303,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        856.2091997991749,
+        478.28731154906507
+      ],
+      "measured_contact_z_mm": 6.517710970357535,
+      "measured_contact_delta_from_min_mm": 0.05771097035753492,
+      "project_reference_xyz_mm": [
+        -22.603870266440765,
+        -363.26385464856304,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7677109703575349,
+      "motion_authorized": false
+    },
+    {
+      "cell": "E4",
+      "reference_xyz_mm": [
+        -23.562117371614846,
+        -320.94796350321815,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.023562117371614847,
+        -0.32094796350321814,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        858.763870024263,
+        389.7321867479513
+      ],
+      "measured_contact_z_mm": 6.508334538097317,
+      "measured_contact_delta_from_min_mm": 0.04833453809731747,
+      "project_reference_xyz_mm": [
+        -23.562117371614846,
+        -320.94796350321815,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7583345380973174,
+      "motion_authorized": false
+    },
+    {
+      "cell": "E5",
+      "reference_xyz_mm": [
+        -24.520364476788927,
+        -278.6320723578732,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.024520364476788927,
+        -0.2786320723578732,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        861.1876470674516,
+        305.7143450548066
+      ],
+      "measured_contact_z_mm": 6.498958105837101,
+      "measured_contact_delta_from_min_mm": 0.03895810583710091,
+      "project_reference_xyz_mm": [
+        -24.520364476788927,
+        -278.6320723578732,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7489581058371009,
+      "motion_authorized": false
+    },
+    {
+      "cell": "E6",
+      "reference_xyz_mm": [
+        -25.47861158196298,
+        -236.31618121252825,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.02547861158196298,
+        -0.23631618121252826,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        863.4903394752315,
+        225.89378287539495
+      ],
+      "measured_contact_z_mm": 6.489581673576884,
+      "measured_contact_delta_from_min_mm": 0.02958167357688435,
+      "project_reference_xyz_mm": [
+        -25.47861158196298,
+        -236.31618121252825,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7395816735768843,
+      "motion_authorized": false
+    },
+    {
+      "cell": "E7",
+      "reference_xyz_mm": [
+        -26.436858687137033,
+        -194.00029006718336,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.026436858687137032,
+        -0.19400029006718336,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        865.6807996655909,
+        149.96363986742583
+      ],
+      "measured_contact_z_mm": 6.480205241316668,
+      "measured_contact_delta_from_min_mm": 0.020205241316667788,
+      "project_reference_xyz_mm": [
+        -26.436858687137033,
+        -194.00029006718336,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7302052413166678,
+      "motion_authorized": false
+    },
+    {
+      "cell": "E8",
+      "reference_xyz_mm": [
+        -27.395105792311114,
+        -151.6843989218384,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        -0.027395105792311112,
+        -0.1516843989218384,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        867.7670376596095,
+        77.64625654693424
+      ],
+      "measured_contact_z_mm": 6.47082880905645,
+      "measured_contact_delta_from_min_mm": 0.01082880905645034,
+      "project_reference_xyz_mm": [
+        -27.395105792311114,
+        -151.6843989218384,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7208288090564503,
+      "motion_authorized": false
+    },
+    {
+      "cell": "F0",
+      "reference_xyz_mm": [
+        22.705105792311116,
+        -489.25060107816165,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.022705105792311116,
+        -0.48925060107816165,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        956.9467839265424,
+        773.0938707823517
+      ],
+      "measured_contact_z_mm": 6.544171190943554,
+      "measured_contact_delta_from_min_mm": 0.08417119094355385,
+      "project_reference_xyz_mm": [
+        22.705105792311116,
+        -489.25060107816165,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7941711909435538,
+      "motion_authorized": false
+    },
+    {
+      "cell": "F1",
+      "reference_xyz_mm": [
+        21.746858687137035,
+        -446.9347099328167,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.021746858687137036,
+        -0.4469347099328167,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        956.8453917414704,
+        669.1248190402915
+      ],
+      "measured_contact_z_mm": 6.534794758683336,
+      "measured_contact_delta_from_min_mm": 0.0747947586833364,
+      "project_reference_xyz_mm": [
+        21.746858687137035,
+        -446.9347099328167,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7847947586833364,
+      "motion_authorized": false
+    },
+    {
+      "cell": "F2",
+      "reference_xyz_mm": [
+        20.788611581962982,
+        -404.6188187874718,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.020788611581962983,
+        -0.4046188187874718,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        956.7495965172247,
+        570.8949740164865
+      ],
+      "measured_contact_z_mm": 6.52541832642312,
+      "measured_contact_delta_from_min_mm": 0.06541832642311984,
+      "project_reference_xyz_mm": [
+        20.788611581962982,
+        -404.6188187874718,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7754183264231198,
+      "motion_authorized": false
+    },
+    {
+      "cell": "F3",
+      "reference_xyz_mm": [
+        19.83036447678893,
+        -362.30292764212686,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.01983036447678893,
+        -0.36230292764212685,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        956.6589472637334,
+        477.9418837960795
+      ],
+      "measured_contact_z_mm": 6.516041894162903,
+      "measured_contact_delta_from_min_mm": 0.05604189416290328,
+      "project_reference_xyz_mm": [
+        19.83036447678893,
+        -362.30292764212686,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7660418941629032,
+      "motion_authorized": false
+    },
+    {
+      "cell": "F4",
+      "reference_xyz_mm": [
+        18.87211737161485,
+        -319.98703649678197,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.018872117371614847,
+        -0.31998703649678195,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        956.5730401765286,
+        389.85148128362204
+      ],
+      "measured_contact_z_mm": 6.506665461902687,
+      "measured_contact_delta_from_min_mm": 0.04666546190268672,
+      "project_reference_xyz_mm": [
+        18.87211737161485,
+        -319.98703649678197,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7566654619026867,
+      "motion_authorized": false
+    },
+    {
+      "cell": "F5",
+      "reference_xyz_mm": [
+        17.913870266440767,
+        -277.671145351437,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.017913870266440767,
+        -0.277671145351437,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        956.4915126229554,
+        306.25191757146206
+      ],
+      "measured_contact_z_mm": 6.497289029642469,
+      "measured_contact_delta_from_min_mm": 0.037289029642469274,
+      "project_reference_xyz_mm": [
+        17.913870266440767,
+        -277.671145351437,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7472890296424692,
+      "motion_authorized": false
+    },
+    {
+      "cell": "F6",
+      "reference_xyz_mm": [
+        16.955623161266715,
+        -235.35525420609207,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.016955623161266715,
+        -0.23535525420609207,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        956.4140380252657,
+        226.80831498809695
+      ],
+      "measured_contact_z_mm": 6.487912597382253,
+      "measured_contact_delta_from_min_mm": 0.027912597382252713,
+      "project_reference_xyz_mm": [
+        16.955623161266715,
+        -235.35525420609207,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7379125973822527,
+      "motion_authorized": false
+    },
+    {
+      "cell": "F7",
+      "reference_xyz_mm": [
+        15.997376056092662,
+        -193.03936306074718,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.015997376056092662,
+        -0.19303936306074718,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        956.3403214883277,
+        151.21828368826615
+      ],
+      "measured_contact_z_mm": 6.478536165122036,
+      "measured_contact_delta_from_min_mm": 0.018536165122036152,
+      "project_reference_xyz_mm": [
+        15.997376056092662,
+        -193.03936306074718,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7285361651220361,
+      "motion_authorized": false
+    },
+    {
+      "cell": "F8",
+      "reference_xyz_mm": [
+        15.039128950918581,
+        -150.72347191540223,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.01503912895091858,
+        -0.15072347191540222,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        956.2700960485329,
+        79.20807522438588
+      ],
+      "measured_contact_z_mm": 6.46915973286182,
+      "measured_contact_delta_from_min_mm": 0.009159732861819592,
+      "project_reference_xyz_mm": [
+        15.039128950918581,
+        -150.72347191540223,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7191597328618196,
+      "motion_authorized": false
+    },
+    {
+      "cell": "G0",
+      "reference_xyz_mm": [
+        65.13934053554078,
+        -488.2896740717254,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.06513934053554078,
+        -0.4882896740717254,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1064.9999509271497,
+        771.0357152204352
+      ],
+      "measured_contact_z_mm": 6.542502114748922,
+      "measured_contact_delta_from_min_mm": 0.08250211474892222,
+      "project_reference_xyz_mm": [
+        65.13934053554078,
+        -488.2896740717254,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7925021147489222,
+      "motion_authorized": false
+    },
+    {
+      "cell": "G1",
+      "reference_xyz_mm": [
+        64.1810934303667,
+        -445.97378292638047,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.0641810934303667,
+        -0.44597378292638046,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1061.8491751219615,
+        667.7020945233853
+      ],
+      "measured_contact_z_mm": 6.533125682488706,
+      "measured_contact_delta_from_min_mm": 0.07312568248870566,
+      "project_reference_xyz_mm": [
+        64.1810934303667,
+        -445.97378292638047,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7831256824887056,
+      "motion_authorized": false
+    },
+    {
+      "cell": "G2",
+      "reference_xyz_mm": [
+        63.22284632519265,
+        -403.6578917810356,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.06322284632519265,
+        -0.40365789178103556,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1058.8713863337712,
+        570.0417987168586
+      ],
+      "measured_contact_z_mm": 6.523749250228489,
+      "measured_contact_delta_from_min_mm": 0.0637492502284891,
+      "project_reference_xyz_mm": [
+        63.22284632519265,
+        -403.6578917810356,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7737492502284891,
+      "motion_authorized": false
+    },
+    {
+      "cell": "G3",
+      "reference_xyz_mm": [
+        62.264599220018596,
+        -361.3420006356906,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.0622645992200186,
+        -0.3613420006356906,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1056.0527189376578,
+        477.60008734485194
+      ],
+      "measured_contact_z_mm": 6.514372817968272,
+      "measured_contact_delta_from_min_mm": 0.05437281796827165,
+      "project_reference_xyz_mm": [
+        62.264599220018596,
+        -361.3420006356906,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7643728179682716,
+      "motion_authorized": false
+    },
+    {
+      "cell": "G4",
+      "reference_xyz_mm": [
+        61.306352114844515,
+        -319.02610949034573,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.06130635211484452,
+        -0.3190261094903457,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1053.380750596456,
+        389.9695543727395
+      ],
+      "measured_contact_z_mm": 6.504996385708055,
+      "measured_contact_delta_from_min_mm": 0.04499638570805509,
+      "project_reference_xyz_mm": [
+        61.306352114844515,
+        -319.02610949034573,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.754996385708055,
+      "motion_authorized": false
+    },
+    {
+      "cell": "G5",
+      "reference_xyz_mm": [
+        60.348105009670434,
+        -276.7102183450008,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.06034810500967043,
+        -0.27671021834500076,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1050.8443192319612,
+        306.7841255297298
+      ],
+      "measured_contact_z_mm": 6.4956199534478385,
+      "measured_contact_delta_from_min_mm": 0.035619953447838526,
+      "project_reference_xyz_mm": [
+        60.348105009670434,
+        -276.7102183450008,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7456199534478385,
+      "motion_authorized": false
+    },
+    {
+      "cell": "G6",
+      "reference_xyz_mm": [
+        59.38985790449638,
+        -234.39432719965586,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.05938985790449638,
+        -0.23439432719965586,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1048.4333671598797,
+        227.7139465201608
+      ],
+      "measured_contact_z_mm": 6.486243521187622,
+      "measured_contact_delta_from_min_mm": 0.026243521187621965,
+      "project_reference_xyz_mm": [
+        59.38985790449638,
+        -234.39432719965586,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7362435211876219,
+      "motion_authorized": false
+    },
+    {
+      "cell": "G7",
+      "reference_xyz_mm": [
+        58.43161079932233,
+        -192.07843605431097,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.058431610799322325,
+        -0.19207843605431096,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1046.1388077987046,
+        152.4610115750338
+      ],
+      "measured_contact_z_mm": 6.4768670889274045,
+      "measured_contact_delta_from_min_mm": 0.016867088927404517,
+      "project_reference_xyz_mm": [
+        58.43161079932233,
+        -192.07843605431097,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7268670889274045,
+      "motion_authorized": false
+    },
+    {
+      "cell": "G8",
+      "reference_xyz_mm": [
+        57.47336369414825,
+        -149.76254490896602,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.057473363694148245,
+        -0.149762544908966,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1043.9524112281524,
+        80.75541019814382
+      ],
+      "measured_contact_z_mm": 6.467490656667188,
+      "measured_contact_delta_from_min_mm": 0.007490656667187956,
+      "project_reference_xyz_mm": [
+        57.47336369414825,
+        -149.76254490896602,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7174906566671879,
+      "motion_authorized": false
+    },
+    {
+      "cell": "H0",
+      "reference_xyz_mm": [
+        107.57357527877045,
+        -487.32874706528924,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.10757357527877044,
+        -0.4873287470652892,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1171.8252463556282,
+        769.0009476884642
+      ],
+      "measured_contact_z_mm": 6.540833038554291,
+      "measured_contact_delta_from_min_mm": 0.08083303855429147,
+      "project_reference_xyz_mm": [
+        107.57357527877045,
+        -487.32874706528924,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7908330385542914,
+      "motion_authorized": false
+    },
+    {
+      "cell": "H1",
+      "reference_xyz_mm": [
+        106.61532817359637,
+        -445.0128559199443,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.10661532817359637,
+        -0.4450128559199443,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1165.6932331107375,
+        666.2950834378865
+      ],
+      "measured_contact_z_mm": 6.531456606294074,
+      "measured_contact_delta_from_min_mm": 0.07145660629407402,
+      "project_reference_xyz_mm": [
+        106.61532817359637,
+        -445.0128559199443,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.781456606294074,
+      "motion_authorized": false
+    },
+    {
+      "cell": "H2",
+      "reference_xyz_mm": [
+        105.65708106842231,
+        -402.6969647745994,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.10565708106842231,
+        -0.4026969647745994,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1159.8960773283854,
+        569.1977891165179
+      ],
+      "measured_contact_z_mm": 6.522080174033857,
+      "measured_contact_delta_from_min_mm": 0.06208017403385746,
+      "project_reference_xyz_mm": [
+        105.65708106842231,
+        -402.6969647745994,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7720801740338574,
+      "motion_authorized": false
+    },
+    {
+      "cell": "H3",
+      "reference_xyz_mm": [
+        104.69883396324826,
+        -360.38107362925444,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.10469883396324826,
+        -0.3603810736292544,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1154.407079138812,
+        477.26186523381466
+      ],
+      "measured_contact_z_mm": 6.512703741773641,
+      "measured_contact_delta_from_min_mm": 0.0527037417736409,
+      "project_reference_xyz_mm": [
+        104.69883396324826,
+        -360.38107362925444,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7627037417736409,
+      "motion_authorized": false
+    },
+    {
+      "cell": "H4",
+      "reference_xyz_mm": [
+        103.74058685807418,
+        -318.06518248390955,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.10374058685807418,
+        -0.3180651824839095,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1149.2023037346933,
+        390.086424679185
+      ],
+      "measured_contact_z_mm": 6.503327309513423,
+      "measured_contact_delta_from_min_mm": 0.04332730951342345,
+      "project_reference_xyz_mm": [
+        103.74058685807418,
+        -318.06518248390955,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7533273095134234,
+      "motion_authorized": false
+    },
+    {
+      "cell": "H5",
+      "reference_xyz_mm": [
+        102.7823397529001,
+        -275.7492913385646,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.1027823397529001,
+        -0.27574929133856463,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1144.2602324639963,
+        307.31104883214897
+      ],
+      "measured_contact_z_mm": 6.493950877253207,
+      "measured_contact_delta_from_min_mm": 0.03395087725320689,
+      "project_reference_xyz_mm": [
+        102.7823397529001,
+        -275.7492913385646,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7439508772532069,
+      "motion_authorized": false
+    },
+    {
+      "cell": "H6",
+      "reference_xyz_mm": [
+        101.82409264772605,
+        -233.43340019321965,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.10182409264772604,
+        -0.23343340019321965,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1139.5614654542228,
+        228.61080677820112
+      ],
+      "measured_contact_z_mm": 6.48457444499299,
+      "measured_contact_delta_from_min_mm": 0.02457444499299033,
+      "project_reference_xyz_mm": [
+        101.82409264772605,
+        -233.43340019321965,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7345744449929903,
+      "motion_authorized": false
+    },
+    {
+      "cell": "H7",
+      "reference_xyz_mm": [
+        100.865845542552,
+        -191.11750904787476,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.100865845542552,
+        -0.19111750904787475,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1135.0884671020142,
+        153.6919924821355
+      ],
+      "measured_contact_z_mm": 6.475198012732774,
+      "measured_contact_delta_from_min_mm": 0.015198012732773769,
+      "project_reference_xyz_mm": [
+        100.865845542552,
+        -191.11750904787476,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7251980127327737,
+      "motion_authorized": false
+    },
+    {
+      "cell": "H8",
+      "reference_xyz_mm": [
+        99.90759843737791,
+        -148.8016179025298,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.09990759843737791,
+        -0.14880161790252983,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1130.825347388596,
+        82.28846201273983
+      ],
+      "measured_contact_z_mm": 6.465821580472556,
+      "measured_contact_delta_from_min_mm": 0.00582158047255632,
+      "project_reference_xyz_mm": [
+        99.90759843737791,
+        -148.8016179025298,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7158215804725563,
+      "motion_authorized": false
+    },
+    {
+      "cell": "I0",
+      "reference_xyz_mm": [
+        150.00781002200014,
+        -486.367820058853,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.15000781002200014,
+        -0.486367820058853,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1277.4434815048023,
+        766.989171780861
+      ],
+      "measured_contact_z_mm": 6.53916396235966,
+      "measured_contact_delta_from_min_mm": 0.07916396235965983,
+      "project_reference_xyz_mm": [
+        150.00781002200014,
+        -486.367820058853,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7891639623596598,
+      "motion_authorized": false
+    },
+    {
+      "cell": "I1",
+      "reference_xyz_mm": [
+        149.04956291682606,
+        -444.05192891350805,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.14904956291682606,
+        -0.44405192891350803,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1268.3966732547651,
+        664.9035268904995
+      ],
+      "measured_contact_z_mm": 6.529787530099443,
+      "measured_contact_delta_from_min_mm": 0.06978753009944327,
+      "project_reference_xyz_mm": [
+        149.04956291682606,
+        -444.05192891350805,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7797875300994432,
+      "motion_authorized": false
+    },
+    {
+      "cell": "I2",
+      "reference_xyz_mm": [
+        148.091315811652,
+        -401.73603776816316,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.148091315811652,
+        -0.40173603776816313,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1259.8412543142783,
+        568.3627983033479
+      ],
+      "measured_contact_z_mm": 6.520411097839226,
+      "measured_contact_delta_from_min_mm": 0.060411097839225825,
+      "project_reference_xyz_mm": [
+        148.091315811652,
+        -401.73603776816316,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7704110978392258,
+      "motion_authorized": false
+    },
+    {
+      "cell": "I3",
+      "reference_xyz_mm": [
+        147.13306870647796,
+        -359.4201466228182,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.14713306870647797,
+        -0.3594201466228182,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1251.7382475440259,
+        476.92716168655545
+      ],
+      "measured_contact_z_mm": 6.511034665579009,
+      "measured_contact_delta_from_min_mm": 0.051034665579009264,
+      "project_reference_xyz_mm": [
+        147.13306870647796,
+        -359.4201466228182,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7610346655790092,
+      "motion_authorized": false
+    },
+    {
+      "cell": "I4",
+      "reference_xyz_mm": [
+        146.17482160130388,
+        -317.1042554774733,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.14617482160130388,
+        -0.31710425547747334,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1244.052691856878,
+        390.20211048851763
+      ],
+      "measured_contact_z_mm": 6.501658233318793,
+      "measured_contact_delta_from_min_mm": 0.0416582333187927,
+      "project_reference_xyz_mm": [
+        146.17482160130388,
+        -317.1042554774733,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7516582333187927,
+      "motion_authorized": false
+    },
+    {
+      "cell": "I5",
+      "reference_xyz_mm": [
+        145.2165744961298,
+        -274.78836433212837,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.1452165744961298,
+        -0.2747883643321284,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1236.7531379591887,
+        307.8327658022846
+      ],
+      "measured_contact_z_mm": 6.492281801058576,
+      "measured_contact_delta_from_min_mm": 0.03228180105857614,
+      "project_reference_xyz_mm": [
+        145.2165744961298,
+        -274.78836433212837,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7422818010585761,
+      "motion_authorized": false
+    },
+    {
+      "cell": "I6",
+      "reference_xyz_mm": [
+        144.25832739095574,
+        -232.47247318678345,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.14425832739095573,
+        -0.23247247318678343,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1229.8112182090083,
+        229.49902257616816
+      ],
+      "measured_contact_z_mm": 6.482905368798359,
+      "measured_contact_delta_from_min_mm": 0.022905368798358694,
+      "project_reference_xyz_mm": [
+        144.25832739095574,
+        -232.47247318678345,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7329053687983587,
+      "motion_authorized": false
+    },
+    {
+      "cell": "I7",
+      "reference_xyz_mm": [
+        143.3000802857817,
+        -190.15658204143855,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.1433000802857817,
+        -0.19015658204143857,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1223.2012781856174,
+        154.91139218489445
+      ],
+      "measured_contact_z_mm": 6.473528936538142,
+      "measured_contact_delta_from_min_mm": 0.013528936538142133,
+      "project_reference_xyz_mm": [
+        143.3000802857817,
+        -190.15658204143855,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7235289365381421,
+      "motion_authorized": false
+    },
+    {
+      "cell": "I8",
+      "reference_xyz_mm": [
+        142.3418331806076,
+        -147.8406908960936,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.1423418331806076,
+        -0.1478406908960936,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1216.9000598824446,
+        83.80742752733721
+      ],
+      "measured_contact_z_mm": 6.4641525042779255,
+      "measured_contact_delta_from_min_mm": 0.004152504277925573,
+      "project_reference_xyz_mm": [
+        142.3418331806076,
+        -147.8406908960936,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7141525042779255,
+      "motion_authorized": false
+    },
+    {
+      "cell": "J0",
+      "reference_xyz_mm": [
+        192.44204476522984,
+        -485.4068930524168,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.19244204476522983,
+        -0.4854068930524168,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1381.8750000000002,
+        765.0
+      ],
+      "measured_contact_z_mm": 6.537494886165028,
+      "measured_contact_delta_from_min_mm": 0.0774948861650282,
+      "project_reference_xyz_mm": [
+        192.44204476522984,
+        -485.4068930524168,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7874948861650282,
+      "motion_authorized": false
+    },
+    {
+      "cell": "J1",
+      "reference_xyz_mm": [
+        191.48379766005576,
+        -443.09100190707187,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.19148379766005574,
+        -0.44309100190707185,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1369.978185641045,
+        663.5271716442063
+      ],
+      "measured_contact_z_mm": 6.528118453904812,
+      "measured_contact_delta_from_min_mm": 0.06811845390481164,
+      "project_reference_xyz_mm": [
+        191.48379766005576,
+        -443.09100190707187,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7781184539048116,
+      "motion_authorized": false
+    },
+    {
+      "cell": "J2",
+      "reference_xyz_mm": [
+        190.5255505548817,
+        -400.775110761727,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.1905255505548817,
+        -0.400775110761727,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1358.7241282917257,
+        567.536682488248
+      ],
+      "measured_contact_z_mm": 6.518742021644595,
+      "measured_contact_delta_from_min_mm": 0.05874202164459508,
+      "project_reference_xyz_mm": [
+        190.5255505548817,
+        -400.775110761727,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.768742021644595,
+      "motion_authorized": false
+    },
+    {
+      "cell": "J3",
+      "reference_xyz_mm": [
+        189.56730344970765,
+        -358.45921961638203,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.18956730344970765,
+        -0.35845921961638205,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1348.0621081060665,
+        476.595922081154
+      ],
+      "measured_contact_z_mm": 6.5093655893843785,
+      "measured_contact_delta_from_min_mm": 0.049365589384378517,
+      "project_reference_xyz_mm": [
+        189.56730344970765,
+        -358.45921961638203,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7593655893843785,
+      "motion_authorized": false
+    },
+    {
+      "cell": "J4",
+      "reference_xyz_mm": [
+        188.60905634453357,
+        -316.14332847103714,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.18860905634453357,
+        -0.31614332847103715,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1337.9466048634324,
+        390.3166297175121
+      ],
+      "measured_contact_z_mm": 6.499989157124161,
+      "measured_contact_delta_from_min_mm": 0.03998915712416107,
+      "project_reference_xyz_mm": [
+        188.60905634453357,
+        -316.14332847103714,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.749989157124161,
+      "motion_authorized": false
+    },
+    {
+      "cell": "J5",
+      "reference_xyz_mm": [
+        187.6508092393595,
+        -273.8274373256922,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.18765080923935948,
+        -0.2738274373256922,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1328.3366483089665,
+        308.34935322353886
+      ],
+      "measured_contact_z_mm": 6.4906127248639445,
+      "measured_contact_delta_from_min_mm": 0.030612724863944507,
+      "project_reference_xyz_mm": [
+        187.6508092393595,
+        -273.8274373256922,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7406127248639445,
+      "motion_authorized": false
+    },
+    {
+      "cell": "J6",
+      "reference_xyz_mm": [
+        186.69256213418544,
+        -231.51154618034724,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.18669256213418545,
+        -0.23151154618034725,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1319.195263524256,
+        230.37871829512403
+      ],
+      "measured_contact_z_mm": 6.481236292603728,
+      "measured_contact_delta_from_min_mm": 0.021236292603727946,
+      "project_reference_xyz_mm": [
+        186.69256213418544,
+        -231.51154618034724,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7312362926037279,
+      "motion_authorized": false
+    },
+    {
+      "cell": "J7",
+      "reference_xyz_mm": [
+        185.73431502901138,
+        -189.19565503500235,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.1857343150290114,
+        -0.18919565503500235,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1310.4889954966727,
+        156.11937335397354
+      ],
+      "measured_contact_z_mm": 6.4718598603435105,
+      "measured_contact_delta_from_min_mm": 0.011859860343510498,
+      "project_reference_xyz_mm": [
+        185.73431502901138,
+        -189.19565503500235,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7218598603435105,
+      "motion_authorized": false
+    },
+    {
+      "cell": "J8",
+      "reference_xyz_mm": [
+        184.7760679238373,
+        -146.8797638896574,
+        5.75
+      ],
+      "reference_tcp_pose_m_rad": [
+        0.1847760679238373,
+        -0.1468797638896574,
+        0.00575,
+        -0.0,
+        3.139,
+        0.003
+      ],
+      "pixel_uv": [
+        1302.1875,
+        85.3124999999999
+      ],
+      "measured_contact_z_mm": 6.462483428083294,
+      "measured_contact_delta_from_min_mm": 0.002483428083293937,
+      "project_reference_xyz_mm": [
+        184.7760679238373,
+        -146.8797638896574,
+        5.75
+      ],
+      "measured_contact_delta_from_project_mm": 0.7124834280832939,
+      "motion_authorized": false
+    }
+  ],
+  "original_3d_fit_rms_mm": 0.30432053851625673,
+  "original_3d_corrected_corners_xyz_mm": {
+    "A0": [
+      -189.46606711477227,
+      -494.0552353597924,
+      6.5525110812249885
+    ],
+    "A8": [
+      -197.13204560702604,
+      -155.52810623477737,
+      6.47750738384679
+    ],
+    "J0": [
+      192.44204560702605,
+      -485.40689376522266,
+      6.5374926161532105
+    ],
+    "J8": [
+      184.77606711477227,
+      -146.8797646402077,
+      6.462488918775012
+    ]
+  },
+  "contact_z_mm": 5.75,
+  "piece_height_mm": 10.0,
+  "fit_error_axes": "XY only",
+  "pixel_to_grid_h": [
+    [
+      -0.0002132936897129147,
+      -0.011197918709927951,
+      8.861153030566916
+    ],
+    [
+      0.010740377442921728,
+      0.001625188692021051,
+      -5.543041670932886
+    ],
+    [
+      -5.713691356983958e-05,
+      0.00032718829475012043,
+      1.0
+    ]
+  ],
+  "image_lock": {
+    "corners": [
+      [
+        397.5,
+        783.75
+      ],
+      [
+        505.3125,
+        71.25
+      ],
+      [
+        1381.875,
+        765.0
+      ],
+      [
+        1302.1875,
+        85.3125
+      ]
+    ],
+    "image_wh": [
+      1920,
+      1080
+    ],
+    "corner_source": "onnx",
+    "intrinsics": null
+  },
+  "datum_verified": false,
+  "live_camera_check": true,
+  "measured_contact_reference": {
+    "source": "P1-P4 operator-taught finger-tip contact TCP observations",
+    "points_xyz_mm": [
+      [
+        192.37,
+        -485.72,
+        6.54
+      ],
+      [
+        -189.3,
+        -493.74,
+        6.55
+      ],
+      [
+        -197.3,
+        -155.76,
+        6.48
+      ],
+      [
+        184.85,
+        -146.65,
+        6.46
+      ]
+    ],
+    "origin_xy_mm": [
+      -2.345000000000006,
+      -320.46750000000003
+    ],
+    "coefficients": [
+      -3.429791804477381e-05,
+      -0.0002223585014097425,
+      6.507500000000002
+    ],
+    "mean_z_mm": 6.5075,
+    "range_z_mm": [
+      6.46,
+      6.55
+    ],
+    "reference_z_mm": 6.46,
+    "reference_policy": "minimum of measured P1-P4 TCP contact observations; datum only",
+    "reference_corner": "P4",
+    "corner_delta_z_mm": {
+      "P1": 0.08000000000000007,
+      "P2": 0.08999999999999986,
+      "P3": 0.020000000000000462,
+      "P4": 0.0
+    },
+    "fit_rms_mm": 0.0024352951806386586,
+    "physical_surface_validated": false,
+    "motion_authorized": false
+  },
+  "project_datum": {
+    "tcp_contact_reference_z_mm": 5.75,
+    "source": "operator_declared_project_standard",
+    "definition": "Base Z of TCP at fingertip-to-board contact, as declared by operator",
+    "scope": "reference_and_reporting_only",
+    "physical_surface_validated": false,
+    "motion_authorized": false
+  }
+}
