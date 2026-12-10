@@ -11,7 +11,7 @@ from motion.adaptive_board_test import LINEAR_CHOICES, JOINT_CHOICES
 from system.task_coordination import _try_work
 from system.runtime import ROUTE_CONFLICT
 from ui.planner_view import draw_route
-from ui.vision_view import render
+from ui.vision_view import render_vision
 
 
 def build(runtime):
@@ -25,7 +25,7 @@ def build(runtime):
     fixed_cycle, game_bridge = runtime.fixed_cycle, runtime.game_bridge
 
     def vision_display():
-        return render(runtime)
+        return render_vision(runtime)
 
     def invalidate_manual_plans():
         board_test.clear()
@@ -349,7 +349,7 @@ def build(runtime):
     # Gradio 4/5 accept CSS on Blocks; Gradio 6 moved it to launch().
     CSS_AT_LAUNCH = "css" in inspect.signature(gr.Blocks.launch).parameters
     BLOCK_STYLE = {} if CSS_AT_LAUNCH else {"css": DASHBOARD_CSS}
-    NAV_ITEMS = [("01 Camera", "camera"),
+    NAV_ITEMS = [("01 Vision", "camera"),
                  ("03 Robot / Home", "robot"), ("04 Tay gắp", "gripper"),
                  ("08 Gắp đặt thật Z 5,75", "pick_fixed")]
 
@@ -378,12 +378,6 @@ def build(runtime):
                         live_scale=gr.Number(label="Speed scaling (%)",interactive=False)
                     live_status=gr.Textbox(label="Trạng thái RTDE",interactive=False)
                     live_outputs=[live_z,live_above,live_speed,live_scale,live_status,telemetry_summary]
-                with gr.Accordion("Camera nguồn · RealSense D435i",open=True,elem_id="raw-camera-panel"):
-                    camera_input=dashboard_image(label="D435i RGB · tự kết nối",type="numpy",interactive=False,height=180,elem_id="camera-input")
-                    image_zoom("camera-input")
-                keypoints_output=dashboard_image(label="Ảnh camera + ONNX / lưới 90 điểm / A0",height=280,interactive=False,elem_id="camera-overlay")
-                image_zoom("camera-overlay")
-                gr.Markdown("A0 đỏ · Các góc khác xanh dương · Lưới xanh khi kiểm tra khóa đạt. Ảnh có thể bị che khi robot thao tác.",elem_classes=["small-note"])
                 live_timer=gr.Timer(0.5,active=True)
                 live_timer.tick(dashboard_telemetry,live_enabled,live_outputs,queue=False,show_progress="hidden")
                 live_enabled.change(dashboard_telemetry,live_enabled,live_outputs,queue=False,show_progress="hidden")
@@ -391,16 +385,33 @@ def build(runtime):
                 camera_timer.tick(dashboard_camera_status,None,camera_health_status,queue=False,show_progress="hidden")
             with gr.Column(scale=7,min_width=320,elem_id="dashboard-controls"):
                 with gr.Tabs(selected="camera",elem_id="dashboard-pages") as pages:
-                    with gr.Tab('01 · Camera / YOLO',id="camera"):
-                        gr.Markdown("## 01 · Camera & nhận diện\nDữ liệu chuẩn chỉ đọc. Khi cần hiệu chuẩn, đóng ứng dụng và mở start_calibration.bat.")
-                        with gr.Accordion("Nhận diện bàn cờ / game",open=True):
-                            rectified_output=dashboard_image(label="Ảnh chỉnh phối cảnh",height=280,interactive=False,elem_id="camera-rectified")
-                            image_zoom("camera-rectified")
-                            board_output=gr.HTML(elem_id="recognized-board")
-                            with gr.Accordion("Dữ liệu nhận diện / WebSocket",open=False):
-                                labels_output=gr.Dataframe(headers=[f"Cột {i + 1}" for i in range(9)],interactive=False,wrap=True)
-                                timing_output=gr.Textbox(label="Chẩn đoán",interactive=False)
+                    with gr.Tab('01 · Vision',id="camera"):
+                        gr.Markdown("## 01 · Vision · chỉ đọc", elem_id="vision-heading")
+                        with gr.Row(elem_id="vision-images", equal_height=True):
+                            with gr.Column(scale=1,min_width=220):
+                                camera_input=dashboard_image(label="Camera · D435i RGB",type="numpy",interactive=False,height=230,elem_id="camera-input")
+                                image_zoom("camera-input")
+                            with gr.Column(scale=1,min_width=220):
+                                keypoints_output=dashboard_image(label="ONNX · lưới 90 điểm / A0",height=230,interactive=False,elem_id="camera-overlay")
+                                image_zoom("camera-overlay")
+                            with gr.Column(scale=1,min_width=220):
+                                yolo_output=dashboard_image(label="YOLO · ảnh nhận diện gần nhất",height=230,interactive=False,elem_id="camera-yolo")
+                                image_zoom("camera-yolo")
+                        yolo_note=gr.Markdown("YOLO: chờ kết quả nhận diện.",elem_id="vision-yolo-status")
+                        with gr.Row(elem_id="vision-details",equal_height=True):
+                            with gr.Column(scale=1,min_width=220):
+                                rectified_output=dashboard_image(label="ONNX · ảnh chỉnh phối cảnh",height=240,interactive=False,elem_id="camera-rectified")
+                                image_zoom("camera-rectified")
+                            with gr.Column(scale=1,min_width=220):
+                                gr.Markdown("**Bàn cờ ONNX**")
+                                board_output=gr.HTML(elem_id="recognized-board")
+                            with gr.Column(scale=1,min_width=220):
+                                timing_output=gr.Textbox(label="Chẩn đoán ONNX",interactive=False,lines=3)
                                 socket_output=gr.Textbox(label="WebSocket",interactive=False)
+                                gr.Markdown("Các ảnh có thể khác thời điểm. YOLO chỉ hiển thị lần suy luận đã có, không tự chạy model. Hiệu chuẩn: đóng runtime rồi mở start_calibration.bat.")
+                        with gr.Accordion("Dữ liệu ONNX / YOLO",open=False):
+                            labels_output=gr.Dataframe(headers=[f"Cột {i + 1}" for i in range(9)],interactive=False,wrap=True)
+                            yolo_data=gr.JSON(label="YOLO · detection thô (chỉ đọc)")
                     with gr.Tab('03 · Robot / Home',id="robot"):
                         gr.Markdown("## 03 · Robot / Home")
                         with gr.Accordion("Điều khiển chuyển động",open=True):
@@ -518,7 +529,7 @@ def build(runtime):
         for nav_tab, page_id in nav_tabs:
             nav_tab.select(nav_handler(page_id),None,pages,queue=False,show_progress="hidden",trigger_mode="always_last")
         camera_refresh = gr.Timer(2.0, active=True)
-        camera_refresh.tick(vision_display, None, [camera_input,keypoints_output,rectified_output,labels_output,board_output,timing_output,socket_output], queue=False, show_progress="hidden")
+        camera_refresh.tick(vision_display, None, [camera_input,keypoints_output,rectified_output,labels_output,board_output,timing_output,socket_output,yolo_output,yolo_note,yolo_data], queue=False, show_progress="hidden")
 
 
     return demo, ({"css": DASHBOARD_CSS} if CSS_AT_LAUNCH else {})

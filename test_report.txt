@@ -1,0 +1,22 @@
+test_background_preserves_points_and_source (test_vision_ui.Tests.test_background_preserves_points_and_source) ... ok
+test_cache_error_does_not_break_model_result (test_vision_ui.Tests.test_cache_error_does_not_break_model_result) ... ok
+test_display_input_exact_and_not_mutated (test_vision_ui.Tests.test_display_input_exact_and_not_mutated) ... ok
+test_exact_github_worker_anchor (test_vision_ui.Tests.test_exact_github_worker_anchor) ... ok
+test_gradio_vision_layout_smoke (test_vision_ui.Tests.test_gradio_vision_layout_smoke) ... /usr/lib/python3.13/asyncio/base_events.py:764: ResourceWarning: unclosed event loop <_UnixSelectorEventLoop running=False closed=False debug=False>
+  _warn(f"unclosed event loop {self!r}", ResourceWarning, source=self)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/asyncio/base_events.py:764: ResourceWarning: unclosed event loop <_UnixSelectorEventLoop running=False closed=False debug=False>
+  _warn(f"unclosed event loop {self!r}", ResourceWarning, source=self)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_no_snapshot_no_inference (test_vision_ui.Tests.test_no_snapshot_no_inference) ... ok
+test_render_failure_isolated (test_vision_ui.Tests.test_render_failure_isolated) ... ok
+test_render_preserves_existing_outputs (test_vision_ui.Tests.test_render_preserves_existing_outputs) ... ok
+test_scope_and_css (test_vision_ui.Tests.test_scope_and_css) ... ok
+test_task_call_anchor (test_vision_ui.Tests.test_task_call_anchor) ... ok
+test_task_preserves_result (test_vision_ui.Tests.test_task_preserves_result) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 2.591s
+
+OK

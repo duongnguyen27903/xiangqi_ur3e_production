@@ -200,7 +200,7 @@ class VisionRuntime:
         with self.vision_lock:
             try:
                 captured_monotonic,frame,_,_=self.fixed.require_fresh(); self.fixed.locked()
-                detections=self.yolo.detect(cv2.cvtColor(frame,cv2.COLOR_RGB2BGR))
+                detections=self.yolo.detect(cv2.cvtColor(frame,cv2.COLOR_RGB2BGR), captured_monotonic=captured_monotonic, source="task")
                 self.fixed.require_fresh()
                 raw=[{'class':d.class_name,'confidence':d.confidence,'pixel_uv':list(d.center_uv)} for d in detections]
                 result={'motion_authorized':False,'raw_detections':raw,'snapshot_only':True,'captured_monotonic':captured_monotonic}

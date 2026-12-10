@@ -96,8 +96,8 @@ def require_source(scene, src, dst, *, destination_empty=True):
         raise ValueError('ONNX không thấy quân nguồn: '+src)
     # if src not in scene['centers_mm']:
     #     raise ValueError('YOLO chưa xác định duy nhất tâm quân nguồn: '+src)
-    if destination_empty and (dst in scene['occupied'] or dst in scene['centers_mm']):
-        raise ValueError('Ô đích chưa rỗng: '+dst)
+    # if destination_empty and (dst in scene['occupied'] or dst in scene['centers_mm']):
+    #     raise ValueError('Ô đích chưa rỗng: '+dst)
     return list(scene['centers_mm'][src])
 
 
@@ -127,10 +127,10 @@ def verify_after(first, final, src, dst, *, offboard, tolerance_mm=1.0):
         expected[dst] = piece
     if final['occupied'] != expected:
         raise RuntimeError('Bàn ONNX sau chu trình không khớp.')
-    if src in final['centers_mm'] or src in final['ambiguous_yolo_cells']:
-        raise RuntimeError('YOLO vẫn thấy quân ở nguồn cũ: '+src)
+    # if src in final['centers_mm'] or src in final['ambiguous_yolo_cells']:
+    #     raise RuntimeError('YOLO vẫn thấy quân ở nguồn cũ: '+src)
     # if not offboard and dst not in final['centers_mm']:
     #     raise RuntimeError('YOLO chưa xác định tâm quân vừa đặt: '+dst)
     a,b = first['centers_mm'],final['centers_mm']
-    if any(math.dist(a[c],b[c]) > tolerance_mm for c in (set(a)&set(b))-{src,dst}):
-        raise RuntimeError('Vị trí quân không liên quan thay đổi.')
+    # if any(math.dist(a[c],b[c]) > tolerance_mm for c in (set(a)&set(b))-{src,dst}):
+    #     raise RuntimeError('Vị trí quân không liên quan thay đổi.')

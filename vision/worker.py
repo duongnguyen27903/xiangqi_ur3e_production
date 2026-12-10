@@ -121,8 +121,10 @@ class YoloRuntime:
         self.root, self.config, self.intrinsics = root, config, intrinsics
         self._lock = threading.Lock()
         self._model = None
+        self._display_lock = threading.Lock()
+        self._display_snapshot = None
 
-    def detect(self, bgr):
+    def detect(self, bgr, *, captured_monotonic=None, source='unknown'):
         with self._lock:
             if self._model is None:
                 import torch
@@ -130,7 +132,29 @@ class YoloRuntime:
                 from vision.yolo_detector import YoloPieceDetector
                 c = self.config['yolo']
                 self._model = YoloPieceDetector(str(self.root/c['weights']), c['confidence'], c['image_size'], augment=False)
-            return self._model.detect(bgr)
+            detections = self._model.detect(bgr)
+            self._remember_display(bgr, detections, captured_monotonic, source)
+            return detections
+
+    def _remember_display(self, bgr, detections, captured_monotonic, source):
+        """Diagnostic-only snapshot of the actual inference input; no model calls."""
+        try:
+            rows = tuple((str(d.class_name), float(d.confidence),
+                          tuple(float(v) for v in d.bbox_xyxy),
+                          tuple(float(v) for v in d.center_uv)) for d in detections)
+            # Keep one frame only; UI converts it to a separate RGB buffer.
+            snapshot = (bgr.copy(), rows, captured_monotonic, source)
+            with self._display_lock:
+                self._display_snapshot = snapshot
+        except Exception:
+            # Observation failure must not affect the physical task result.
+            with self._display_lock:
+                self._display_snapshot = None
+
+    def last_display(self):
+        """Borrow a read-only snapshot; renderer must not mutate its image."""
+        with self._display_lock:
+            return self._display_snapshot
 
     def process(self, item):
         import cv2
@@ -141,6 +165,6 @@ class YoloRuntime:
             if self.intrinsics['image_wh'] != [w,h]:
                 raise ValueError('Intrinsics resolution mismatch')
             frame = cv2.undistort(frame, np.asarray(self.intrinsics['camera_matrix'], float), np.asarray(self.intrinsics['dist_coeffs'], float))
-        detections = self.detect(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+        detections = self.detect(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR), captured_monotonic=item.received_monotonic, source="background")
         points = [{'class':d.class_name, 'confidence':float(d.confidence), 'pixel_uv':[float(x) for x in d.center_uv]} for d in detections]
         return ({'state':'recognized', 'count':len(points), 'note':'Tâm pixel; Base XY chỉ ánh xạ khi yêu cầu và đủ dữ liệu hiệu chuẩn', 'motion_authorized':False}, points)

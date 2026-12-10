@@ -63,3 +63,22 @@
 }
 
 #xiangqi-image-dialog::backdrop { background: rgba(10, 15, 22, .78); }
+
+/* Vision candidate: one full-width workspace, no fixed camera column. */
+#dashboard-workspace { flex-direction: column !important; gap: 8px !important; }
+#dashboard-camera, #dashboard-controls { flex: 0 0 auto !important; width: 100% !important; }
+#dashboard-camera { position: static !important; max-height: none !important; overflow: visible !important; padding: 6px 10px !important; gap: 3px !important; }
+#dashboard-camera .section-title { display: none; }
+#dashboard-controls { padding: 0 !important; }
+#vision-heading h2 { margin: 0; }
+#vision-images, #vision-details { gap: 8px !important; align-items: flex-start !important; }
+#vision-yolo-status p { font-size: .82rem; margin: 0; }
+#camera-yolo { min-width: 0 !important; max-width: 100% !important; }
+#camera-yolo :is(img,video,canvas) { max-width: 100% !important; max-height: 100%; object-fit: contain; }
+#camera-yolo button:is([aria-label*="ullscreen"],[title*="ullscreen"]) { display: none !important; }
+#recognized-board table { width: min(100%, 225px); }
+#recognized-board td img { max-width: 88%; height: auto; }
+@media (min-width: 1000px) and (max-height: 900px) {
+  #vision-images :is(#camera-input,#camera-overlay,#camera-yolo), #camera-rectified { max-height: 190px; }
+  #recognized-board table { width: min(100%, 180px); }
+}
