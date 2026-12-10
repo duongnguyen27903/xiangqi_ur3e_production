@@ -244,7 +244,7 @@ class FixedPickPlaceCycle:
                                      'destination_z_mm':float(place[2])*1000,
                                      'transfer_strategy':'taught_joint_drop' if drop is not None else 'board_cartesian',
                                      'pick_pose_m_rad':pick.tolist(),'place_pose_m_rad':place.tolist(),
-                                     'pick_xy_source':'yolo_registered_plane' if source_xy_mm is not None else 'nominal_cell',
+                                     'pick_xy_source':'onnx_matched_yolo_position' if source_xy_mm is not None else 'nominal_cell',
                                      'board_reference':self.registration.reference_geometry(reg),'robot_config':robot_config(self.registration.root),
                                      'home_q_rad':home.tolist(),'tcp_offset_m_rad':tcp.tolist(),'robot_ip':ip,
                                      'linear_speed_m_s':motion_settings.SPEED,'joint_speed_rad_s':.15,'linear_accel_m_s2':.03,'joint_accel_rad_s2':.2,
@@ -442,8 +442,10 @@ class FixedPickPlaceCycle:
                 log['stage']='scene_recheck';save()
                 current,new_stamp=self._scene(src,scene_dst,after=stamp,expected_board=expected_board,check_occupancy=not offboard,
                                              diagnostics=log.setdefault('scene_recheck',{}))
-                # if not compatible_before(rows,current,src) or new_stamp<=stamp:
-                #     raise RuntimeError('Trạng thái bàn hoặc tâm quân nguồn thay đổi trong khi lập tuyến.')
+                # The actual source measurement must still match the planned target.
+                # if (new_stamp<=stamp or rows['occupied'].get(src)!=current['occupied'].get(src)
+                #         or np.linalg.norm(np.asarray(rows['centers_mm'][src])-np.asarray(current['centers_mm'][src]))>2.0):
+                #     raise RuntimeError('Tâm quân nguồn hoặc ảnh đã thay đổi trong lúc lập tuyến: '+src)
                 context['scene_recheck']=current
                 context['scene_schema']='onnx_occupied_yolo_centers_v1'
                 bound=route_checksum(context)

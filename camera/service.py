@@ -12,6 +12,7 @@ class FrameSnapshot:
     received_ms: int
     frame: object
     generation: int = 0
+    color_profile: tuple | None = None
 
 class VisionService:
     def __init__(self):
@@ -20,7 +21,7 @@ class VisionService:
         self._sequence = 0
         self._generation = 0
 
-    def observe(self, frame):
+    def observe(self, frame, *, color_profile=None):
         stamp = time.monotonic(); wall = int(time.time()*1000)
         image = None if frame is None else frame.copy()
         with self._lock:
@@ -29,8 +30,8 @@ class VisionService:
                 self._generation += 1
                 self._latest = None
                 return None
-            self._latest = FrameSnapshot(self._sequence, stamp, wall, image, self._generation)
-            return FrameSnapshot(self._sequence, stamp, wall, image.copy(), self._generation)
+            self._latest = FrameSnapshot(self._sequence, stamp, wall, image, self._generation, color_profile)
+            return FrameSnapshot(self._sequence, stamp, wall, image.copy(), self._generation, color_profile)
 
     def fresh(self, max_age=100.0):
         if not math.isfinite(max_age) or max_age <= 0:
@@ -39,7 +40,7 @@ class VisionService:
             item = self._latest
             if item is None or not 0 <= time.monotonic()-item.received_monotonic <= max_age:
                 raise ValueError('No fresh camera observation')
-            return FrameSnapshot(item.sequence,item.received_monotonic,item.received_ms,item.frame.copy(),item.generation)
+            return FrameSnapshot(item.sequence,item.received_monotonic,item.received_ms,item.frame.copy(),item.generation,item.color_profile)
 
     def valid(self, item, max_age=5.0):
         with self._lock:

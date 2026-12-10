@@ -6,10 +6,11 @@ import numpy as np
 
 
 class RealSenseCamera:
-    def __init__(self, settings, sink, *, sdk=None):
+    def __init__(self, settings, sink, *, sdk=None, include_color_profile=False):
         self.settings = dict(settings)
         self.sink = sink
         self.sdk = sdk
+        self.include_color_profile = include_color_profile
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._thread = None
@@ -85,8 +86,17 @@ class RealSenseCamera:
                 cfg.disable_all_streams()
                 cfg.enable_device(serial)
                 cfg.enable_stream(rs.stream.color, w, h, rs.format.rgb8, fps)
-                pipe.start(cfg)
+                active_profile = pipe.start(cfg)
                 started = True
+                color_profile = None
+                if self.include_color_profile:
+                    try:
+                        intr = active_profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
+                        color_profile = (int(intr.width), int(intr.height), float(intr.fx), float(intr.fy),
+                                         float(intr.ppx), float(intr.ppy), str(intr.model).split('.')[-1].lower().replace(' ','_').replace('-','_'),
+                                         tuple(float(x) for x in intr.coeffs))
+                    except Exception as exc:
+                        print('D435i native intrinsics unavailable:', exc, flush=True)
                 self._set('Đã mở luồng RGB; chờ ảnh')
                 last_frame = None
                 next_publish = 0.0
@@ -109,7 +119,10 @@ class RealSenseCamera:
                         raise RuntimeError('Ảnh RGB không đúng profile đã cấu hình')
                     if self._stop.is_set():
                         break
-                    self.sink(rgb)  # latest raw store only, never ONNX/YOLO or network
+                    if self.include_color_profile:
+                        self.sink(rgb, color_profile=color_profile)
+                    else:
+                        self.sink(rgb)  # preserve independent calibration caller
                     if not self._stop.is_set():
                         self._set(f'Đang nhận RGB {w}x{h} @ {fps} fps; publish <= {publish_fps:g} fps', stamp)
             except Exception as exc:

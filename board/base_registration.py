@@ -5,6 +5,9 @@ from calibration_data.store import read_mapping
 from pathlib import Path
 from camera.fixed_camera import CELLS, transform
 from board.project_datum import project_datum
+from board.piece_geometry import build_geometry, localize, onnx_occupied
+import json
+import cv2
 
 
 class BaseRegistration:
@@ -17,6 +20,7 @@ class BaseRegistration:
         self.binding = self.directory / 'binding.json'
         self.json_path = self.directory / 'board_reference_90.json'
         self.csv_path = self.directory / 'board_reference_90.csv'
+        self._rim_geometry_cache = None
 
     def saved_image(self):
         self.fixed.saved_lock()
@@ -151,34 +155,48 @@ class BaseRegistration:
         xyz=np.asarray(g['origin'])+col*np.asarray(g['col_step'])+row*np.asarray(g['row_step'])
         return float(col),float(row),xyz
 
-    def map_piece_centers(self,detections,src,dst):
+    def map_piece_centers(self,detections,src,dst, *, board, frame, color_profile=None, generation=None):
         if src not in CELLS or dst not in CELLS or src==dst:
             raise ValueError('Nguồn và đích phải là hai giao điểm khác nhau.')
-        result,m=self.pixel_mapper()
+        result=self.load()
+        occupied=onnx_occupied(board)
         rows={x['cell']:x for x in result['cells']}
-        candidates=[]; unassigned=[]
-        for d in detections:
-            col,row,xyz=self.project(result,m,d.center_uv)
-            r,k=int(round(row)),int(round(col))
-            item={'piece':d.piece_code,'class':d.class_name,'confidence':d.confidence,
-                  'pixel_uv':list(d.center_uv),'grid_col_row':[col,row],
-                  'reference_xyz_mm':xyz.tolist(),'motion_authorized':False}
-            if not (0<=r<10 and 0<=k<9) or np.hypot(row-r,col-k)>0.5:
-                unassigned.append(item); continue
-            cell=f'{chr(65+r)}{k}'
-            item.update(cell=cell)
-            candidates.append(item)
-        counts={c:sum(x['cell']==c for x in candidates) for c in {x['cell'] for x in candidates}}
-        for item in candidates: item['ambiguous']=counts[item['cell']]>1
-        source=[x for x in candidates if x['cell']==src]
-        return {'mapping_mode':'board_plane_approximation',
+        geometry=None
+        report={'status':'not_needed' if src not in occupied else 'unavailable','generation':generation}
+        # Height/rim fitting is optional; its failure must not erase a uniquely
+        # associated YOLO measurement. Cache derived geometry, never positions.
+        if src in occupied:
+            try:
+                key=json.dumps([result['image_lock'],result['pixel_to_grid_h'],result['grid_to_base_mm'],
+                                result['piece_height_mm'],color_profile,self.intrinsics,generation],sort_keys=True,allow_nan=False)
+                entry=self._rim_geometry_cache
+                if entry is None or entry[0]!=key:
+                    try:
+                        entry=(key,build_geometry(result,color_profile,self.intrinsics),None)
+                    except (ValueError,TypeError,KeyError,OverflowError,cv2.error,np.linalg.LinAlgError) as exc:
+                        entry=(key,None,str(exc))
+                    self._rim_geometry_cache=entry
+                geometry=entry[1]
+                if geometry is None:
+                    report['reason']=entry[2]
+                else:
+                    report.update(status='available', **{k:geometry[k] for k in ('camera_xy_mm','camera_height_mm','reprojection_rms_px','reprojection_max_px','raw_distortion_approximation','piece_height_mm')})
+            except (ValueError,TypeError,KeyError,OverflowError,cv2.error,np.linalg.LinAlgError) as exc:
+                report['reason']=str(exc)
+        candidates,unassigned,conflicts=localize(frame,detections,result,occupied,src,geometry)
+        source=[x for x in candidates if x['cell']==src and not x.get('ambiguous')]
+        ambiguous=src in conflicts or any(x['cell']==src and x.get('ambiguous') for x in candidates)
+        status=('onnx_empty' if src not in occupied else 'ambiguous' if ambiguous else 'unique' if len(source)==1 else 'not_detected')
+        report['source_method']=source[0]['center_method'] if status=='unique' else None
+        return {'mapping_mode':'onnx_authoritative_yolo_position','piece_geometry':report,
+                'association_conflicts':conflicts,'source_cell':src,
                 'project_datum':result['project_datum'],'contact_z_mm':result['contact_z_mm'],'piece_height_mm':result['piece_height_mm'],
                 'candidates':candidates,'unassigned':unassigned,
-                'source':source[0] if len(source)==1 else None,
-                'source_status':'unique' if len(source)==1 else ('not_detected' if not source else 'ambiguous'),
+                'source':source[0] if status=='unique' else None,
+                'source_status':status,
                 'destination':rows[dst],'destination_detected_pieces':[x for x in candidates if x['cell']==dst],
                 'motion_authorized':False,'coordinate_validation_pass':False,
-                'note':'YOLO bbox center mapped onto existing board plane; XY estimate only. Reference Z is nominal, not measured by camera or a grasp pose.'}
+                'note':'ONNX occupancy and identity; YOLO observed XY with optional source rim refinement. Reference Z unchanged; no route approval.'}
 
     def game_move(self,state):
         # Only a completed simulated robot move. Never a command or physical task.

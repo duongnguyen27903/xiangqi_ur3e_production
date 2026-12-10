@@ -81,7 +81,7 @@ class Runtime:
             self.gripper_config_error = str(exc)
         self.vision = VisionRuntime(self.root, cfg, self.raw, self.fixed, self.registration, self.intrinsics, self.task_lock, self.vision_lock)
         self.fixed_cycle = FixedPickPlaceCycle(self.registration, self.robot_driver, self.gripper, snapshot_provider=self.vision.manual_cycle_snapshot)
-        self.camera = RealSenseCamera(cfg['realsense'], self.raw.observe)
+        self.camera = RealSenseCamera(cfg['realsense'], self.raw.observe, include_color_profile=True)
         self.onnx_worker = LatestWorker('onnx-board', self.raw, self.vision.process, interval=onnx_interval, on_missing=self.vision.missing)
         self.yolo_worker = LatestWorker('yolo-pieces', self.raw, self.vision.yolo.process, interval=yolo_interval, enabled=background_yolo)
         self.fixed_cycle.task_quiet = self.quiet_inference

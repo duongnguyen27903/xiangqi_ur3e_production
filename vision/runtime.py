@@ -195,7 +195,7 @@ class VisionRuntime:
         return report, BoardObservation(item.sequence,item.generation,item.received_monotonic,item.received_ms,
                                         frame,rectified,labels,board,points.tolist(),scores.tolist(),registered_board,report)
 
-    def _read_piece_occupancy(self, src, dst):
+    def _read_piece_occupancy(self, src, dst, *, frame_item, board):
         """Existing manual observation, using independent YOLO model; no motion permission."""
         with self.vision_lock:
             try:
@@ -205,7 +205,12 @@ class VisionRuntime:
                 raw=[{'class':d.class_name,'confidence':d.confidence,'pixel_uv':list(d.center_uv)} for d in detections]
                 result={'motion_authorized':False,'raw_detections':raw,'snapshot_only':True,'captured_monotonic':captured_monotonic}
                 try:
-                    result.update(self.registration.map_piece_centers(detections,src,dst))
+                    if not self.vision_service.generation_valid(frame_item.generation):
+                        raise ValueError('Camera generation lost during YOLO inference')
+                    result.update(self.registration.map_piece_centers(detections,src,dst,board=board,frame=frame,
+                                         color_profile=frame_item.color_profile,generation=frame_item.generation))
+                    if not self.vision_service.generation_valid(frame_item.generation):
+                        raise ValueError('Camera generation lost during source localization')
                 except Exception as e:
                     result['mapping_blocked']=str(e)
                 return result
@@ -238,7 +243,7 @@ class VisionRuntime:
             # YOLO provides positions; ONNX provides identities. No device command.
             _,_,board = self.onnx.classify(frame,np.asarray(self.fixed.data['corners'],dtype=float))
             onnx_done = time.perf_counter()
-            result = self._read_piece_occupancy(src, dst)
+            result = self._read_piece_occupancy(src, dst, frame_item=item, board=board)
             yolo_done = time.perf_counter()
             result['vision_timing_s'] = {'wait_frame':round(acquisition_done-snapshot_started,3), 'onnx_and_preprocess':round(onnx_done-acquisition_done,3), 'yolo_and_mapping':round(yolo_done-onnx_done,3), 'total':round(yolo_done-snapshot_started,3)}
             print('VISION_TASK_SNAPSHOT',src,dst,result['vision_timing_s'],flush=True)

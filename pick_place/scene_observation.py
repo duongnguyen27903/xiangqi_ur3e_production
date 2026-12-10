@@ -47,6 +47,9 @@ def observation(result, *, expected_board=None, diagnostics=None):
         diagnostics = {}
     board = result['board']
     diagnostics['onnx_board'] = _json_safe(board)
+    diagnostics['piece_geometry'] = _json_safe(result.get('piece_geometry'))
+    diagnostics['source_status'] = result.get('source_status')
+    diagnostics['source_cell'] = result.get('source_cell')
     logical = occupied(board)
     candidates = result['candidates']
     unassigned = result.get('unassigned', [])
@@ -68,16 +71,21 @@ def observation(result, *, expected_board=None, diagnostics=None):
             invalid.append(repr(item))
             continue
         by_cell.setdefault(cell, []).append(item)
-    ambiguous = sorted(c for c, items in by_cell.items() if len(items) != 1 or items[0].get('ambiguous'))
+    conflicts = set(result.get('association_conflicts', [])) & set(logical)
+    ambiguous = sorted(conflicts | {c for c, items in by_cell.items() if len(items) != 1 or items[0].get('ambiguous')})
     centers = {c: [float(x) for x in items[0]['reference_xyz_mm'][:2]]
-               for c, items in by_cell.items() if c not in ambiguous}
+               for c, items in by_cell.items() if c in logical and c not in ambiguous}
     missing = sorted(set(logical) - set(by_cell))
     unexpected = sorted(set(by_cell) - set(logical))
     scene = {'occupied': logical, 'centers_mm': centers, 'missing_yolo_cells': missing,
              'ambiguous_yolo_cells': ambiguous, 'unexpected_yolo_cells': unexpected,
              'unknown_occupied_cells': sorted(set(logical) - set(centers)),
              'candidates': _json_safe(candidates), 'unassigned': _json_safe(unassigned), 'invalid_candidates': invalid,
-             'mapping': 'saved_registered_board_plane_approximation',
+             'mapping': result.get('mapping_mode','unknown'),
+             'piece_geometry': _json_safe(result.get('piece_geometry')),
+             'source_status': result.get('source_status'),
+             'source_cell': result.get('source_cell'),
+             'association_conflicts': sorted(conflicts),
              'motion_authorized': False}
     diagnostics.update(deepcopy(scene))
     if expected_board is not None and board != expected_board:
@@ -94,10 +102,12 @@ def observation(result, *, expected_board=None, diagnostics=None):
 def require_source(scene, src, dst, *, destination_empty=True):
     if src not in scene['occupied']:
         raise ValueError('ONNX không thấy quân nguồn: '+src)
-    # if src not in scene['centers_mm']:
-    #     raise ValueError('YOLO chưa xác định duy nhất tâm quân nguồn: '+src)
-    # if destination_empty and (dst in scene['occupied'] or dst in scene['centers_mm']):
-    #     raise ValueError('Ô đích chưa rỗng: '+dst)
+    if src in scene.get('ambiguous_yolo_cells', []):
+        raise ValueError('ONNX thấy quân '+src+' nhưng YOLO có nhiều vị trí cạnh tranh; chưa thể gắp đúng quân.')
+    if src not in scene['centers_mm']:
+        raise ValueError('ONNX thấy quân '+src+' nhưng YOLO chưa có vị trí thực tế duy nhất.')
+    if destination_empty and dst in scene['occupied']:
+        raise ValueError('ONNX xác nhận ô đích chưa rỗng: '+dst)
     return list(scene['centers_mm'][src])
 
 
